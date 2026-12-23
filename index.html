@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>RIVALS ARENA v5.2 — Krunker 陽光音效版</title>
+<title>RIVALS ARENA v5.4 — 公開房間列表版</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -594,7 +594,7 @@
 <div id="menuOverlay" class="overlay show">
   <div class="card">
     <div class="brandTitle">RIVALS ARENA</div>
-    <div class="brandSub">Tactical 1v1 FPS Duel • v5.2 Krunker Feel & P2P</div>
+    <div class="brandSub">Tactical 1v1 FPS Duel • v5.4 Live Room Lobby</div>
 
     <div class="rowGroup">
       <button class="pillBtn sel" id="modeDuel">⚔️ 1v1 對決（搶 5 勝）</button>
@@ -604,11 +604,16 @@
 
     <div id="netPanel" style="display:none; background:rgba(15,23,42,0.58); border:1px solid rgba(56,189,248,0.35); border-radius:12px; padding:12px; margin:8px 0 12px; text-align:center;">
       <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; align-items:center;">
-        <button class="pillBtn" id="netHostBtn" style="background:rgba(14,165,233,0.28); border-color:#38bdf8;">建立房間（房主）</button>
-        <input id="netCodeInput" type="text" maxlength="10" placeholder="輸入房碼" style="width:120px; padding:7px 10px; border-radius:8px; border:1px solid rgba(255,255,255,0.25); background:rgba(15,23,42,0.8); color:#fff; font-weight:800; text-transform:uppercase; text-align:center; letter-spacing:1.2px;">
-        <button class="pillBtn" id="netJoinBtn" style="background:rgba(34,197,94,0.24); border-color:#4ade80;">加入房間</button>
+        <button class="pillBtn" id="netHostBtn" style="background:rgba(14,165,233,0.28); border-color:#38bdf8;">建立公開房間（房主）</button>
+        <button class="pillBtn" id="netRefreshBtn" style="background:rgba(255,255,255,0.1); border-color:rgba(255,255,255,0.3);">🔄 重新整理列表</button>
       </div>
-      <div id="netStatus" style="margin-top:8px; font-size:12px; color:#cbd5e1; font-weight:700;">選擇「建立房間」或輸入對方房碼即可 1v1 連線（不需伺服器）</div>
+      <div id="netRoomList" style="margin-top:10px; display:flex; flex-direction:column; gap:6px; max-height:132px; overflow-y:auto;"></div>
+      <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap; align-items:center; margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.12);">
+        <span style="font-size:11px; color:#94a3b8;">手動房碼：</span>
+        <input id="netCodeInput" type="text" maxlength="12" placeholder="輸入房碼" style="width:118px; padding:5px 8px; border-radius:8px; border:1px solid rgba(255,255,255,0.25); background:rgba(15,23,42,0.8); color:#fff; font-weight:800; text-transform:uppercase; text-align:center; letter-spacing:1px; font-size:12px;">
+        <button class="pillBtn" id="netJoinBtn" style="padding:5px 10px; font-size:12px; background:rgba(34,197,94,0.24); border-color:#4ade80;">加入</button>
+      </div>
+      <div id="netStatus" style="margin-top:8px; font-size:12px; color:#cbd5e1; font-weight:700;">進入 PvP 會自動搜尋已開房間，直接點「加入」就能對打！</div>
       <div id="netCodeBox" style="display:none; margin-top:6px;">
         <span style="font-size:12px; color:#94a3b8;">房碼：</span>
         <strong id="netMyCode" style="font-size:16px; color:#38bdf8; letter-spacing:2px;">------</strong>
@@ -854,6 +859,7 @@ function netSend(obj) {
 function handleNetData(d) {
   if (!d || !d.type) return;
   if (d.type === 'state') {
+    if (appState === 'roundEnd' || appState === 'ended') return;
     net.remote.x = d.x; net.remote.y = d.y; net.remote.z = d.z;
     net.remote.yaw = d.yaw; net.remote.hp = d.hp;
     net.remote.sliding = Boolean(d.sliding); net.remote.alive = Boolean(d.alive);
@@ -879,13 +885,18 @@ function handleNetData(d) {
     }
   } else if (d.type === 'ko') {
     if (appState === 'playing') {
-      enemy.hp = 0; enemy.alive = false; enemy.deathAnim = 1.0;
+      enemy.hp = 0; enemy.alive = false; enemy.deathAnim = 1.0; net.remote.alive = false;
       endRound(true, d.reason === '爆頭終結！' ? '爆頭終結！' : '擊敗對手！');
     }
+  } else if (d.type === 'matchEnd') {
+    blueWins = d.redWins; redWins = d.blueWins;
+    finishMatch();
   } else if (d.type === 'roundStart') {
     ensureAudio();
     if (d.mapId && d.mapId !== currentMap) { currentMap = d.mapId; buildMap(currentMap); }
-    roundNum = d.roundNum; blueWins = d.blueWins; redWins = d.redWins;
+    roundNum = d.roundNum;
+    // Mirror score for Guest so "我方（藍隊） vs 對手（紅隊）" stays accurate!
+    blueWins = d.redWins; redWins = d.blueWins;
     hideAllOverlays();
     document.getElementById('hud').style.display = 'block';
     document.getElementById('touchControls').classList.add('active');
@@ -895,6 +906,8 @@ function handleNetData(d) {
     requestLock();
   } else if (d.type === 'throw') {
     throwUtilityFrom(new THREE.Vector3(d.ox, d.oy, d.oz), new THREE.Vector3(d.dx, d.dy, d.dz), d.utype || 'grenade', true);
+  } else if (d.type === 'roomFull') {
+    setNetStatus('⚠️ 這個房間已經滿人對戰中了，請重新整理列表選擇其他房間', '#fb7185');
   } else if (d.type === 'ping') {
     netSend({ type: 'pong', t: d.t });
   } else if (d.type === 'pong') {
@@ -920,18 +933,111 @@ function attachNetConn(conn, asHost) {
   });
   conn.on('error', () => setNetStatus('⚠️ 連線發生錯誤', '#fb7185'));
 }
-function createNetRoom() {
+const LOBBY_SLOTS = ['RVARENA1', 'RVARENA2', 'RVARENA3', 'RVARENA4', 'RVARENA5', 'RVARENA6'];
+let lobbyScanPeer = null;
+function handleHostIncoming(conn, slotIdx, code) {
+  if (conn.metadata && conn.metadata.probe) {
+    conn.on('open', () => {
+      try {
+        conn.send({ type: 'lobbyInfo', slot: slotIdx + 1, code, map: currentMap, busy: net.connected || appState !== 'menu' });
+      } catch (_) {}
+      setTimeout(() => { try { conn.close(); } catch (_) {} }, 250);
+    });
+    return;
+  }
+  if (net.connected) {
+    conn.on('open', () => { try { conn.send({ type: 'roomFull' }); } catch (_) {} setTimeout(() => { try { conn.close(); } catch (_) {} }, 200); });
+    return;
+  }
+  attachNetConn(conn, true);
+}
+function createNetRoom(slotIdx = 0) {
   if (typeof Peer === 'undefined') { setNetStatus('⚠️ PeerJS 載入失敗，請確認網路連線', '#fb7185'); return; }
+  if (slotIdx >= LOBBY_SLOTS.length) { setNetStatus('⚠️ 目前 6 個公開房間都滿了，請稍後重試', '#fb7185'); return; }
   if (net.peer) { try { net.peer.destroy(); } catch (_) {} }
-  const code = 'RV' + Math.random().toString(36).substring(2, 6).toUpperCase();
+  const code = LOBBY_SLOTS[slotIdx];
   net.roomCode = code; net.isHost = true;
   document.getElementById('netCodeBox').style.display = 'block';
   document.getElementById('netMyCode').textContent = code;
-  setNetStatus('正在建立房間…', '#fbbf24');
-  net.peer = new Peer(code);
-  net.peer.on('open', () => setNetStatus(`房間已建立（${code}），等待對手輸入房碼加入…`, '#38bdf8'));
-  net.peer.on('connection', conn => attachNetConn(conn, true));
-  net.peer.on('error', err => setNetStatus(`建立失敗：${err.type || '請重試'}`, '#fb7185'));
+  setNetStatus(`正在建立公開房間 #${slotIdx + 1}…`, '#fbbf24');
+  const p = new Peer(code);
+  net.peer = p;
+  p.on('open', () => {
+    setNetStatus(`✅ 已建立 房間 #${slotIdx + 1}（${code}），其他玩家點開 PvP 就能直接看到並加入！`, '#38bdf8');
+    renderRoomList([{ slot: slotIdx + 1, code, map: currentMap, busy: false, isMine: true }]);
+  });
+  p.on('connection', conn => handleHostIncoming(conn, slotIdx, code));
+  p.on('error', err => {
+    if (err.type === 'unavailable-id') { createNetRoom(slotIdx + 1); }
+    else setNetStatus(`建立失敗：${err.type || '請重試'}`, '#fb7185');
+  });
+}
+function renderRoomList(rooms) {
+  const box = document.getElementById('netRoomList');
+  if (!box) return;
+  if (!rooms.length) {
+    box.innerHTML = '<div style="font-size:12px; color:#94a3b8; padding:8px; background:rgba(15,23,42,0.45); border-radius:8px;">目前沒有公開房間，按上方「建立公開房間」開一間吧！</div>';
+    return;
+  }
+  box.innerHTML = '';
+  rooms.sort((a, b) => a.slot - b.slot).forEach(r => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex; justify-content:space-between; align-items:center; gap:8px; padding:7px 10px; border-radius:8px; background:rgba(30,41,59,0.82); border:1px solid rgba(56,189,248,0.28); font-size:12px;';
+    const badge = r.isMine ? '<span style="color:#38bdf8; font-weight:800;">我的房間</span>' : r.busy ? '<span style="color:#fb7185; font-weight:800;">對戰中</span>' : '<span style="color:#4ade80; font-weight:800;">等待中</span>';
+    row.innerHTML = `<span style="color:#f8fafc; font-weight:800;">房間 #${r.slot} · ${String(r.map || 'arena').toUpperCase()}</span><span style="display:flex; align-items:center; gap:8px;">${badge}</span>`;
+    if (!r.isMine && !r.busy) {
+      const btn = document.createElement('button');
+      btn.className = 'pillBtn';
+      btn.textContent = '加入';
+      btn.style.cssText = 'padding:4px 12px; font-size:12px; background:rgba(34,197,94,0.3); border-color:#4ade80;';
+      btn.onclick = () => joinNetRoom(r.code);
+      row.lastChild.appendChild(btn);
+    }
+    box.appendChild(row);
+  });
+}
+function scanPublicRooms() {
+  if (typeof Peer === 'undefined') { setNetStatus('⚠️ PeerJS 載入失敗，請確認網路連線', '#fb7185'); return; }
+  if (net.connected || (net.isHost && net.peer && net.peer.open)) return;
+  const box = document.getElementById('netRoomList');
+  if (box) box.innerHTML = '<div style="font-size:12px; color:#fbbf24; padding:8px;">正在搜尋公開房間…</div>';
+  if (lobbyScanPeer) { try { lobbyScanPeer.destroy(); } catch (_) {} }
+  const found = [];
+  let done = 0;
+  const sp = new Peer();
+  lobbyScanPeer = sp;
+  const finishOne = () => {
+    done++;
+    if (done >= LOBBY_SLOTS.length) {
+      renderRoomList(found);
+      if (found.length > 0) setNetStatus(`找到 ${found.length} 個公開房間，點「加入」就能直接連線！`, '#4ade80');
+      else setNetStatus('目前還沒有人開房，點「建立公開房間」當房主吧！', '#cbd5e1');
+      setTimeout(() => { try { sp.destroy(); } catch (_) {} }, 500);
+    }
+  };
+  sp.on('open', () => {
+    LOBBY_SLOTS.forEach(code => {
+      let settled = false;
+      const doneSafe = () => { if (!settled) { settled = true; finishOne(); } };
+      const timer = setTimeout(doneSafe, 1700);
+      try {
+        const c = sp.connect(code, { reliable: true, metadata: { probe: true } });
+        c.on('data', d => {
+          if (d && d.type === 'lobbyInfo') {
+            found.push(d);
+            renderRoomList(found);
+            clearTimeout(timer); doneSafe();
+            try { c.close(); } catch (_) {}
+          }
+        });
+        c.on('error', () => { clearTimeout(timer); doneSafe(); });
+        c.on('close', () => { clearTimeout(timer); doneSafe(); });
+      } catch (_) { clearTimeout(timer); doneSafe(); }
+    });
+  });
+  sp.on('error', () => {
+    // peer-unavailable fires per empty slot; ignore silently because timeout/finishOne handles completion
+  });
 }
 function joinNetRoom(rawCode) {
   const code = (rawCode || '').trim().toUpperCase();
@@ -1938,6 +2044,8 @@ function resetPositionsForRound() {
   enemy.vel.set(0, 0, 0); enemy.hp = enemy.maxHp; enemy.alive = true;
   enemy.stunTimer = 0; enemy.telegraphTimer = 0; enemy.hitFlashTimer = 0; enemy.deathAnim = 0;
   enemy.fireCd = aiDiff === 'hard' ? 0.5 : 0.85; enemy.utilCd = 5.5 + Math.random() * 4;
+  net.remote.x = enemy.pos.x; net.remote.y = enemy.pos.y; net.remote.z = enemy.pos.z;
+  net.remote.yaw = enemy.yaw; net.remote.hp = enemy.maxHp; net.remote.sliding = false; net.remote.alive = true;
   enemy.mesh.position.copy(enemy.pos); enemy.mesh.rotation.set(0, enemy.yaw, 0); enemy.mesh.scale.set(1, 1, 1);
   enemy.mesh.visible = isDuelActive();
   enemy.mesh.userData.stunGroup.visible = false;
@@ -1967,7 +2075,7 @@ function startMatch() {
 }
 
 function startRound(fromNet = false, customCd = null) {
-  const cd = customCd !== null ? customCd : (gameMode === 'pvp' ? 5.0 : 2.3);
+  const cd = customCd !== null ? customCd : (gameMode === 'pvp' ? (roundNum === 1 ? 5.0 : 3.0) : 2.3);
   roundTimer = ROUND_TIME; countdownTimer = cd; lastSecShown = Math.ceil(cd) + 1;
   resetPositionsForRound(); appState = 'countdown'; updateScoreHud();
   const isMP = (blueWins === ROUNDS_TO_WIN - 1 || redWins === ROUNDS_TO_WIN - 1);
@@ -1987,11 +2095,11 @@ function endRound(playerWon, reason) {
   if (playerWon) {
     blueWins++; winStreak++; matchStats.kills++; SFX.roundWin();
     pushKillFeed(`YOU ${getActiveWeapon().icon} RIVAL (${reason === '爆頭終結！' ? '爆頭' : '淘汰'})`, reason === '爆頭終結！' ? 'head' : '');
-    showBanner('ROUND WON!', reason || '擊敗對手！', '#38bdf8', 1.9);
+    showBanner('ROUND WON!', (reason || '擊敗對手！') + (gameMode === 'pvp' ? ' — 即將開下一回合' : ''), '#38bdf8', 1.9);
   } else {
     redWins++; winStreak = 0; SFX.roundLose();
     pushKillFeed(`RIVAL 淘汰了 YOU`, 'loss');
-    showBanner('ROUND LOST', reason || '遭到淘汰', '#fb7185', 1.9);
+    showBanner('ROUND LOST', (reason || '遭到淘汰') + (gameMode === 'pvp' ? ' — 即將重生' : ''), '#fb7185', 1.9);
   }
   updateScoreHud();
 }
@@ -2141,6 +2249,9 @@ function fireGun(w, isFanShot = false) {
       } else if (wallHit) { spawnSparks(wallHit.point, 0xe2e8f0, 4, 4.5); spawnDecal(wallHit); }
     }
     spawnTracer(muzzle, endPt, w.tracerColor, w.id === 'sniper' ? 0.044 : 0.02, w.id === 'sniper' ? 0.25 : 0.09);
+    if (gameMode === 'pvp' && net.connected) {
+      netSend({ type: 'shot', ox: muzzle.x, oy: muzzle.y, oz: muzzle.z, ex: endPt.x, ey: endPt.y, ez: endPt.z, color: 0xf43f5e, w: w.id });
+    }
   }
   if (anyHit) { showHitmarker(anyHead, anyKill); SFX.hit(anyHead, anyKill); }
   if (player.ammo[w.id] <= 0 && player.reserve[w.id] > 0) startReload();
@@ -2196,7 +2307,7 @@ function damageEnemy(dmg, isHead, hitPt, labelType = null, isMelee = false) {
   spawnDmgNum(hitPt.clone().add(new THREE.Vector3(0, 0.25, 0)), dmg, labelType || (isHead ? 'head' : 'normal'));
   spawnSparks(hitPt, isHead ? 0xfbbf24 : 0xf43f5e, isHead ? 15 : 9, isHead ? 10.5 : 9.0);
   if (isHead && !labelType) showToast('HEADSHOT!', '#fbbf24');
-  if (gameMode === 'pvp' && net.connected) {
+  if (gameMode === 'pvp' && net.connected && appState === 'playing') {
     netSend({ type: 'hit', dmg, isHead, hx: hitPt.x, hy: hitPt.y, hz: hitPt.z, isMelee });
   }
   if (enemy.hp <= 0 && gameMode !== 'pvp') {
@@ -2207,8 +2318,11 @@ function damageEnemy(dmg, isHead, hitPt, labelType = null, isMelee = false) {
     spawnSparks(enemy.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 0xf43f5e, 26, 14.5);
     endRound(true, isHead ? '爆頭終結！' : '擊敗對手！');
   } else if (enemy.hp <= 0 && gameMode === 'pvp') {
-    enemy.hp = 0; hitstopTimer = isMelee ? 0.095 : 0.055; fovPunch = -7.5;
+    enemy.hp = 0; enemy.alive = false; enemy.deathAnim = 1.0; net.remote.alive = false;
+    hitstopTimer = isMelee ? 0.095 : 0.055; fovPunch = -7.5;
+    player.shakeAmt = Math.max(player.shakeAmt, isMelee ? 0.036 : 0.026);
     spawnSparks(enemy.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 0xf43f5e, 26, 14.5);
+    endRound(true, isHead ? '爆頭終結！' : '擊敗對手！');
   }
 }
 
@@ -3008,11 +3122,13 @@ function updateModeUI(m) {
   document.getElementById('modePvp').classList.toggle('sel', m === 'pvp');
   document.getElementById('diffRow').style.display = m === 'duel' ? 'flex' : 'none';
   document.getElementById('netPanel').style.display = m === 'pvp' ? 'block' : 'none';
+  if (m === 'pvp') scanPublicRooms();
 }
 document.getElementById('modeDuel').addEventListener('click', () => updateModeUI('duel'));
 document.getElementById('modeTrain').addEventListener('click', () => updateModeUI('train'));
 document.getElementById('modePvp').addEventListener('click', () => updateModeUI('pvp'));
-document.getElementById('netHostBtn').addEventListener('click', () => createNetRoom());
+document.getElementById('netHostBtn').addEventListener('click', () => createNetRoom(0));
+document.getElementById('netRefreshBtn').addEventListener('click', () => scanPublicRooms());
 document.getElementById('netJoinBtn').addEventListener('click', () => joinNetRoom(document.getElementById('netCodeInput').value));
 document.getElementById('netCopyBtn').addEventListener('click', () => {
   if (navigator.clipboard && net.roomCode) {
@@ -3138,8 +3254,14 @@ function animate(now) {
     updateEnemyAI(dt);
     roundEndTimer -= rawDt;
     if (roundEndTimer <= 0) {
-      if (blueWins >= ROUNDS_TO_WIN || redWins >= ROUNDS_TO_WIN) finishMatch();
-      else { roundNum++; startRound(); }
+      if (gameMode === 'pvp' && net.connected && !net.isHost) {
+        roundEndTimer = 0.2; // Wait cleanly for Host's authoritative roundStart/matchEnd
+      } else {
+        if (blueWins >= ROUNDS_TO_WIN || redWins >= ROUNDS_TO_WIN) {
+          if (gameMode === 'pvp' && net.connected) netSend({ type: 'matchEnd', blueWins, redWins });
+          finishMatch();
+        } else { roundNum++; startRound(); }
+      }
     }
   }
 
