@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>RIVALS ARENA v5.0 — 雙人 P2P 連線版</title>
+<title>RIVALS ARENA v5.2 — Krunker 陽光音效版</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -495,7 +495,7 @@
     <div><span class="k">WASD</span>移動 <span class="k">Space</span>跳 <span class="k">C</span>滑鏟 <span class="k">自動</span>衝刺 <span class="k">E</span>衝</div>
     <div><span class="k">左鍵</span>射擊 <span class="k">右鍵</span>開鏡/特技 <span class="k">R</span>換彈 <span class="k">F</span>近戰 <span class="k">Q</span>道具 <span class="k">I</span>檢視</div>
     <div id="moveState">READY</div>
-    <div id="netPingBadge" style="display:none; font-size:11px; font-weight:800; color:#4ade80; margin-top:2px;">P2P -- ms</div>
+    <div style="display:flex; gap:8px; align-items:center; margin-top:2px;"><span id="fpsBadge" style="font-size:11px; font-weight:800; color:#fde047; text-shadow:0 1px 2px rgba(0,0,0,0.8);">-- FPS</span><span id="netPingBadge" style="display:none; font-size:11px; font-weight:800; color:#4ade80;">P2P -- ms</span></div>
   </div>
 
   <div id="topBar">
@@ -594,7 +594,7 @@
 <div id="menuOverlay" class="overlay show">
   <div class="card">
     <div class="brandTitle">RIVALS ARENA</div>
-    <div class="brandSub">Tactical 1v1 FPS Duel • v5.0 P2P Online Edition</div>
+    <div class="brandSub">Tactical 1v1 FPS Duel • v5.2 Krunker Feel & P2P</div>
 
     <div class="rowGroup">
       <button class="pillBtn sel" id="modeDuel">⚔️ 1v1 對決（搶 5 勝）</button>
@@ -867,7 +867,7 @@ function handleNetData(d) {
     const start = new THREE.Vector3(d.ox, d.oy, d.oz);
     const end = new THREE.Vector3(d.ex, d.ey, d.ez);
     spawnTracer(start, end, d.color || 0xf43f5e);
-    if (Math.hypot(player.pos.x - d.ox, player.pos.z - d.oz) < 42) SFX.gunshot(d.w || 'ar', false);
+    if (Math.hypot(player.pos.x - d.ox, player.pos.z - d.oz) < 48) SFX.shot(d.w || 'ar', 0.96, 0.55);
   } else if (d.type === 'hit') {
     if (appState !== 'playing' || player.hp <= 0) return;
     player.hp = Math.max(0, player.hp - d.dmg);
@@ -883,9 +883,18 @@ function handleNetData(d) {
       endRound(true, d.reason === '爆頭終結！' ? '爆頭終結！' : '擊敗對手！');
     }
   } else if (d.type === 'roundStart') {
+    ensureAudio();
     if (d.mapId && d.mapId !== currentMap) { currentMap = d.mapId; buildMap(currentMap); }
     roundNum = d.roundNum; blueWins = d.blueWins; redWins = d.redWins;
-    startRound(true);
+    hideAllOverlays();
+    document.getElementById('hud').style.display = 'block';
+    document.getElementById('touchControls').classList.add('active');
+    document.getElementById('radarWrap').style.display = settings.showRadar ? 'block' : 'none';
+    document.getElementById('radarTag').style.display = settings.showRadar ? 'block' : 'none';
+    startRound(true, d.countdown || 5.0);
+    requestLock();
+  } else if (d.type === 'throw') {
+    throwUtilityFrom(new THREE.Vector3(d.ox, d.oy, d.oz), new THREE.Vector3(d.dx, d.dy, d.dz), d.utype || 'grenade', true);
   } else if (d.type === 'ping') {
     netSend({ type: 'pong', t: d.t });
   } else if (d.type === 'pong') {
@@ -992,16 +1001,27 @@ function playTone(freq, freqEnd, duration, type, gainAmt, delay = 0) {
 const SFX = {
   shot(id, pitchMult = 1.0, volMult = 1.0) {
     ensureAudio();
-    if (id === 'ar') { playNoise(0.085, 1480 * pitchMult, 'bandpass', 0.32 * volMult, 0.9); playTone(195 * pitchMult, 58, 0.07, 'sawtooth', 0.2 * volMult); }
-    else if (id === 'burst') { playNoise(0.068, 2000 * pitchMult, 'bandpass', 0.26 * volMult, 1.1); playTone(265 * pitchMult, 82, 0.05, 'triangle', 0.19 * volMult); }
+    if (id === 'ar') {
+      playTone(230 * pitchMult, 54, 0.075, 'sawtooth', 0.24 * volMult);
+      playNoise(0.065, 1900 * pitchMult, 'bandpass', 0.36 * volMult, 1.15);
+      playNoise(0.032, 3800 * pitchMult, 'highpass', 0.20 * volMult);
+    }
+    else if (id === 'burst') {
+      playTone(295 * pitchMult, 72, 0.055, 'triangle', 0.24 * volMult);
+      playNoise(0.052, 2350 * pitchMult, 'bandpass', 0.30 * volMult, 1.35);
+      playNoise(0.025, 4200 * pitchMult, 'highpass', 0.16 * volMult);
+    }
     else if (id === 'sniper') {
-      playNoise(0.28, 920, 'lowpass', 0.54 * volMult); playTone(145, 30, 0.25, 'sawtooth', 0.38 * volMult);
-      playNoise(0.07, 2600, 'highpass', 0.18 * volMult);
-      if (volMult > 0.7) { playTone(520, 740, 0.05, 'square', 0.08, 0.36); playTone(740, 460, 0.06, 'square', 0.07, 0.47); }
+      playTone(170, 26, 0.28, 'sawtooth', 0.44 * volMult);
+      playNoise(0.30, 820, 'lowpass', 0.60 * volMult);
+      playNoise(0.055, 3400, 'highpass', 0.26 * volMult);
+      if (volMult > 0.7) { playTone(620, 880, 0.045, 'triangle', 0.11, 0.34); playTone(880, 480, 0.055, 'triangle', 0.10, 0.44); }
     }
     else if (id === 'shotgun') {
-      playNoise(0.24, 650, 'lowpass', 0.56 * volMult); playTone(122, 34, 0.19, 'triangle', 0.38 * volMult);
-      if (volMult > 0.7) playNoise(0.09, 1750, 'bandpass', 0.14, 2.0, 0.26);
+      playTone(135, 30, 0.22, 'triangle', 0.44 * volMult);
+      playNoise(0.26, 580, 'lowpass', 0.62 * volMult);
+      playNoise(0.06, 2600, 'highpass', 0.22 * volMult);
+      if (volMult > 0.7) { playNoise(0.075, 1850, 'bandpass', 0.18, 2.2, 0.24); playTone(380, 240, 0.05, 'square', 0.07, 0.28); }
     }
     else if (id === 'rpg') {
       playNoise(0.38, 420, 'bandpass', 0.45 * volMult, 0.7);
@@ -1014,15 +1034,19 @@ const SFX = {
   hit(isHead, isKill) {
     ensureAudio();
     if (isHead) {
-      playTone(1680, 1660, 0.16, 'sine', 0.25);
-      playTone(2520, 2480, 0.14, 'triangle', 0.15);
+      // Crisp bright Krunker-style headshot ping + harmonic sparkle
+      playTone(1960, 1920, 0.14, 'sine', 0.28);
+      playTone(2940, 2880, 0.12, 'triangle', 0.18);
+      playNoise(0.025, 5200, 'highpass', 0.12);
     } else {
-      playTone(760, 420, 0.045, 'triangle', 0.16);
+      // Ultra-snappy short hitmarker tick
+      playTone(1120, 520, 0.032, 'triangle', 0.22);
+      playNoise(0.018, 3600, 'highpass', 0.09);
     }
     if (isKill) {
-      playTone(587.33, 587.33, 0.12, 'sine', 0.2, 0.02);
-      playTone(880, 880, 0.18, 'sine', 0.24, 0.08);
-      playTone(1174.66, 1174.66, 0.28, 'triangle', 0.16, 0.14);
+      playTone(659.25, 659.25, 0.10, 'sine', 0.22, 0.01);
+      playTone(987.77, 987.77, 0.14, 'sine', 0.25, 0.07);
+      playTone(1318.51, 1318.51, 0.26, 'triangle', 0.20, 0.13);
     }
   },
   melee() { ensureAudio(); playNoise(0.14, 1400, 'bandpass', 0.26, 1.4); playTone(460, 160, 0.12, 'sawtooth', 0.12); },
@@ -1062,8 +1086,8 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.09;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xcbd1d9);
-scene.fog = new THREE.Fog(0xd4d9e0, 58, 175);
+scene.background = new THREE.Color(0x69b8ff);
+scene.fog = new THREE.Fog(0xbce0ff, 68, 195);
 
 const camera = new THREE.PerspectiveCamera(settings.fov, window.innerWidth / window.innerHeight, 0.08, 280);
 scene.add(camera);
@@ -1074,10 +1098,11 @@ scene.add(camera);
   const sc = document.createElement('canvas'); sc.width = 16; sc.height = 256;
   const sg = sc.getContext('2d');
   const grad = sg.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0.0, '#b7bec7');
-  grad.addColorStop(0.45, '#ccd2da');
-  grad.addColorStop(0.75, '#dce1e7');
-  grad.addColorStop(1.0, '#c8cfd8');
+  grad.addColorStop(0.0, '#1d6ce0');
+  grad.addColorStop(0.36, '#4ea3f8');
+  grad.addColorStop(0.64, '#a6daff');
+  grad.addColorStop(0.84, '#eaf6ff');
+  grad.addColorStop(1.0, '#dbeafe');
   sg.fillStyle = grad; sg.fillRect(0, 0, 16, 256);
   scene.add(new THREE.Mesh(skyGeo, new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), side: THREE.BackSide, fog: false })));
 
@@ -1941,14 +1966,15 @@ function startMatch() {
   requestLock();
 }
 
-function startRound(fromNet = false) {
-  roundTimer = ROUND_TIME; countdownTimer = 2.3; lastSecShown = 4;
+function startRound(fromNet = false, customCd = null) {
+  const cd = customCd !== null ? customCd : (gameMode === 'pvp' ? 5.0 : 2.3);
+  roundTimer = ROUND_TIME; countdownTimer = cd; lastSecShown = Math.ceil(cd) + 1;
   resetPositionsForRound(); appState = 'countdown'; updateScoreHud();
   const isMP = (blueWins === ROUNDS_TO_WIN - 1 || redWins === ROUNDS_TO_WIN - 1);
   document.getElementById('matchPointBadge').style.display = isMP ? 'block' : 'none';
-  showBanner(`ROUND ${roundNum}`, isMP ? 'MATCH POINT！' : currentMap.toUpperCase(), isMP ? '#fbbf24' : '#ffffff', 1.1);
+  showBanner(`ROUND ${roundNum}`, gameMode === 'pvp' ? '倒數準備開始！' : (isMP ? 'MATCH POINT！' : currentMap.toUpperCase()), isMP ? '#fbbf24' : '#ffffff', 0.9);
   if (gameMode === 'pvp' && net.isHost && !fromNet && net.connected) {
-    netSend({ type: 'roundStart', mapId: currentMap, roundNum, blueWins, redWins });
+    netSend({ type: 'roundStart', mapId: currentMap, roundNum, blueWins, redWins, countdown: cd });
   }
 }
 
@@ -2260,6 +2286,9 @@ function useUtility() {
   }
   const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
   throwUtilityFrom(camera.position, dir, uw.id, false);
+  if (gameMode === 'pvp' && net.connected) {
+    netSend({ type: 'throw', ox: camera.position.x, oy: camera.position.y, oz: camera.position.z, dx: dir.x, dy: dir.y, dz: dir.z, utype: uw.id });
+  }
 }
 function detonateProjectile(proj) {
   const p = proj.mesh.position; scene.remove(proj.mesh);
@@ -2923,6 +2952,8 @@ window.addEventListener('mousemove', e => {
   player.pitch = Math.max(-1.42, Math.min(1.42, player.pitch - e.movementY * s));
 });
 window.addEventListener('mousedown', e => {
+  ensureAudio();
+  if (appState === 'countdown' && !pointerLocked && !window.matchMedia('(pointer: coarse)').matches) { requestLock(); return; }
   if (appState !== 'playing') return;
   if (!pointerLocked && !window.matchMedia('(pointer: coarse)').matches) { requestLock(); return; }
   ensureAudio();
@@ -3048,10 +3079,12 @@ document.querySelectorAll('#chColorRow [data-ch]').forEach(btn => {
 // ============================================================
 // 19. MAIN GAME LOOP (Slow-Mo Kill Cam + Dynamic FX)
 // ============================================================
-let lastTime = performance.now();
+let lastTime = performance.now(), fpsFrames = 0, fpsAccum = 0;
 function animate(now) {
   requestAnimationFrame(animate);
   const rawDt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now;
+  fpsFrames++; fpsAccum += rawDt;
+  if (fpsAccum >= 0.4) { const fe = document.getElementById('fpsBadge'); if (fe) fe.textContent = `${Math.round(fpsFrames / fpsAccum)} FPS`; fpsFrames = 0; fpsAccum = 0; }
   if (hitstopTimer > 0) { hitstopTimer = Math.max(0, hitstopTimer - rawDt); }
   if (slowMoTimer > 0) { slowMoTimer -= rawDt; if (slowMoTimer <= 0) { timeScale = 1.0; document.getElementById('slowMoBorder').style.opacity = '0'; } }
   fovPunch *= Math.pow(0.0008, rawDt);
@@ -3072,7 +3105,7 @@ function animate(now) {
   if (appState === 'countdown') {
     countdownTimer -= rawDt;
     const sec = Math.ceil(countdownTimer);
-    if (sec !== lastSecShown && sec > 0 && sec <= 3) { lastSecShown = sec; SFX.beep(false); showBanner(`${sec}`, `ROUND ${roundNum}`, '#fbbf24', 0.9); }
+    if (sec !== lastSecShown && sec > 0 && sec <= 5) { lastSecShown = sec; SFX.beep(false); const sub = (gameMode === 'pvp' && !pointerLocked && !window.matchMedia('(pointer: coarse)').matches) ? '點擊畫面鎖定滑鼠瞄準' : `ROUND ${roundNum}`; showBanner(`${sec}`, sub, '#fbbf24', 0.92); }
     camera.position.set(player.pos.x, player.pos.y + player.eyeH, player.pos.z);
     camera.quaternion.setFromEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
     if (countdownTimer <= 0) { appState = 'playing'; SFX.beep(true); showBanner('FIGHT!', '率先擊敗對手', '#22c55e', 0.85); }
