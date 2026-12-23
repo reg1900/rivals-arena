@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>RIVALS ARENA v6.3 — 陣營秒結算・切換開鏡・聰明AI</title>
+<title>RIVALS ARENA v6.4 — 5秒倒數・近戰背刺・極簡選單</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -594,7 +594,7 @@
 <div id="menuOverlay" class="overlay show">
   <div class="card">
     <div class="brandTitle">RIVALS ARENA</div>
-    <div class="brandSub">Tactical 1v1 & 2v2 FPS Arena • v6.3 Toggle ADS & Smart AI</div>
+    <div class="brandSub">Tactical 1v1 & 2v2 FPS Arena • v6.4 Backstab & Clean Lobby</div>
 
     <div class="rowGroup">
       <button class="pillBtn sel" id="modeDuel">⚔️ 1v1 對決（搶 5 勝）</button>
@@ -602,23 +602,20 @@
       <button class="pillBtn" id="modePvp">🌐 1v1 連線對戰（P2P）</button>
     </div>
 
-    <div id="netPanel" style="display:none; background:rgba(15,23,42,0.58); border:1px solid rgba(56,189,248,0.35); border-radius:12px; padding:12px; margin:8px 0 12px; text-align:center;">
-      <div id="pvpFormatRow" style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-bottom:8px;">
-        <button class="pillBtn fmtSel sel" data-fmt="1v1" style="padding:5px 10px; font-size:12px;">1v1 真人對決</button>
-        <button class="pillBtn fmtSel" data-fmt="2v2_mix" style="padding:5px 10px; font-size:12px;">2v2 混編（各帶 1 AI）</button>
-        <button class="pillBtn fmtSel" data-fmt="2v2_coop" style="padding:5px 10px; font-size:12px;">2v2 合作（2人打2 AI）</button>
+    <div id="netPanel" style="display:none; background:rgba(15,23,42,0.52); border:1px solid rgba(56,189,248,0.28); border-radius:14px; padding:14px 16px; margin:10px 0 14px; text-align:center;">
+      <div id="pvpFormatRow" style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-bottom:10px;">
+        <button class="pillBtn fmtSel sel" data-fmt="1v1" style="padding:5px 12px; font-size:12px;">1v1 對決</button>
+        <button class="pillBtn fmtSel" data-fmt="2v2_mix" style="padding:5px 12px; font-size:12px;">2v2 混編</button>
+        <button class="pillBtn fmtSel" data-fmt="2v2_coop" style="padding:5px 12px; font-size:12px;">2v2 合作打AI</button>
       </div>
       <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; align-items:center;">
-        <button class="pillBtn" id="netHostBtn" style="background:rgba(14,165,233,0.28); border-color:#38bdf8;">建立公開房間（房主）</button>
-        <button class="pillBtn" id="netRefreshBtn" style="background:rgba(255,255,255,0.1); border-color:rgba(255,255,255,0.3);">🔄 重新整理列表</button>
+        <button class="pillBtn" id="netHostBtn" style="background:rgba(14,165,233,0.28); border-color:#38bdf8; padding:6px 14px;">＋ 建立房間</button>
+        <button class="pillBtn" id="netRefreshBtn" style="background:rgba(255,255,255,0.08); border-color:rgba(255,255,255,0.22); padding:6px 12px;">🔄 重新整理</button>
+        <input id="netCodeInput" type="text" maxlength="12" placeholder="房碼" style="width:92px; padding:5px 8px; border-radius:8px; border:1px solid rgba(255,255,255,0.2); background:rgba(15,23,42,0.85); color:#fff; font-weight:800; text-transform:uppercase; text-align:center; letter-spacing:1px; font-size:12px;">
+        <button class="pillBtn" id="netJoinBtn" style="padding:5px 12px; font-size:12px; background:rgba(34,197,94,0.22); border-color:#4ade80;">加入</button>
       </div>
-      <div id="netRoomList" style="margin-top:10px; display:flex; flex-direction:column; gap:6px; max-height:132px; overflow-y:auto;"></div>
-      <div style="display:flex; gap:6px; justify-content:center; flex-wrap:wrap; align-items:center; margin-top:8px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.12);">
-        <span style="font-size:11px; color:#94a3b8;">手動房碼：</span>
-        <input id="netCodeInput" type="text" maxlength="12" placeholder="輸入房碼" style="width:118px; padding:5px 8px; border-radius:8px; border:1px solid rgba(255,255,255,0.25); background:rgba(15,23,42,0.8); color:#fff; font-weight:800; text-transform:uppercase; text-align:center; letter-spacing:1px; font-size:12px;">
-        <button class="pillBtn" id="netJoinBtn" style="padding:5px 10px; font-size:12px; background:rgba(34,197,94,0.24); border-color:#4ade80;">加入</button>
-      </div>
-      <div id="netStatus" style="margin-top:8px; font-size:12px; color:#cbd5e1; font-weight:700;">進入 PvP 會自動搜尋已開房間，直接點「加入」就能對打！</div>
+      <div id="netRoomList" style="margin-top:8px; display:flex; flex-direction:column; gap:5px; max-height:112px; overflow-y:auto;"></div>
+      <div id="netStatus" style="margin-top:8px; font-size:12px; color:#cbd5e1; font-weight:700;">選擇建立房間，或直接點選下方房間加入</div>
       <div id="netCodeBox" style="display:none; margin-top:6px;">
         <span style="font-size:12px; color:#94a3b8;">房碼：</span>
         <strong id="netMyCode" style="font-size:16px; color:#38bdf8; letter-spacing:2px;">------</strong>
@@ -644,8 +641,8 @@
       <button class="cta" id="playBtn">開始對決</button>
       <button class="cta alt" id="openSetBtn">⚙ 設定</button>
     </div>
-    <div class="hintText">
-      滑鏟接跳躍可 super-jump！RPG 朝腳下發射可火箭跳！武士刀右鍵可反彈子彈！左輪右鍵可快速扇射！按 B 隨時換裝、I 檢視武器、Tab 切換雷達
+    <div class="hintText" style="font-size:11px; opacity:0.78; margin-top:10px;">
+      右鍵單擊切換開鏡 ｜ 近戰背刺一擊必殺 ｜ C 滑鏟接跳 ｜ B 換裝 ｜ Tab 雷達
     </div>
   </div>
 </div>
@@ -792,18 +789,18 @@ const WEAPONS = {
   },
   // Melee
   scythe: {
-    id: 'scythe', slot: 2, name: '死神鐮刀', en: 'SCYTHE', icon: '🌙', stat: '右鍵方向衝刺',
-    type: 'melee', dmg: 50, fireRate: 0.52, reach: 3.9, dashCooldown: 2.1,
+    id: 'scythe', slot: 2, name: '死神鐮刀', en: 'SCYTHE', icon: '🌙', stat: '高傷背刺必殺・衝刺',
+    type: 'melee', dmg: 72, fireRate: 0.50, reach: 4.1, backstabDmg: 100, dashCooldown: 2.1,
     color: 0x0f172a, accent: 0x38bdf8
   },
   katana: {
-    id: 'katana', slot: 2, name: '武士刀', en: 'KATANA', icon: '⚔️', stat: '右鍵反彈子彈',
-    type: 'melee', dmg: 45, fireRate: 0.44, reach: 3.7, deflectCooldown: 3.0,
+    id: 'katana', slot: 2, name: '武士刀', en: 'KATANA', icon: '⚔️', stat: '背刺必殺・右鍵反彈',
+    type: 'melee', dmg: 68, fireRate: 0.42, reach: 3.9, backstabDmg: 100, deflectCooldown: 3.0,
     color: 0xe2e8f0, accent: 0x0ea5e9
   },
   knife: {
-    id: 'knife', slot: 2, name: '小刀', en: 'KNIFE', icon: '🔪', stat: '高速突刺背刺',
-    type: 'melee', dmg: 42, fireRate: 0.3, reach: 3.3, backstabDmg: 100,
+    id: 'knife', slot: 2, name: '小刀', en: 'KNIFE', icon: '🔪', stat: '高速突刺・背刺必殺',
+    type: 'melee', dmg: 60, fireRate: 0.28, reach: 3.5, backstabDmg: 100,
     color: 0x94a3b8, accent: 0xf43f5e
   },
   // Utility
@@ -956,6 +953,7 @@ function handleNetData(d) {
     else { blueWins = d.redWins; redWins = d.blueWins; }
     finishMatch();
   } else if (d.type === 'roundStart') {
+    if (typeof d.roundId === 'number' && d.roundId === roundId && (appState === 'countdown' || appState === 'playing')) return;
     ensureAudio();
     if (d.mapId && d.mapId !== currentMap) { currentMap = d.mapId; buildMap(currentMap); }
     roundNum = d.roundNum;
@@ -971,7 +969,7 @@ function handleNetData(d) {
     document.getElementById('touchControls').classList.add('active');
     document.getElementById('radarWrap').style.display = settings.showRadar ? 'block' : 'none';
     document.getElementById('radarTag').style.display = settings.showRadar ? 'block' : 'none';
-    startRound(true, d.countdown || 3.0);
+    startRound(true, d.countdown || 5.0);
     requestLock();
   } else if (d.type === 'throw') {
     throwUtilityFrom(new THREE.Vector3(d.ox, d.oy, d.oz), new THREE.Vector3(d.dx, d.dy, d.dz), d.utype || 'grenade', true);
@@ -998,7 +996,8 @@ function attachNetConn(conn, asHost) {
   conn.on('open', () => {
     net.connected = true;
     gameMode = 'pvp';
-    setNetStatus(`✅ 已連線！（${asHost ? '房主 / 藍隊' : '客端 / 紅隊'}）按「開始對決」開戰！`, '#4ade80');
+    ensureAudio(); SFX.playerJoin();
+    setNetStatus(`🔔 有人加入房間！（${asHost ? '房主 / 藍隊' : '客端 / 紅隊'}）按「開始對決」開戰！`, '#4ade80');
     const pb = document.getElementById('netPingBadge'); if (pb) pb.style.display = 'block';
     if (!asHost) setNetStatus('✅ 已連線！等待房主按「開始對決」…', '#4ade80');
   });
@@ -1253,7 +1252,8 @@ const SFX = {
   heal() { ensureAudio(); playTone(523, 659, 0.14, 'sine', 0.16); playTone(784, 1046, 0.22, 'sine', 0.16, 0.1); },
   beep(high) { ensureAudio(); playTone(high ? 880 : 520, high ? 880 : 520, high ? 0.22 : 0.11, 'sine', 0.16); },
   roundWin() { [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, f, 0.22, 'triangle', 0.16, i * 0.08)); },
-  roundLose() { [392, 349.23, 293.66].forEach((f, i) => playTone(f, f, 0.24, 'sawtooth', 0.1, i * 0.11)); }
+  roundLose() { [392, 349.23, 293.66].forEach((f, i) => playTone(f, f, 0.24, 'sawtooth', 0.1, i * 0.11)); },
+  playerJoin() { [587.33, 783.99, 1046.5].forEach((f, i) => playTone(f, f * 1.02, 0.18, 'sine', 0.22, i * 0.09)); }
 };
 
 // ============================================================
@@ -2228,7 +2228,7 @@ function startMatch() {
 function startRound(fromNet = false, customCd = null) {
   if (!fromNet) roundId++;
   guestWaitTimer = 0;
-  const cd = customCd !== null ? customCd : (gameMode === 'pvp' ? (roundNum === 1 ? 5.0 : 3.0) : 2.3);
+  const cd = customCd !== null ? customCd : (gameMode === 'train' ? 0.5 : 5.0);
   roundTimer = ROUND_TIME; countdownTimer = cd; lastSecShown = Math.ceil(cd) + 1;
   resetPositionsForRound(); appState = 'countdown'; updateScoreHud();
   const isMP = (blueWins === ROUNDS_TO_WIN - 1 || redWins === ROUNDS_TO_WIN - 1);
@@ -2516,15 +2516,32 @@ function doMeleeAttack(meleeId = loadout[2]) {
   const mw = WEAPONS[meleeId]; if (!mw || player.fireCd > 0 || player.hp <= 0) return;
   player.fireCd = mw.fireRate; player.vmSwing = 1.0; SFX.melee();
   const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
-  if (isDuelActive() && enemy.alive) {
-    const hit = raycastAvatar(camera.position, forward, mw.reach, enemy.pos, enemy.slideTimer > 0);
-    if (hit) {
-      let dmg = mw.dmg;
-      if (meleeId === 'knife') {
-        const eFwd = new THREE.Vector3(-Math.sin(enemy.yaw), 0, -Math.cos(enemy.yaw));
-        if (eFwd.dot(forward) > 0.35) { dmg = mw.backstabDmg || 100; showToast('BACKSTAB!', '#fbbf24'); }
-      }
-      damageEnemy(dmg, hit.head, hit.point, null, true); showHitmarker(hit.head, !enemy.alive); SFX.hit(hit.head, !enemy.alive);
+  if (isDuelActive()) {
+    const canHitRemote = enemy.alive && !(gameMode === 'pvp' && remoteTeam() === myTeam());
+    let eHit = canHitRemote ? raycastAvatar(camera.position, forward, mw.reach, enemy.pos, enemy.slideTimer > 0) : null;
+    let bestBotIdx = -1, bestBotHit = null;
+    if (gameMode === 'pvp' && pvpFormat !== '1v1') {
+      pvpBots.forEach((b, bi) => {
+        if (!b.alive || b.team === myTeam()) return;
+        const bh = raycastAvatar(camera.position, forward, mw.reach, b.pos, (b.slideTimer || 0) > 0);
+        if (bh && (!bestBotHit || bh.dist < bestBotHit.dist)) { bestBotHit = bh; bestBotIdx = bi; }
+      });
+    }
+    if (bestBotHit && (!eHit || bestBotHit.dist < eHit.dist)) {
+      const tb = pvpBots[bestBotIdx];
+      const bFwd = new THREE.Vector3(-Math.sin(tb.yaw), 0, -Math.cos(tb.yaw));
+      const isBack = bFwd.dot(forward) > 0.25;
+      const dmg = isBack ? (mw.backstabDmg || 100) : mw.dmg;
+      if (isBack) showToast('BACKSTAB! 一擊必殺', '#fbbf24');
+      damagePvpBot(bestBotIdx, dmg, isBack || bestBotHit.head, bestBotHit.point);
+      showHitmarker(isBack || bestBotHit.head, !tb.alive); SFX.hit(isBack || bestBotHit.head, !tb.alive);
+    } else if (eHit) {
+      const eFwd = new THREE.Vector3(-Math.sin(enemy.yaw), 0, -Math.cos(enemy.yaw));
+      const isBack = eFwd.dot(forward) > 0.25;
+      const dmg = isBack ? (mw.backstabDmg || 100) : mw.dmg;
+      if (isBack) showToast('BACKSTAB! 一擊必殺', '#fbbf24');
+      damageEnemy(dmg, isBack || eHit.head, eHit.point, isBack ? 'head' : null, true);
+      showHitmarker(isBack || eHit.head, !enemy.alive); SFX.hit(isBack || eHit.head, !enemy.alive);
     }
   } else if (gameMode === 'train') {
     for (const tt of trainingTargets) {
@@ -3678,7 +3695,7 @@ function animate(now) {
   if (appState === 'countdown') {
     countdownTimer -= rawDt;
     const sec = Math.ceil(countdownTimer);
-    if (sec !== lastSecShown && sec > 0 && sec <= 5) { lastSecShown = sec; SFX.beep(false); const sub = (gameMode === 'pvp' && !pointerLocked && !window.matchMedia('(pointer: coarse)').matches) ? '點擊畫面鎖定滑鼠瞄準' : `ROUND ${roundNum}`; showBanner(`${sec}`, sub, '#fbbf24', 0.92); }
+    if (sec !== lastSecShown && sec > 0 && sec <= 5) { lastSecShown = sec; SFX.beep(sec === 1); const sub = (gameMode === 'pvp' && !pointerLocked && !window.matchMedia('(pointer: coarse)').matches) ? '點擊畫面鎖定滑鼠瞄準' : `ROUND ${roundNum} — 準備開始`; showBanner(`${sec}`, sub, sec === 1 ? '#4ade80' : '#fbbf24', 0.95); }
     camera.position.set(player.pos.x, player.pos.y + player.eyeH, player.pos.z);
     camera.quaternion.setFromEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
     if (countdownTimer <= 0) { appState = 'playing'; SFX.beep(true); showBanner('FIGHT!', '率先擊敗對手', '#22c55e', 0.85); }
@@ -3689,7 +3706,7 @@ function animate(now) {
     if (gameMode === 'pvp' && net.isHost && net.connected && hostHeardGuestRound !== roundId && roundStartRetryTimer > 0) {
       roundStartRetryTimer -= rawDt;
       if (roundStartRetryTimer <= 0) {
-        netSend({ type: 'roundStart', roundId, mapId: currentMap, fmt: pvpFormat, roundNum, blueWins, redWins, countdown: 0.5 });
+        netSend({ type: 'roundStart', roundId, mapId: currentMap, fmt: pvpFormat, roundNum, blueWins, redWins, countdown: Math.max(1.0, countdownTimer) });
       }
     }
     if (gameMode === 'pvp' && net.connected) {
@@ -3737,7 +3754,7 @@ function animate(now) {
         } else {
           guestWaitTimer += 0.3;
           roundEndTimer = 0.3;
-          if (Math.abs(guestWaitTimer - 2.4) < 0.2 || Math.abs(guestWaitTimer - 5.1) < 0.2) {
+          if (guestWaitTimer >= 2.0 && Math.floor(guestWaitTimer * 10) % 20 === 0) {
             netSend({ type: 'requestSync', roundId });
             showBanner('正在同步回合…', '自動向房主請求重生', '#fbbf24', 1.4);
           }
