@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>RIVALS ARENA v6.2 — 擊殺運鏡＆畫質強化版</title>
+<title>RIVALS ARENA v6.3 — 陣營秒結算・切換開鏡・聰明AI</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -594,7 +594,7 @@
 <div id="menuOverlay" class="overlay show">
   <div class="card">
     <div class="brandTitle">RIVALS ARENA</div>
-    <div class="brandSub">Tactical 1v1 & 2v2 FPS Arena • v6.2 Kill-Cam & HD Visuals</div>
+    <div class="brandSub">Tactical 1v1 & 2v2 FPS Arena • v6.3 Toggle ADS & Smart AI</div>
 
     <div class="rowGroup">
       <button class="pillBtn sel" id="modeDuel">⚔️ 1v1 對決（搶 5 勝）</button>
@@ -939,12 +939,13 @@ function handleNetData(d) {
     if (appState === 'playing') {
       enemy.hp = 0; enemy.alive = false; enemy.deadLocked = true; net.remote.alive = false;
       if (enemy.deathAnim === 0) enemy.deathAnim = 1.0;
-      if (pvpFormat === '1v1') {
+      if (pvpFormat === '1v1' || pvpFormat === '2v2_mix') {
+        const rsn = d.reason === '爆頭終結！' ? '爆頭終結！' : '擊殺敵方！得分！';
         if (net.isHost) {
-          endRound(true, d.reason === '爆頭終結！' ? '爆頭終結！' : '擊敗對手！');
-          netSend({ type: 'roundResult', roundId, blueWon: true, reason: d.reason === '爆頭終結！' ? '爆頭終結！' : '擊敗對手！', blueWins, redWins });
+          endRound(true, rsn);
+          netSend({ type: 'roundResult', roundId, blueWon: true, reason: rsn, blueWins, redWins });
         } else {
-          endRound(true, d.reason === '爆頭終結！' ? '爆頭終結！' : '擊敗對手！');
+          endRound(true, rsn);
         }
       } else if (net.isHost) {
         checkPvpRoundEnd();
@@ -2493,9 +2494,10 @@ function damageEnemy(dmg, isHead, hitPt, labelType = null, isMelee = false) {
     hitstopTimer = isMelee ? 0.095 : 0.055; fovPunch = -7.5;
     player.shakeAmt = Math.max(player.shakeAmt, isMelee ? 0.036 : 0.026);
     spawnSparks(enemy.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 0xf43f5e, 26, 14.5);
-    if (pvpFormat === '1v1') {
-      endRound(true, isHead ? '爆頭終結！' : '擊敗對手！');
-      if (net.isHost) netSend({ type: 'roundResult', roundId, blueWon: true, reason: isHead ? '爆頭終結！' : '擊敗對手！', blueWins, redWins });
+    if (pvpFormat === '1v1' || pvpFormat === '2v2_mix') {
+      const rsn = isHead ? '爆頭終結！' : '擊殺敵方！得分！';
+      endRound(true, rsn);
+      if (net.isHost) netSend({ type: 'roundResult', roundId, blueWon: true, reason: rsn, blueWins, redWins });
     } else if (net.isHost) {
       checkPvpRoundEnd();
     }
@@ -2629,7 +2631,7 @@ function onLocalPlayerDied(reason = '遭到淘汰') {
     return;
   }
   netSend({ type: 'ko', roundId, reason });
-  if (pvpFormat === '1v1') {
+  if (pvpFormat === '1v1' || pvpFormat === '2v2_mix') {
     if (net.isHost) {
       endRound(false, reason);
       netSend({ type: 'roundResult', roundId, blueWon: false, reason, blueWins, redWins });
@@ -3100,20 +3102,27 @@ function resetPvpBotsForRound() {
     pvpBots[1].pos.set(enemySpawn.x + 4.0, enemySpawn.y, enemySpawn.z); pvpBots[1].yaw = Math.PI;
   }
   pvpBots.forEach(b => {
-    b.hp = b.maxHp; b.alive = true; b.fireCd = 0.9 + Math.random() * 0.5;
+    b.hp = b.maxHp; b.alive = true; b.fireCd = 0.45 + Math.random() * 0.3;
+    b.vy = 0; b.grounded = true; b.slideTimer = 0; b.slideCd = 1.5; b.jumpCd = 1.2;
     b.targetX = b.pos.x; b.targetY = b.pos.y; b.targetZ = b.pos.z; b.targetYaw = b.yaw;
-    b.mesh.position.copy(b.pos); b.mesh.rotation.set(0, b.yaw, 0); b.mesh.visible = true;
+    b.mesh.position.copy(b.pos); b.mesh.rotation.set(0, b.yaw, 0); b.mesh.scale.y = 1.0; b.mesh.visible = true;
   });
 }
 function checkPvpRoundEnd() {
   if (gameMode !== 'pvp' || !net.isHost || appState !== 'playing') return;
-  let blueAlive = (player.hp > 0 ? 1 : 0);
-  let redAlive = 0;
-  if (pvpFormat === '2v2_coop') {
-    if (enemy.alive && net.remote.alive) blueAlive++;
-  } else {
-    if (enemy.alive && net.remote.alive) redAlive++;
+  const hostAlive = player.hp > 0;
+  const guestAlive = enemy.alive && net.remote.alive;
+  if (pvpFormat === '1v1' || pvpFormat === '2v2_mix') {
+    if (!hostAlive || !guestAlive) {
+      const blueWon = !guestAlive;
+      const reason = blueWon ? '擊殺敵方主將！得分！' : '主將遭到擊殺';
+      endRound(blueWon, reason);
+      netSend({ type: 'roundResult', roundId, blueWon, reason, blueWins, redWins });
+    }
+    return;
   }
+  let blueAlive = (hostAlive ? 1 : 0) + (guestAlive ? 1 : 0);
+  let redAlive = 0;
   pvpBots.forEach(b => { if (b.alive) { if (b.team === 'blue') blueAlive++; else redAlive++; } });
   if (blueAlive === 0 || redAlive === 0) {
     const blueWon = redAlive === 0;
@@ -3132,6 +3141,7 @@ function damagePvpBot(idx, dmg, isHead, hitPt) {
   spawnDmgNum(hitPt.clone().add(new THREE.Vector3(0, 0.25, 0)), dmg, isHead ? 'head' : 'normal');
   spawnSparks(hitPt, isHead ? 0xfbbf24 : 0xf43f5e, isHead ? 14 : 8, 9.5);
   if (isHead) { showToast('HEADSHOT!', '#fbbf24'); hitstopTimer = Math.max(hitstopTimer, 0.02); fovPunch = Math.min(fovPunch, -2.5); }
+  if (b.hp > 0 && b.slideCd <= 0 && Math.random() < 0.45) { b.strafeDir *= -1; b.slideTimer = 0.38; b.slideCd = 2.0; }
   if (net.isHost) {
     if (b.hp <= 0) { b.alive = false; b.deathAnim = 1.0; hitstopTimer = 0.055; fovPunch = -6.0; matchStats.kills++; checkPvpRoundEnd(); }
   } else {
@@ -3141,11 +3151,12 @@ function damagePvpBot(idx, dmg, isHead, hitPt) {
 }
 function updatePvpBots(dt) {
   if (gameMode !== 'pvp' || pvpFormat === '1v1') return;
-  const spd = aiDiff === 'hard' ? 8.2 : aiDiff === 'normal' ? 6.8 : 5.4;
+  const baseSpd = aiDiff === 'hard' ? 10.6 : aiDiff === 'normal' ? 8.8 : 6.8;
   pvpBots.forEach((b, idx) => {
     if (!b.mesh.visible) return;
     if (!b.alive) {
       if (b.deathAnim > 0) { b.deathAnim = Math.max(0, b.deathAnim - dt * 1.8); b.mesh.rotation.x = -(1 - b.deathAnim) * (Math.PI / 2); }
+      updateHpBarSprite(b.mesh, 0, b.maxHp, b.team === myTeam(), false);
       return;
     }
     const ud = b.mesh.userData;
@@ -3153,13 +3164,28 @@ function updatePvpBots(dt) {
     else ud.bodyMat.color.setHex(ud.origBodyColor || (b.team === 'blue' ? 0x0ea5e9 : 0xf43f5e));
 
     if (!net.isHost) {
-      const tL = Math.min(1, dt * 14);
+      const tL = Math.min(1, dt * 15);
       b.pos.x += (b.targetX - b.pos.x) * tL; b.pos.y += (b.targetY - b.pos.y) * tL; b.pos.z += (b.targetZ - b.pos.z) * tL;
-      b.yaw += (b.targetYaw - b.yaw) * tL;
+      let dy = b.targetYaw - b.yaw;
+      while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
+      b.yaw += dy * tL;
       b.mesh.position.copy(b.pos); b.mesh.rotation.set(0, b.yaw, 0);
       updateHpBarSprite(b.mesh, b.hp, b.maxHp, b.team === myTeam(), b.alive);
       return;
     }
+
+    // Gravity + floor height + jump pads
+    b.vy = (b.vy || 0) - 28 * dt;
+    b.pos.y += b.vy * dt;
+    const fY = getFloorY(b.pos.x, b.pos.z, b.pos.y);
+    if (b.pos.y <= fY) { b.pos.y = fY; b.vy = 0; b.grounded = true; } else b.grounded = false;
+    for (const jp of jumpPads) {
+      if (b.grounded && Math.hypot(b.pos.x - jp.pos.x, b.pos.z - jp.pos.z) < jp.radius && Math.abs(b.pos.y - jp.pos.y) < 1.2) {
+        b.vy = jp.power * 0.92; b.grounded = false;
+      }
+    }
+
+    // Build enemy targets & prioritize CLOSEST VISIBLE enemy!
     const targets = [];
     if (b.team === 'red') {
       if (player.hp > 0) targets.push({ pos: player.pos, kind: 'host' });
@@ -3169,42 +3195,97 @@ function updatePvpBots(dt) {
     }
     pvpBots.forEach((ob, oi) => { if (oi !== idx && ob.alive && ob.team !== b.team) targets.push({ pos: ob.pos, kind: 'bot', idx: oi }); });
     if (!targets.length) return;
-    let tgt = targets[0], bestD = b.pos.distanceTo(targets[0].pos);
-    for (let i = 1; i < targets.length; i++) { const d = b.pos.distanceTo(targets[i].pos); if (d < bestD) { bestD = d; tgt = targets[i]; } }
+
+    const myEye = new THREE.Vector3(b.pos.x, b.pos.y + 1.85, b.pos.z);
+    let tgt = targets[0], bestScore = Infinity, tgtCanSee = false;
+    for (const cand of targets) {
+      const cEye = new THREE.Vector3(cand.pos.x, cand.pos.y + 1.6, cand.pos.z);
+      const d = b.pos.distanceTo(cand.pos);
+      const visible = !lineBlockedBySolidsOrSmoke(myEye, cEye, true);
+      const score = d + (visible ? 0 : 28); // heavily favor visible enemies!
+      if (score < bestScore) { bestScore = score; tgt = cand; tgtCanSee = visible; }
+    }
+
     const toT = new THREE.Vector3(tgt.pos.x - b.pos.x, 0, tgt.pos.z - b.pos.z);
-    const dist = toT.length();
-    b.yaw = Math.atan2(-toT.x, -toT.z);
-    b.strafeTimer -= dt; if (b.strafeTimer <= 0) { b.strafeDir *= -1; b.strafeTimer = 1.1 + Math.random() * 1.1; }
+    const dist = Math.max(0.01, toT.length());
+    const desiredYaw = Math.atan2(-toT.x, -toT.z);
+    let dYaw = desiredYaw - b.yaw;
+    while (dYaw > Math.PI) dYaw -= Math.PI * 2; while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+    b.yaw += dYaw * Math.min(1, dt * (aiDiff === 'hard' ? 14 : aiDiff === 'normal' ? 10 : 7));
+
+    b.strafeTimer -= dt;
+    if (b.strafeTimer <= 0) { b.strafeDir = Math.random() < 0.5 ? -1 : 1; b.strafeTimer = 0.65 + Math.random() * 0.9; }
+    b.slideCd = (b.slideCd || 0) - dt;
+    if ((b.slideTimer || 0) > 0) b.slideTimer -= dt;
+    b.jumpCd = (b.jumpCd || 0) - dt;
+
+    if (tgtCanSee && b.grounded && b.slideCd <= 0 && Math.random() < (aiDiff === 'hard' ? 0.028 : 0.014)) {
+      b.slideTimer = 0.42; b.slideCd = 2.4 + Math.random() * 1.4;
+    }
+    if (b.grounded && b.jumpCd <= 0 && Math.random() < (aiDiff === 'hard' ? 0.015 : 0.008)) {
+      b.vy = 10.6; b.grounded = false; b.jumpCd = 2.4 + Math.random() * 1.8;
+    }
+
     const fwd = new THREE.Vector3(-Math.sin(b.yaw), 0, -Math.cos(b.yaw));
     const right = new THREE.Vector3(Math.cos(b.yaw), 0, -Math.sin(b.yaw));
-    const mv = right.multiplyScalar(b.strafeDir * 0.85);
-    if (dist > 18) mv.addScaledVector(fwd, 0.9); else if (dist < 8) mv.addScaledVector(fwd, -0.7);
-    mv.normalize();
-    b.pos.x += mv.x * spd * dt; b.pos.z += mv.z * spd * dt;
-    if (b.knockTimer > 0) { b.knockTimer -= dt; b.pos.x += b.knockDir.x * 10 * dt; b.pos.z += b.knockDir.z * 10 * dt; }
+    // Obstacle detection right ahead: flank laterally instead of walking into walls!
+    const blockedAhead = Boolean(raycastWorld(myEye, fwd, 2.6));
+    const mv = right.multiplyScalar(b.strafeDir * (tgtCanSee ? 0.92 : 1.35));
+    if (blockedAhead) {
+      mv.addScaledVector(fwd, -0.15);
+    } else if (!tgtCanSee) {
+      mv.addScaledVector(fwd, 1.05);
+    } else if (dist > 16) {
+      mv.addScaledVector(fwd, 0.85);
+    } else if (dist < 7) {
+      mv.addScaledVector(fwd, -0.75);
+    }
+    if (mv.lengthSq() > 0.001) mv.normalize();
+    const curSpd = (b.slideTimer || 0) > 0 ? baseSpd * 1.48 : baseSpd;
+    const prevX = b.pos.x, prevZ = b.pos.z;
+    b.pos.x += mv.x * curSpd * dt; b.pos.z += mv.z * curSpd * dt;
+    if (b.knockTimer > 0) { b.knockTimer -= dt; b.pos.x += b.knockDir.x * 11 * dt; b.pos.z += b.knockDir.z * 11 * dt; }
     resolveHorizontal(b.pos, 0.65, b.pos.y, 2.2);
-    b.mesh.position.copy(b.pos); b.mesh.rotation.set(b.knockTimer > 0 ? -0.18 : 0, b.yaw, 0);
-    updateHpBarSprite(b.mesh, b.hp, b.maxHp, b.team === myTeam(), b.alive);
-    b.walkPhase += spd * dt;
-    ud.legL.rotation.x = Math.sin(b.walkPhase) * 0.4; ud.legR.rotation.x = -Math.sin(b.walkPhase) * 0.4;
+    // If barely moved while trying to advance, flip flank direction & jump!
+    if (Math.hypot(b.pos.x - prevX, b.pos.z - prevZ) < curSpd * dt * 0.25) {
+      b.strafeDir *= -1;
+      if (b.grounded && b.jumpCd <= 0) { b.vy = 10.6; b.grounded = false; b.jumpCd = 1.6; }
+    }
 
+    b.mesh.position.copy(b.pos);
+    b.mesh.rotation.set((b.slideTimer || 0) > 0 ? 0.22 : (b.knockTimer > 0 ? -0.18 : 0), b.yaw, 0);
+    b.mesh.scale.y = (b.slideTimer || 0) > 0 ? 0.72 : 1.0;
+    updateHpBarSprite(b.mesh, b.hp, b.maxHp, b.team === myTeam(), b.alive);
+    b.walkPhase += curSpd * dt;
+    ud.legL.rotation.x = Math.sin(b.walkPhase) * 0.45; ud.legR.rotation.x = -Math.sin(b.walkPhase) * 0.45;
+
+    // Only fire when we have real Line-of-Sight (no shooting blindly into walls!)
     b.fireCd -= dt;
-    if (b.fireCd <= 0 && dist < 44) {
-      b.fireCd = (aiDiff === 'hard' ? 0.55 : aiDiff === 'normal' ? 0.8 : 1.15) + Math.random() * 0.25;
+    if (tgtCanSee && b.fireCd <= 0 && dist < 52) {
+      const rateMin = aiDiff === 'hard' ? 0.26 : aiDiff === 'normal' ? 0.42 : 0.70;
+      b.fireCd = rateMin + Math.random() * 0.2;
       const o = b.pos.clone().add(new THREE.Vector3(0, 1.55, 0));
-      const e = tgt.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 1.3, (Math.random() - 0.5) * 0.6));
-      spawnTracer(o, e, b.team === 'blue' ? 0x38bdf8 : 0xf43f5e, 0.022, 0.11);
-      netSend({ type: 'shot', ox: o.x, oy: o.y, oz: o.z, ex: e.x, ey: e.y, ez: e.z, color: b.team === 'blue' ? 0x38bdf8 : 0xf43f5e, w: 'ar' });
-      const dmg = aiDiff === 'hard' ? 11 : aiDiff === 'normal' ? 8 : 5;
-      if (Math.random() < (aiDiff === 'hard' ? 0.45 : aiDiff === 'normal' ? 0.34 : 0.22)) {
+      const e = tgt.pos.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.45, 1.35 + (Math.random() - 0.5) * 0.25, (Math.random() - 0.5) * 0.45));
+      const col = b.team === 'blue' ? 0x38bdf8 : 0xf43f5e;
+      spawnTracer(o, e, col, 0.024, 0.11);
+      netSend({ type: 'shot', ox: o.x, oy: o.y, oz: o.z, ex: e.x, ey: e.y, ez: e.z, color: col, w: 'ar' });
+      const hitChance = aiDiff === 'hard' ? 0.72 : aiDiff === 'normal' ? 0.56 : 0.38;
+      const isHead = Math.random() < (aiDiff === 'hard' ? 0.26 : aiDiff === 'normal' ? 0.16 : 0.08);
+      const baseDmg = aiDiff === 'hard' ? 17 : aiDiff === 'normal' ? 13 : 9;
+      const dmg = Math.round(baseDmg * (isHead ? 1.55 : 1));
+      if (Math.random() < hitChance) {
         if (tgt.kind === 'host' && player.hp > 0) {
           player.hp = Math.max(0, player.hp - dmg); showDamageArc(o);
-          if (player.hp <= 0) onLocalPlayerDied('遭到敵方 AI 淘汰');
+          if (player.hp <= 0) onLocalPlayerDied(isHead ? '遭到敵方 AI 爆頭淘汰' : '遭到敵方 AI 淘汰');
         } else if (tgt.kind === 'guest') {
-          netSend({ type: 'hit', roundId, dmg, isHead: false, hx: e.x, hy: e.y, hz: e.z, isMelee: false });
+          netSend({ type: 'hit', roundId, dmg, isHead, hx: e.x, hy: e.y, hz: e.z, isMelee: false });
         } else if (tgt.kind === 'bot') {
           const tb = pvpBots[tgt.idx];
-          if (tb && tb.alive) { tb.hp = Math.max(0, tb.hp - dmg); tb.hitFlash = 0.08; if (tb.hp <= 0) { tb.alive = false; tb.deathAnim = 1.0; checkPvpRoundEnd(); } }
+          if (tb && tb.alive) {
+            tb.hp = Math.max(0, tb.hp - dmg); tb.hitFlash = 0.09;
+            spawnSparks(e, isHead ? 0xfbbf24 : 0xf43f5e, isHead ? 12 : 7, 8.5);
+            if (tb.hp <= 0) { tb.alive = false; tb.deathAnim = 1.0; checkPvpRoundEnd(); }
+          }
         }
       }
     }
@@ -3448,10 +3529,10 @@ window.addEventListener('mousedown', e => {
     mouseDownR = true; const w = getActiveWeapon();
     if (w.fanFire) { if (player.fireCd <= 0 && !player.reloading) fireGun(w, true); }
     else if (w.type === 'melee') doMeleeSpecial();
-    else if (w.type === 'hitscan' || w.type === 'rocket') player.ads = true;
+    else if (w.type === 'hitscan' || w.type === 'rocket') player.ads = !player.ads;
   }
 });
-window.addEventListener('mouseup', e => { if (e.button === 0) mouseDownL = false; if (e.button === 2) { mouseDownR = false; player.ads = false; } });
+window.addEventListener('mouseup', e => { if (e.button === 0) mouseDownL = false; if (e.button === 2) { mouseDownR = false; } });
 window.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('wheel', e => { if (appState === 'playing') equipSlot((player.activeSlot + (e.deltaY > 0 ? 1 : -1) + 4) % 4); }, { passive: true });
 window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
