@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>RIVALS ARENA v8.5 PRO — 150HP正統數值・冷凍槍/燃燒瓶/格林機槍/雙飛刀</title>
+<title>RIVALS ARENA v8.6 PRO — 華麗切槍・狙擊拉栓換彈・全動作音效・中山校園大亂鬥</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -683,7 +683,7 @@
     <div class="scopeMil v" style="top:62%"></div>
     <div class="scopeMil v" style="top:74%"></div>
     <div class="scopeDot"></div>
-    <div class="scopeHudL"><div style="font-size:9px;color:#94a3b8">RANGE</div><div id="scopeDist">-- m</div></div>
+    <div class="scopeHudL"><div style="font-size:9px;color:#94a3b8">RANGE</div><div id="scopeDist">-- m</div><div id="scopeBreath" style="font-size:9px;color:#7dd3fc;margin-top:2px;">SHIFT 屏息</div></div>
     <div class="scopeHudR"><div style="font-size:9px;color:#facc15">KEY SNIPER</div><div id="scopeAmmo">5 / 25</div></div>
     <div id="scopeBoltTrack"><div id="scopeBoltFill"></div></div>
   </div>
@@ -832,11 +832,12 @@
 <div id="menuOverlay" class="overlay show">
   <div class="card">
     <div class="brandTitle">RIVALS ARENA</div>
-    <div class="brandSub">Three.js PBR Pro • v8.5 Authentic 150HP • Freeze Ray • Molotov • Minigun • Daggers</div>
+    <div class="brandSub">Three.js PBR Pro • v8.6 Flashy Equip • Bolt-Action Sniper • Full Tactile SFX</div>
 
     <div class="rowGroup">
       <button class="pillBtn sel" id="modeDuel">⚔️ 1v1 對決（搶 5 勝）</button>
       <button class="pillBtn" id="modeFfa">🔥 8人大亂鬥（搶 10 分）</button>
+      <button class="pillBtn redSel" id="modeTitan">🗡️ 巨人討伐（進擊的巨人）</button>
       <button class="pillBtn" id="modeTrain">🎯 訓練場（靶場練槍）</button>
       <button class="pillBtn" id="modePvp">🌐 3v3 連線對戰（P2P／模擬）</button>
     </div>
@@ -878,7 +879,8 @@
 
     <div class="rowGroup" id="mapRow">
       <button class="pillBtn mapSel sel" data-map="arena">🏟️ ARENA 經典對稱</button>
-      <button class="pillBtn mapSel" data-map="campus">🏫 CAMPUS 中山校園</button>
+      <button class="pillBtn mapSel" data-map="campus">🏫 CAMPUS 中山校園（大亂鬥）</button>
+      <button class="pillBtn mapSel" data-map="titan">🏰 TITAN 瑪利亞城牆</button>
       <button class="pillBtn mapSel" data-map="crossroads">🗼 CROSSROADS 跳台高塔</button>
       <button class="pillBtn mapSel" data-map="skyline">☁️ SKYLINE 屋頂飛躍</button>
     </div>
@@ -937,6 +939,10 @@
     <div class="setRow">
       <label>滑鼠靈敏度 <span id="sensVal">1.0</span></label>
       <input type="range" id="sensRange" min="0.2" max="3.0" step="0.1" value="1.0">
+    </div>
+    <div class="setRow">
+      <label>開鏡靈敏度（狙擊／紅點） <span id="adsSensVal">0.55</span></label>
+      <input type="range" id="adsSensRange" min="0.2" max="1.5" step="0.05" value="0.55">
     </div>
     <div class="setRow">
       <label>視野角度 (FOV) <span id="fovVal">78°</span></label>
@@ -1139,7 +1145,7 @@ const SLOT_TITLES = ['主武器 PRIMARY', '副武器 SECONDARY', '近戰 MELEE',
 // ============================================================
 // 2. SETTINGS & GLOBAL STATE
 // ============================================================
-const settings = { sens: 1.0, fov: 78, vol: 0.75, chColor: '#22c55e', chStyle: 'dynamic', quality: 'high', muted: false, showRadar: true };
+const settings = { sens: 1.0, adsSens: 0.55, fov: 78, vol: 0.75, chColor: '#22c55e', chStyle: 'dynamic', quality: 'high', muted: false, showRadar: true };
 let fxScale = 1.0;
 try {
   const saved = localStorage.getItem('rivals_arena_cfg_v2');
@@ -1166,6 +1172,9 @@ const FFA_BOT_PROFILES = [
 ];
 const ffaBots = [];
 let ffaPlayerScore = 0, ffaPlayerRespawn = 0, ffaWinnerName = '', ffaWinnerScore = 0, ffaLastKillerIdx = -1;
+const titans = [];
+const TITAN_WIN_KILLS = 5;
+let titanKills = 0, titanWaveSpawned = 0;
 let pvpFormat = '3v3'; // '3v3' | '2v2_mix' | '2v2_coop' | '1v1'
 let sim3v3Active = false;
 const FMT_LABEL = { '3v3': '3v3 團戰', '1v1': '1v1', '2v2_mix': '2v2 混編', '2v2_coop': '2v2 合作' };
@@ -1652,17 +1661,199 @@ const SFX = {
     }
   },
   deflect() { ensureAudio(); playTone(1450, 920, 0.22, 'square', 0.17); playTone(2900, 2150, 0.28, 'sine', 0.2); },
-  slide() { ensureAudio(); playNoise(0.32, 980, 'bandpass', 0.2, 1.2); },
-  dash() { ensureAudio(); playNoise(0.18, 1650, 'bandpass', 0.22, 0.9); playTone(320, 820, 0.14, 'sine', 0.13); },
-  jumpPad() { ensureAudio(); playTone(260, 1120, 0.28, 'sine', 0.22); playNoise(0.24, 1800, 'bandpass', 0.2, 0.9); },
-  jump(pm = 1.0) { ensureAudio(); playTone(170 * pm, 360 * pm, 0.075, 'sine', 0.11); playNoise(0.035, 1900 * pm, 'highpass', 0.05); },
-  land(intensity = 0.5) { ensureAudio(); playNoise(0.065, 280, 'lowpass', Math.min(0.24, 0.1 * intensity)); },
-  step(vol = 0.055) { playNoise(0.032, 420 + Math.random() * 180, 'lowpass', vol); },
-  reloadStage(stage) {
+  slide() {
     ensureAudio();
-    if (stage === 0) playTone(340, 210, 0.055, 'square', 0.09);
-    else if (stage === 1) playTone(540, 760, 0.065, 'triangle', 0.12);
-    else { playNoise(0.045, 2200, 'bandpass', 0.12, 2.0); playTone(780, 920, 0.05, 'square', 0.09); }
+    playTone(130, 48, 0.12, 'sine', 0.28); // knee-drop impact
+    playNoise(0.38, 920, 'bandpass', 0.30, 1.1); // gritty ground friction
+    playNoise(0.24, 2400, 'highpass', 0.10, 1.0, 0.03); // air rush
+  },
+  dash() { ensureAudio(); playNoise(0.20, 1650, 'bandpass', 0.28, 0.9); playTone(280, 880, 0.16, 'sine', 0.20); },
+  jumpPad() { ensureAudio(); playTone(260, 1180, 0.30, 'sine', 0.28); playNoise(0.24, 1800, 'bandpass', 0.24, 0.9); },
+  jump(pm = 1.0) {
+    ensureAudio();
+    playTone(145 * pm, 310 * pm, 0.085, 'sine', 0.22); // athletic push-off
+    playNoise(0.065, 1650 * pm, 'bandpass', 0.15, 1.4); // sneaker & cloth whoosh
+  },
+  land(intensity = 0.6) {
+    ensureAudio();
+    const k = Math.max(0.35, Math.min(1.5, intensity));
+    playTone(135, 36, 0.11 + k * 0.04, 'sine', Math.min(0.46, 0.26 * k)); // solid bass foot-thud
+    playNoise(0.085, 380 + k * 140, 'lowpass', Math.min(0.42, 0.24 * k)); // sole impact crunch
+    playNoise(0.048, 2200, 'bandpass', Math.min(0.16, 0.09 * k), 2.2, 0.015); // subtle tactical gear clink
+  },
+  crouch(down = true) {
+    ensureAudio();
+    playNoise(0.075, down ? 1100 : 1450, 'bandpass', 0.13, 1.5);
+    playTone(down ? 190 : 150, down ? 115 : 220, 0.065, 'triangle', 0.09);
+  },
+  equip(id = 'ar') {
+    ensureAudio();
+    if (id === 'rpg') {
+      // Heavy hollow steel tube shoulder-hoist THUD + warhead safety click!
+      playTone(110, 46, 0.19, 'sine', 0.34);
+      playNoise(0.18, 520, 'bandpass', 0.26, 1.3);
+      playTone(680, 920, 0.06, 'triangle', 0.14, 0.14);
+      playNoise(0.05, 2200, 'bandpass', 0.14, 2.5, 0.15);
+    } else if (id === 'sniper') {
+      // Iconic Golden Key Sniper metallic chime + crisp bolt check!
+      playNoise(0.08, 2800, 'bandpass', 0.20, 2.8);
+      playTone(1480, 2240, 0.12, 'triangle', 0.16, 0.04);
+      playTone(2960, 3320, 0.14, 'sine', 0.12, 0.08);
+    } else if (id === 'revolver') {
+      // Cowboy 360 spin + 3 rapid metallic cylinder ratchet clicks!
+      playNoise(0.11, 2100, 'bandpass', 0.14, 1.8);
+      for (let i = 0; i < 4; i++) {
+        playTone(1750 + i * 160, 1400, 0.025, 'square', 0.08, 0.04 + i * 0.042);
+      }
+      playTone(860, 1280, 0.05, 'triangle', 0.14, 0.22);
+    } else if (id === 'shotgun') {
+      // Signature 2-beat tactical pump-rack CHK-CHK!
+      playNoise(0.07, 1950, 'bandpass', 0.24, 2.4, 0.02);
+      playTone(420, 280, 0.05, 'square', 0.10, 0.03);
+      playNoise(0.07, 2750, 'bandpass', 0.26, 2.8, 0.14);
+      playTone(620, 880, 0.055, 'triangle', 0.12, 0.15);
+    } else if (id === 'minigun') {
+      // Heavy rotary Gatling heave + electric motor spin-up hum!
+      playTone(95, 210, 0.26, 'sawtooth', 0.22);
+      playTone(180, 440, 0.24, 'triangle', 0.16, 0.05);
+      playNoise(0.24, 1100, 'bandpass', 0.20, 1.4);
+    } else if (id === 'katana') {
+      // Razor samurai unsheathe SHING!
+      playTone(2300, 3850, 0.18, 'sine', 0.18);
+      playTone(3450, 4900, 0.15, 'triangle', 0.12, 0.02);
+      playNoise(0.14, 4200, 'bandpass', 0.20, 3.2);
+    } else if (id === 'scythe') {
+      // Deep spectral energy blade flourish!
+      playTone(240, 560, 0.20, 'sawtooth', 0.16);
+      playTone(680, 1120, 0.18, 'sine', 0.14, 0.03);
+      playNoise(0.18, 1250, 'bandpass', 0.22, 1.3);
+    } else if (id === 'knife' || id === 'daggers') {
+      // Nimble dual-blade twirl-flip!
+      playTone(2650, 1950, 0.08, 'sine', 0.14);
+      playTone(3250, 2400, 0.08, 'triangle', 0.12, 0.06);
+      playNoise(0.09, 3900, 'bandpass', 0.18, 3.4);
+    } else if (id === 'freeze') {
+      // Cryo core hum & frost chime!
+      playTone(880, 1760, 0.16, 'sine', 0.16);
+      playTone(2640, 3100, 0.12, 'triangle', 0.10, 0.05);
+    } else if (id === 'molotov') {
+      // Lighter flint flick + soft flame ignite whoosh!
+      playNoise(0.04, 4600, 'highpass', 0.20);
+      playNoise(0.18, 860, 'bandpass', 0.22, 1.1, 0.05);
+      playTone(220, 130, 0.14, 'sawtooth', 0.09, 0.05);
+    } else if (id === 'grenade' || id === 'flash' || id === 'smoke') {
+      // Quick canister catch + metallic pin ring clink!
+      playTone(1650, 2150, 0.055, 'sine', 0.12);
+      playNoise(0.06, 2400, 'bandpass', 0.14, 2.2, 0.03);
+    } else if (id === 'medkit') {
+      playTone(540, 820, 0.08, 'triangle', 0.14);
+      playTone(820, 1080, 0.09, 'sine', 0.10, 0.05);
+    } else if (id === 'burst') {
+      playTone(620, 1180, 0.09, 'triangle', 0.14);
+      playNoise(0.06, 2900, 'bandpass', 0.16, 2.6, 0.03);
+    } else if (id === 'uzi') {
+      playNoise(0.05, 3100, 'bandpass', 0.18, 2.4);
+      playTone(580, 920, 0.05, 'square', 0.09, 0.04);
+    } else {
+      // Tactical rifle / pistol bolt snap
+      playNoise(0.06, 2200, 'bandpass', 0.18, 2.2);
+      playTone(380, 560, 0.05, 'square', 0.08, 0.03);
+      playNoise(0.045, 3100, 'bandpass', 0.16, 2.8, 0.09);
+      playTone(680, 940, 0.055, 'triangle', 0.10, 0.09);
+    }
+  },
+  ads(opening = true, isScope = false) {
+    ensureAudio();
+    if (isScope) {
+      if (opening) {
+        // Mechanical scope raise click -> golden keyhole PIANG lock!
+        playNoise(0.065, 2200, 'bandpass', 0.16, 2.2);
+        playTone(420, 680, 0.06, 'triangle', 0.12);
+        playTone(1860, 2680, 0.14, 'sine', 0.18, 0.09);
+        playTone(3720, 3580, 0.16, 'triangle', 0.10, 0.10);
+      } else {
+        playNoise(0.05, 1600, 'bandpass', 0.12, 2.0);
+        playTone(980, 520, 0.065, 'sine', 0.10);
+      }
+    } else {
+      playNoise(0.042, opening ? 2250 : 1500, 'bandpass', 0.11, 2.2);
+      playTone(opening ? 400 : 480, opening ? 580 : 320, 0.045, 'triangle', 0.08);
+    }
+  },
+  whiz() {
+    ensureAudio();
+    const p = 0.85 + Math.random() * 0.35;
+    playTone(1550 * p, 420 * p, 0.11, 'sine', 0.18);
+    playNoise(0.095, 3200 * p, 'bandpass', 0.22, 2.6);
+  },
+  breath(start = true) {
+    ensureAudio();
+    playNoise(start ? 0.24 : 0.18, start ? 680 : 520, 'bandpass', 0.14, 1.4);
+    if (start) playTone(120, 82, 0.18, 'sine', 0.12);
+  },
+  multiKill(n = 2) {
+    ensureAudio();
+    const base = 523.25 * Math.pow(1.12, Math.min(5, n - 1));
+    playTone(base, base * 1.02, 0.14, 'triangle', 0.24, 0.0);
+    playTone(base * 1.25, base * 1.27, 0.18, 'sine', 0.26, 0.07);
+    playTone(base * 1.5, base * 1.55, 0.28, 'triangle', 0.28, 0.14);
+  },
+  odm() {
+    ensureAudio();
+    // Metallic ODM grapple hook fire + pressurized gas-jet boost PSSSHH!
+    playTone(2200, 1450, 0.06, 'square', 0.16);
+    playNoise(0.36, 2600, 'bandpass', 0.34, 0.9, 0.03);
+    playTone(340, 980, 0.22, 'sine', 0.18, 0.04);
+  },
+  titanStomp(vol = 0.45) {
+    ensureAudio();
+    playTone(68, 18, 0.36, 'sine', Math.min(0.75, vol));
+    playNoise(0.24, 210, 'lowpass', Math.min(0.65, vol * 0.9));
+  },
+  titanRoar() {
+    ensureAudio();
+    playTone(135, 58, 0.65, 'sawtooth', 0.32);
+    playTone(95, 42, 0.72, 'triangle', 0.28, 0.04);
+    playNoise(0.55, 420, 'bandpass', 0.28, 1.4, 0.05);
+  },
+  napeKill() {
+    ensureAudio();
+    // Iconic dual-blade nape slice SHING-SHING + steam eruption + bass drop!
+    playTone(2800, 4400, 0.18, 'sine', 0.26);
+    playTone(3600, 5200, 0.18, 'triangle', 0.20, 0.05);
+    playTone(130, 28, 0.35, 'sine', 0.55, 0.02);
+    playNoise(0.55, 2200, 'highpass', 0.32, 1.0, 0.06); // Titan steam burst!
+  },
+  step(vol = 0.075, alt = 0) {
+    const p = alt ? 1.09 : 0.93;
+    playTone(115 * p, 48 * p, 0.042, 'sine', vol * 1.15);
+    playNoise(0.038, (460 + Math.random() * 140) * p, 'lowpass', vol * 1.35);
+  },
+  reloadStage(stage, id = 'ar') {
+    ensureAudio();
+    if (id === 'rpg') {
+      if (stage === 0) { playTone(180, 95, 0.14, 'sine', 0.22); playNoise(0.12, 800, 'bandpass', 0.18, 1.4); }
+      else if (stage === 1) { playTone(130, 62, 0.18, 'triangle', 0.30); playNoise(0.14, 1200, 'bandpass', 0.24, 1.6); }
+      else { playTone(760, 1120, 0.08, 'square', 0.14); playNoise(0.06, 2600, 'bandpass', 0.20, 2.5); }
+      return;
+    }
+    if (stage === 0) {
+      // Mag release click + slide out
+      playNoise(0.06, 1800, 'bandpass', 0.18, 2.2);
+      playTone(420, 210, 0.08, 'square', 0.12);
+    } else if (stage === 1) {
+      // Heavy satisfying magazine slap-in THWACK!
+      playTone(170, 65, 0.09, 'sine', 0.30);
+      playNoise(0.075, 1450, 'bandpass', 0.26, 1.8);
+      playTone(680, 940, 0.06, 'triangle', 0.15, 0.02);
+    } else {
+      // Crisp bolt-rack / charging handle KIA-KIA!
+      playNoise(0.05, 2400, 'bandpass', 0.22, 2.8);
+      playTone(720, 520, 0.055, 'triangle', 0.14);
+      playNoise(0.05, 3400, 'bandpass', 0.24, 3.2, 0.085);
+      playTone(960, 1380, 0.075, 'triangle', 0.16, 0.09);
+      if (id === 'sniper') playTone(2600, 3200, 0.11, 'sine', 0.12, 0.11);
+    }
   },
   empty() { ensureAudio(); playTone(920, 860, 0.03, 'square', 0.07); },
   explosion(heavy = false) {
@@ -2215,11 +2406,11 @@ function buildMap(mapId) {
   currentMap = mapId;
   disposeMapGroup();
   solids = []; ramps = []; raycastMeshes = []; jumpPads = [];
-  const isFfaMap = gameMode === 'ffa' && mapId !== 'campus';
-  document.getElementById('radarTag').textContent = mapId === 'campus' ? '中山校園 CAMPUS' : isFfaMap ? 'FFA COLOSSEUM' : mapId.toUpperCase();
+  const isFfaMap = gameMode === 'ffa' && mapId !== 'campus' && mapId !== 'titan';
+  document.getElementById('radarTag').textContent = mapId === 'titan' ? '🏰 瑪利亞城牆' : mapId === 'campus' ? (gameMode === 'ffa' ? '🏫 中山校園 8P' : '🏫 中山校園') : isFfaMap ? 'FFA COLOSSEUM' : mapId.toUpperCase();
 
-  ARENA_W = mapId === 'campus' ? 42 : isFfaMap ? 44 : 34;
-  ARENA_D = mapId === 'campus' ? 46 : isFfaMap ? 44 : 44;
+  ARENA_W = mapId === 'titan' ? 48 : mapId === 'campus' ? 42 : isFfaMap ? 44 : 34;
+  ARENA_D = mapId === 'titan' ? 52 : mapId === 'campus' ? 46 : isFfaMap ? 44 : 44;
   const floorMesh = new THREE.Mesh(
     new THREE.PlaneGeometry(ARENA_W * 2, ARENA_D * 2),
     sharedFloorMat
@@ -2303,6 +2494,63 @@ function buildMap(mapId) {
   addBlock(ARENA_W * 2 - 2, 0.04, 0.5, 0, 0.02, 0, 0xb8c8dc, { solid: false, noTex: true, cast: false });
   addBlock(14, 0.05, 1.3, 0, 0.025,  36, 0x0ea5e9, { solid: false, noTex: true, cast: false });
   addBlock(14, 0.05, 1.3, 0, 0.025, -36, 0xf43f5e, { solid: false, noTex: true, cast: false });
+
+  if (mapId === 'titan') {
+    // ── 🏰 瑪利亞城牆 SHIGANSHINA DISTRICT (48x52 • Attack on Titan Tribute!) ──
+    playerSpawn.set(0, 0, 42);
+    enemySpawn.set(0, 0, -40);
+    // Towering 18m-tall Wall Maria perimeter fortifications + battlements!
+    const wallH = 18.0;
+    addBlock(ARENA_W * 2 + 2, wallH, 2.4, 0, wallH / 2, -ARENA_D - 1.2, 0xd6d3d1, { bg: '#d6d3d1', line: '#78716c' });
+    addBlock(ARENA_W * 2 + 2, wallH, 2.4, 0, wallH / 2,  ARENA_D + 1.2, 0xd6d3d1, { bg: '#d6d3d1', line: '#78716c' });
+    addBlock(2.4, wallH, ARENA_D * 2, -ARENA_W - 1.2, wallH / 2, 0, 0xd6d3d1, { bg: '#d6d3d1', line: '#78716c' });
+    addBlock(2.4, wallH, ARENA_D * 2,  ARENA_W + 1.2, wallH / 2, 0, 0xd6d3d1, { bg: '#d6d3d1', line: '#78716c' });
+    addBlock(ARENA_W * 2 + 3, 1.0, 3.0, 0, wallH + 0.5, -ARENA_D - 1.2, 0xa8a29e, { solid: false, noTex: true });
+    addBlock(ARENA_W * 2 + 3, 1.0, 3.0, 0, wallH + 0.5,  ARENA_D + 1.2, 0xa8a29e, { solid: false, noTex: true });
+    // Cobblestone wide central avenue & cross street
+    addBlock(14, 0.04, ARENA_D * 2 - 4, 0, 0.02, 0, 0x94a3b8, { solid: false, noTex: true, cast: false });
+    addBlock(ARENA_W * 2 - 4, 0.04, 14, 0, 0.02, 0, 0x94a3b8, { solid: false, noTex: true, cast: false });
+    // Central Scout Regiment Monument Fountain Base
+    addBlock(8, 2.4, 8, 0, 1.2, 0, 0xcbd5e1, { bg: '#cbd5e1', line: '#64748b' });
+    addBlock(8.4, 0.25, 8.4, 0, 2.45, 0, 0x38bdf8, { solid: false, noTex: true });
+    addJumpPad(0, 2.4, 0, 28); // Center fountain super steam launch pad!
+
+    // Helper for Medieval European Terracotta-Roof Houses (standable rooftops for ODM leaping!)
+    const addTownHouse = (x, z, w, h, d, roofCol = 0xc2410c) => {
+      addBlock(w, h, d, x, h / 2, z, 0xfef3c7, { bg: '#f5efe2', line: '#a8a29e' });
+      // Dark timber trim band & terracotta roof lip
+      addBlock(w + 0.3, 0.35, d + 0.3, x, h * 0.52, z, 0x78350f, { solid: false, noTex: true });
+      addBlock(w + 0.9, 0.9, d + 0.9, x, h + 0.45, z, roofCol, { bg: '#c2410c', line: '#7c2d12' });
+      addBlock(w * 0.72, 1.1, d * 0.72, x, h + 1.45, z, roofCol, { solid: false, noTex: true });
+    };
+    // 10 Standable Medieval Houses lining Shiganshina streets (heights 6.5m–9.5m — perfect Titan neck height!)
+    addTownHouse(-22, -28, 12, 7.5, 11, 0xc2410c);
+    addTownHouse( 22, -28, 12, 8.2, 11, 0xb45309);
+    addTownHouse(-24, -10, 11, 8.8, 10, 0x9a3412);
+    addTownHouse( 24, -10, 11, 7.2, 10, 0xc2410c);
+    addTownHouse(-24,  12, 11, 7.8, 10, 0xb45309);
+    addTownHouse( 24,  12, 11, 8.6, 10, 0x9a3412);
+    addTownHouse(-22,  30, 12, 7.0, 11, 0xc2410c);
+    addTownHouse( 22,  30, 12, 7.5, 11, 0xb45309);
+    addTownHouse(-38,   0, 10, 9.4, 14, 0x7c2d12);
+    addTownHouse( 38,   0, 10, 9.4, 14, 0x7c2d12);
+
+    // 4 Tall Wall-Guard Watchtowers (12.5m high) + High-Launch Steam Jump Pads right next to them!
+    [[-36, -36], [36, -36], [-36, 36], [36, 36]].forEach(([tx, tz]) => {
+      addBlock(8, 12.0, 8, tx, 6.0, tz, 0xd6d3d1, { bg: '#d6d3d1', line: '#78716c' });
+      addBlock(8.6, 0.5, 8.6, tx, 12.15, tz, 0x0ea5e9, { solid: false, noTex: true });
+      addJumpPad(tx * 0.72, 0, tz * 0.72, 26);
+    });
+    // Mid-avenue tactical steam launch pads so players can ALWAYS soar up to Titan necks!
+    addJumpPad(-11, 0,  22, 25);
+    addJumpPad( 11, 0,  22, 25);
+    addJumpPad(-11, 0, -22, 25);
+    addJumpPad( 11, 0, -22, 25);
+    addCampusSign('瑪利亞城牆', 'WALL MARIA • 調查兵團出擊', 0, 13.5, -ARENA_D + 1.4, 0, '#f97316', 14.0, 3.0, false);
+    addCampusSign('希干希納區', '按 E / 右鍵立體機動鉤索 飛上後頸斬殺', 0, 11.5, ARENA_D - 1.4, Math.PI, '#38bdf8', 14.0, 2.8, false);
+    mapWaypoints = [new THREE.Vector3(0, 0, 0), new THREE.Vector3(-12, 0, -20), new THREE.Vector3(12, 0, -20), new THREE.Vector3(-12, 0, 20), new THREE.Vector3(12, 0, 20)];
+    return;
+  }
 
   if (mapId === 'campus') {
     // ── 🏫 中山國中多層立體校園競技場 (42x46 • 3 Elevation Tiers!) ──
@@ -2622,10 +2870,14 @@ function buildViewmodel(weaponId) {
       box(0.078, 0.056, 0.15, 0, 0.004, -0.12, goldDark);
       box(0.082, 0.018, 0.18, 0, 0.044, -0.13, goldHi);
 
-      // Bolt-action charging handle knob (right side)
-      box(0.055, 0.018, 0.018, 0.052, 0.022, -0.05, goldHi);
-      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 10), goldHi);
-      knob.position.set(0.082, 0.022, -0.05); g.add(knob);
+      // Bolt-action charging handle knob (right side — animates back & forth on bolt cycle!)
+      const boltGrp = new THREE.Group();
+      const bStem = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.018, 0.018), goldHi);
+      bStem.position.set(0.052, 0.022, -0.05);
+      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.020, 10, 10), goldHi);
+      knob.position.set(0.084, 0.022, -0.05);
+      boltGrp.add(bStem, knob); g.add(boltGrp);
+      g.userData.boltGroup = boltGrp;
 
       // Skeletonized double-hex buttstock (rear +Z)
       box(0.052, 0.022, 0.28, 0, 0.028, 0.14, goldMat);     // upper rail
@@ -2686,7 +2938,9 @@ function buildViewmodel(weaponId) {
     } else if (weaponId === 'shotgun') {
       box(0.092, 0.105, 0.46, 0, -0.01, -0.18, darkMat);
       box(0.056, 0.048, 0.36, 0, 0.025, -0.46, mat(0x1e293b, 0.35, 0.65));
-      box(0.074, 0.056, 0.19, 0, -0.045, -0.34, accMat);
+      const pump = box(0.074, 0.056, 0.19, 0, -0.045, -0.34, accMat);
+      g.userData.pumpMesh = pump;
+      g.userData.pumpBaseZ = -0.34;
       muzzleFlashMesh.position.set(0.28, -0.2, -1.06);
     } else if (weaponId === 'revolver') {
       box(0.055, 0.072, 0.26, 0, 0.01, -0.12, mat(0xcbd5e1, 0.18, 0.88));
@@ -3513,8 +3767,9 @@ const player = {
   activeSlot: 0, ammo: {}, reserve: {}, utilQty: 2,
   fireCd: 0, fanCount: 0, burstRem: 0, burstTimer: 0,
   reloading: false, reloadTimer: 0, reloadDur: 1, reloadStage: 0,
-  ads: false, recoilP: 0, recoilY: 0,
+  ads: false, scopeBlend: 0, breathFuel: 3.5, holdingBreath: false, recoilP: 0, recoilY: 0,
   vmRecoilZ: 0, vmRecoilRot: 0, vmEquip: 0, vmSwing: 0, vmInspect: 0, vmWalkPhase: 0,
+  boltAnim: 0, boltShellEjected: false, pumpAnim: 0,
   stepTimer: 0, rollTilt: 0, landDip: 0, shakeAmt: 0,
   lastCamRot: { yaw: 0, pitch: 0 }, swayX: 0, swayY: 0, flashAlpha: 0, lastShotTime: -10,
   spawnProt: 0
@@ -3545,6 +3800,7 @@ let chBloom = 0;
 const fxTimers = { muzzle: 0, dmgVig: 0, heal: 0, deflect: 0, hitRing: 0, sniperKick: 0, scopeScan: 0, killFlash: 0, killBadge: 0, comboDmg: 0, hitConfirm: 0, slash: 0, autoUnscope: 0 };
 let scopeKickY = 0, scopeKickScale = 0;
 let hitComboCount = 0, hitComboDmg = 0, hitmarkerMaxT = 0.14;
+let multiKillCount = 0, multiKillTimer = 0;
 function registerHitJuice(dmg, isHead, isKill, badgeLabel = null) {
   if (fxTimers.comboDmg <= 0) { hitComboCount = 0; hitComboDmg = 0; }
   hitComboCount++;
@@ -3568,9 +3824,17 @@ function registerHitJuice(dmg, isHead, isKill, badgeLabel = null) {
     }
   }
   if (isKill && DOM.killBadge) {
-    DOM.killBadge.textContent = badgeLabel || (isHead ? '🎯 HEADSHOT ELIMINATION' : '☠ ELIMINATED');
+    if (multiKillTimer > 0) multiKillCount++; else multiKillCount = 1;
+    multiKillTimer = 6.5;
+    let lbl = badgeLabel || (isHead ? '🎯 HEADSHOT ELIMINATION' : '☠ ELIMINATED');
+    if (multiKillCount >= 2 && !badgeLabel) {
+      const mkNames = ['', '', '🔥 DOUBLE KILL!', '⚡ TRIPLE KILL!', '💥 QUAD KILL!', '👑 UNSTOPPABLE!'];
+      lbl = mkNames[Math.min(5, multiKillCount)];
+      SFX.multiKill(multiKillCount);
+    }
+    DOM.killBadge.textContent = lbl;
     DOM.killBadge.classList.add('show');
-    fxTimers.killBadge = 1.05;
+    fxTimers.killBadge = multiKillCount >= 2 ? 1.45 : 1.05;
   }
 }
 const DMG_POP_POOL = [];
@@ -3610,8 +3874,20 @@ function equipSlot(slotIdx, force = false) {
   if (slotIdx < 0 || slotIdx > 3) return;
   if (!force && player.activeSlot === slotIdx) return;
   player.activeSlot = slotIdx; player.reloading = false; player.burstRem = 0;
-  player.ads = false; player.vmEquip = 1.0; player.vmInspect = 0;
-  buildViewmodel(loadout[slotIdx]); updateHudSlots(); updateAmmoHud();
+  player.ads = false; player.scopeBlend = 0; player.vmEquip = 1.0; player.vmInspect = 0;
+  player.boltAnim = 0; player.pumpAnim = 0;
+  const wid = loadout[slotIdx];
+  if (!force && appState === 'playing') {
+    SFX.equip(wid);
+    if (wid === 'katana' || wid === 'scythe') {
+      meleeSlashMat.color.setHex(WEAPONS[wid].accent || 0x38bdf8);
+      meleeSlashMat.opacity = 0.72;
+      meleeSlashMesh.visible = true;
+      meleeSlashMesh.rotation.set(0.22, 0, -0.9);
+      fxTimers.slash = 0.16;
+    }
+  }
+  buildViewmodel(wid); updateHudSlots(); updateAmmoHud();
 }
 
 // ============================================================
@@ -3708,9 +3984,16 @@ function resetPositionsForRound() {
   if (enemy.mesh.userData.iceMesh) enemy.mesh.userData.iceMesh.visible = false;
   enemy.mesh.userData.gun.scale.z = enemy.weapon === 'sniper' ? 1.45 : 1.0;
 
-  if (gameMode === 'train') { enemy.alive = false; enemy.mesh.visible = false; clearFfaBots(); spawnTrainingTargets(); }
-  else if (gameMode === 'ffa') { enemy.alive = false; enemy.mesh.visible = false; clearTrainingTargets(); initFfaPositions(); }
-  else { clearTrainingTargets(); clearFfaBots(); }
+  if (gameMode === 'train') { enemy.alive = false; enemy.mesh.visible = false; clearFfaBots(); clearTitans(); spawnTrainingTargets(); }
+  else if (gameMode === 'ffa') { enemy.alive = false; enemy.mesh.visible = false; clearTrainingTargets(); clearTitans(); initFfaPositions(); }
+  else if (gameMode === 'titan') {
+    enemy.alive = false; enemy.mesh.visible = false; clearTrainingTargets(); clearFfaBots();
+    spawnTitans();
+    // Auto-equip Melee blade (Katana/Scythe/Knife) & fast ODM cooldown!
+    equipSlot(2, true);
+    player.maxDashCd = 0.78; player.dashCd = 0;
+  }
+  else { clearTrainingTargets(); clearFfaBots(); clearTitans(); player.maxDashCd = 2.1; }
 }
 
 function startMatch() {
@@ -3719,6 +4002,7 @@ function startMatch() {
   loadout = [...pendingLoadout];
   roundNum = 1; blueWins = 0; redWins = 0; winStreak = 0;
   ffaPlayerScore = 0; ffaPlayerRespawn = 0; ffaWinnerName = ''; ffaWinnerScore = 0; ffaLastKillerIdx = -1;
+  titanKills = 0; titanWaveSpawned = 0;
   matchStats = { shots: 0, hits: 0, headshots: 0, damage: 0, kills: 0, deaths: 0, deflects: 0 };
   hideAllOverlays();
   document.getElementById('hud').style.display = 'block';
@@ -3733,6 +4017,8 @@ function startMatch() {
     showBanner('訓練場', `${currentMap.toUpperCase()} — 按 B 更換配裝`, '#38bdf8', 1.6);
   } else if (gameMode === 'ffa') {
     startRound(false, 3.0);
+  } else if (gameMode === 'titan') {
+    roundTimer = 180; startRound(false, 2.5);
   } else startRound();
   requestLock();
 }
@@ -3741,14 +4027,14 @@ function startRound(fromNet = false, customCd = null) {
   if (!fromNet) roundId++;
   guestWaitTimer = 0;
   const cd = customCd !== null ? customCd : (gameMode === 'train' ? 0.5 : 5.0);
-  roundTimer = ROUND_TIME; countdownTimer = cd; lastSecShown = Math.ceil(cd) + 1;
+  roundTimer = gameMode === 'titan' ? 180 : ROUND_TIME; countdownTimer = cd; lastSecShown = Math.ceil(cd) + 1;
   resetPositionsForRound(); appState = 'countdown'; updateScoreHud();
-  const isMP = gameMode !== 'ffa' && (blueWins === ROUNDS_TO_WIN - 1 || redWins === ROUNDS_TO_WIN - 1);
+  const isMP = gameMode !== 'ffa' && gameMode !== 'titan' && (blueWins === ROUNDS_TO_WIN - 1 || redWins === ROUNDS_TO_WIN - 1);
   document.getElementById('matchPointBadge').style.display = isMP ? 'block' : 'none';
   showBanner(
-    gameMode === 'ffa' ? '8人大亂鬥' : `ROUND ${roundNum}`,
-    gameMode === 'ffa' ? `先得 ${FFA_WIN_SCORE} 分獲勝・4 秒重生` : (gameMode === 'pvp' ? '倒數準備開始！' : (isMP ? 'MATCH POINT！' : currentMap.toUpperCase())),
-    gameMode === 'ffa' ? '#fbbf24' : (isMP ? '#fbbf24' : '#ffffff'), 0.95
+    gameMode === 'titan' ? '⚔️ 巨人討伐戰' : gameMode === 'ffa' ? '8人大亂鬥' : `ROUND ${roundNum}`,
+    gameMode === 'titan' ? `按 E / 右鍵立體機動鉤索 飛上後頸揮刀斬殺 ${TITAN_WIN_KILLS} 隻巨人！` : gameMode === 'ffa' ? `先得 ${FFA_WIN_SCORE} 分獲勝・4 秒重生` : (gameMode === 'pvp' ? '倒數準備開始！' : (isMP ? 'MATCH POINT！' : currentMap.toUpperCase())),
+    gameMode === 'titan' ? '#f97316' : gameMode === 'ffa' ? '#fbbf24' : (isMP ? '#fbbf24' : '#ffffff'), 1.35
   );
   roundStartRetryTimer = 0.85;
   if (gameMode === 'pvp' && net.isHost && !fromNet && net.connected) {
@@ -3786,12 +4072,16 @@ function finishMatch() {
   if (DOM.ffaRespawnOverlay) DOM.ffaRespawnOverlay.style.display = 'none';
   if (DOM.ffaBoard) DOM.ffaBoard.style.display = 'none';
   document.getElementById('slowMoBorder').style.opacity = '0';
-  const won = gameMode === 'ffa' ? (ffaWinnerName === 'YOU') : (blueWins >= ROUNDS_TO_WIN);
+  const won = gameMode === 'titan' ? (titanKills >= TITAN_WIN_KILLS) : gameMode === 'ffa' ? (ffaWinnerName === 'YOU') : (blueWins >= ROUNDS_TO_WIN);
   const endTitle = document.getElementById('endTitle');
   endTitle.textContent = won ? 'VICTORY' : 'DEFEAT';
   endTitle.style.background = won ? 'linear-gradient(90deg, #38bdf8, #ffffff, #fbbf24)' : 'linear-gradient(90deg, #fb7185, #ffffff, #94a3b8)';
   endTitle.style.webkitBackgroundClip = 'text'; endTitle.style.webkitTextFillColor = 'transparent';
-  if (gameMode === 'ffa') {
+  if (gameMode === 'titan') {
+    document.getElementById('endSub').textContent = won
+      ? `⚔️ 調查兵團凱旋！成功斬殺全部 ${TITAN_WIN_KILLS} 隻巨人！`
+      : `已討伐 ${titanKills} / ${TITAN_WIN_KILLS} 隻巨人 ｜ 瑪利亞城牆防衛戰`;
+  } else if (gameMode === 'ffa') {
     const rank = getFfaRankings().findIndex(r => r.isMe) + 1;
     document.getElementById('endSub').textContent = won
       ? `🏆 大亂鬥第 1 名！${ffaPlayerScore} 分奪冠 ｜ ${currentMap.toUpperCase()}`
@@ -3896,18 +4186,20 @@ function fireGun(w, isFanShot = false) {
     fovPunch = Math.max(fovPunch, player.ads ? 5.2 : 4.2);
     scopeKickY = -36; scopeKickScale = 0.14;
     fxTimers.sniperKick = 0.18;
+    player.boltAnim = 1.0; player.boltShellEjected = false;
     if (DOM.sniperShock) DOM.sniperShock.style.opacity = '0.95';
     if (DOM.scopeOverlay) DOM.scopeOverlay.classList.add('firing');
-    // Auto-unscope after firing a high-damage sniper shot (classic bolt-action feel!)
+    // Auto-unscope after firing a high-damage sniper shot so you watch the real bolt-action cycle!
     if (w.scope && player.ads) fxTimers.autoUnscope = 0.095;
   } else if (w.id === 'shotgun') {
     fovPunch = Math.max(fovPunch, 3.2);
+    player.pumpAnim = 1.0;
   }
   muzzleLight.intensity = 3.4; muzzleFlashMesh.visible = true;
   muzzleFlashMesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
   fxTimers.muzzle = 0.048;
 
-  spawnMuzzleSmoke(); if (w.type === 'hitscan') spawnShellCasing(w.id === 'shotgun');
+  spawnMuzzleSmoke(); if (w.type === 'hitscan' && w.id !== 'sniper' && w.id !== 'daggers') spawnShellCasing(w.id === 'shotgun');
   const pitchMult = isFanShot ? (1 + (player.fanCount++ % 6) * 0.06) : 1.0;
   SFX.shot(w.id, pitchMult, 1.0);
   if (w.mag >= 6 && player.ammo[w.id] <= Math.max(1, Math.floor(w.mag * 0.25))) {
@@ -3979,6 +4271,31 @@ function fireGun(w, isFanShot = false) {
         if ((ffaBots[bestFfaIdx].freezeTimer || 0) > 0) { dmg *= 1.35; ffaBots[bestFfaIdx].freezeTimer = 0; SFX.iceShatter(); spawnSparks(bestFfaHit.point, 0x7dd3fc, 16, 12); }
         damageFfaBot(bestFfaIdx, dmg, bestFfaHit.head, bestFfaHit.point, 'player', -1);
         anyHit = true; if (bestFfaHit.head) anyHead = true; if (!ffaBots[bestFfaIdx].alive) anyKill = true;
+      } else if (wallHit) { spawnSparks(wallHit.point, 0xe2e8f0, 4, 4.5); spawnDecal(wallHit); }
+    } else if (gameMode === 'titan') {
+      // Guns only distract Titans lightly — ONLY blade-slashing their glowing nape kills them!
+      let hitTitan = null, bestTD = maxDist, hitPtT = null;
+      for (let ti = 0; ti < titans.length; ti++) {
+        const t = titans[ti];
+        if (!t.alive) continue;
+        _scratchRay.origin.copy(camera.position); _scratchRay.direction.copy(dir);
+        const rX = 0.65 * t.scale, hY = 2.65 * t.scale;
+        _scratchBox1.min.set(t.pos.x - rX, t.pos.y, t.pos.z - rX);
+        _scratchBox1.max.set(t.pos.x + rX, t.pos.y + hY, t.pos.z + rX);
+        if (_scratchRay.intersectBox(_scratchBox1, _scratchV3)) {
+          const d = _scratchV3.distanceTo(camera.position);
+          if (d <= bestTD) { bestTD = d; hitTitan = t; hitPtT = _scratchV3.clone(); }
+        }
+      }
+      if (hitTitan && hitPtT) {
+        endPt = hitPtT;
+        const chip = Math.max(4, calcWeaponDmg(w, bestTD, false) * 0.25);
+        hitTitan.hp = Math.max(25, hitTitan.hp - chip);
+        hitTitan.hitFlash = 0.09;
+        spawnDmgPopup(hitPtT, chip, false, false);
+        spawnSparks(hitPtT, 0xfef08a, 6, 7);
+        anyHit = true;
+        if (Math.random() < 0.35) showToast('⚔️ 巨人只能刀斬後頸！按 E 鉤索飛上脖子揮刀！', '#fbbf24');
       } else if (wallHit) { spawnSparks(wallHit.point, 0xe2e8f0, 4, 4.5); spawnDecal(wallHit); }
     } else if (gameMode === 'train') {
       let bestT = null, bestHit = null;
@@ -4162,9 +4479,9 @@ function damageEnemy(dmg, isHead, hitPt, labelType = null, isMelee = false) {
 function startReload() {
   const w = getActiveWeapon();
   if (!w.mag || player.reloading || player.ammo[w.id] >= w.mag || player.reserve[w.id] <= 0) return;
-  player.reloading = true; player.ads = false; player.vmInspect = 0;
+  player.reloading = true; player.ads = false; player.scopeBlend = 0; player.vmInspect = 0; player.boltAnim = 0;
   player.reloadDur = w.reload; player.reloadTimer = w.reload; player.reloadStage = 0;
-  SFX.reloadStage(0);
+  SFX.reloadStage(0, w.id);
 }
 
 function doMeleeAttack(meleeId = loadout[2]) {
@@ -4222,6 +4539,43 @@ function doMeleeAttack(meleeId = loadout[2]) {
       damageFfaBot(bestFfaIdx, dmg, isBack || bestFfaHit.head, bestFfaHit.point, 'player', -1, true);
       showHitmarker(isBack || bestFfaHit.head, !fb.alive); SFX.hit(isBack || bestFfaHit.head, !fb.alive, hitComboCount);
     }
+  } else if (gameMode === 'titan') {
+    // Generous aerial ODM blade-slash targeting Titan Napes (後頸弱點)!
+    const slashReach = 7.6;
+    let bestT = null, bestMode = null, bestD = slashReach, hitPt = null;
+    for (let ti = 0; ti < titans.length; ti++) {
+      const t = titans[ti];
+      if (!t.alive) continue;
+      const napePos = new THREE.Vector3(
+        t.pos.x + Math.sin(t.yaw) * (0.28 * t.scale),
+        t.pos.y + 2.08 * t.scale,
+        t.pos.z + Math.cos(t.yaw) * (0.28 * t.scale)
+      );
+      const dNape = camera.position.distanceTo(napePos);
+      const toNape = napePos.clone().sub(camera.position).normalize();
+      const playerHigh = player.pos.y >= t.pos.y + 1.05 * t.scale;
+      if (dNape < slashReach && (toNape.dot(forward) > 0.22 || dNape < 4.6) && (playerHigh || dNape < 5.0)) {
+        if (dNape < bestD) { bestD = dNape; bestT = t; bestMode = 'nape'; hitPt = napePos; }
+      } else {
+        const bodyCenter = new THREE.Vector3(t.pos.x, t.pos.y + 0.9 * t.scale, t.pos.z);
+        const dBody = Math.hypot(player.pos.x - t.pos.x, player.pos.z - t.pos.z);
+        if (dBody < 1.25 * t.scale + 2.4 && !bestT) {
+          bestT = t; bestMode = 'ankle'; hitPt = bodyCenter;
+        }
+      }
+    }
+    if (bestT) {
+      if (bestMode === 'nape') {
+        executeTitanNape(bestT, hitPt);
+      } else {
+        bestT.hp = Math.max(20, bestT.hp - 45);
+        bestT.staggerTimer = 1.8; bestT.hitFlash = 0.14;
+        spawnDmgPopup(hitPt, 45, false, false);
+        spawnSparks(hitPt, 0x38bdf8, 12, 9);
+        showHitmarker(false, false); SFX.hit(false, false, 1);
+        showToast('🦶 斬傷腳踝！快按 E 鉤索飛上後頸斬殺！', '#38bdf8');
+      }
+    }
   } else if (gameMode === 'train') {
     for (const tt of trainingTargets) {
       if (tt.respawn > 0) continue;
@@ -4237,6 +4591,7 @@ function doMeleeAttack(meleeId = loadout[2]) {
 }
 
 function doDash(power = 24, upward = 4.4) {
+  if (gameMode === 'titan') { fireOdmGrapple(); return; }
   if (player.dashCd > 0 || player.hp <= 0) return;
   player.dashCd = player.maxDashCd;
   const move = getMoveInputVector();
@@ -4248,6 +4603,7 @@ function doDash(power = 24, upward = 4.4) {
   SFX.dash(); showSpeedLines(0.38);
 }
 function doMeleeSpecial() {
+  if (gameMode === 'titan') { fireOdmGrapple(); return; }
   const mId = loadout[2];
   if (mId === 'scythe') { doDash(31, 8.8); showToast('INSTA-SCYTHE', '#38bdf8'); }
   else if (mId === 'katana') {
@@ -4396,7 +4752,10 @@ function damagePlayer(amount, srcPos, deathReason = '遭到淘汰', killerFfaIdx
   DOM.dmgVignette.style.opacity = '0.9'; fxTimers.dmgVig = 0.18;
   if (srcPos) {
     const toSrc = new THREE.Vector3().subVectors(srcPos, player.pos);
-    const deg = ((Math.atan2(toSrc.x, -toSrc.z) - player.yaw) * 180 / Math.PI) + 180;
+    const relAng = Math.atan2(toSrc.x, -toSrc.z) - player.yaw;
+    // Directional hit camera flinch!
+    player.rollTilt += Math.sin(relAng) * Math.min(0.09, 0.03 + amount * 0.0012);
+    const deg = (relAng * 180 / Math.PI) + 180;
     const slots = document.querySelectorAll('.dmgArcItem');
     const el = slots[dmgSlotIdx++ % slots.length];
     el.style.transform = `rotate(${deg}deg)`; el.style.opacity = '1'; setTimeout(() => { el.style.opacity = '0'; }, 380);
@@ -4432,6 +4791,13 @@ function onLocalPlayerDied(reason = '遭到淘汰') {
       DOM.ffaRespawnOverlay.style.display = 'block';
       DOM.ffaRespawnCd.textContent = String(Math.ceil(ffaPlayerRespawn));
     }
+    return;
+  }
+  if (gameMode === 'titan') {
+    appState = 'roundEnd'; roundEndTimer = 1.9;
+    timeScale = 0.45; slowMoTimer = 1.0;
+    SFX.roundLose();
+    showBanner('討伐失敗', reason || '被巨人擊倒！', '#fb7185', 1.8);
     return;
   }
   if (gameMode !== 'pvp') {
@@ -4748,9 +5114,17 @@ function fireEnemyShot(origin, targetPos, isSniper, wKind = 'ar', targetKind = '
       damageEnemy(isSniper ? 90 : 30, false, origin, 'deflect'); showToast('DEFLECTED!', '#38bdf8'); return;
     }
     damagePlayer(isSniper ? 48 : wKind === 'shotgun' ? 7.5 : (aiDiff === 'hard' ? 11 : aiDiff === 'normal' ? 8.5 : 6.5), origin);
-  } else if (wallHit) {
-    spawnSparks(wallHit.point, 0xe2e8f0, 3, 4.0);
-    spawnDecal(wallHit);
+  } else {
+    // Bullet whiz-by sonic crack when enemy shot passes close to player's head!
+    const distOrigin = origin.distanceTo(camera.position);
+    if (distOrigin < maxD && distOrigin > 2.5) {
+      _scratchV1.copy(origin).addScaledVector(dir, distOrigin);
+      if (_scratchV1.distanceTo(camera.position) < 2.6) SFX.whiz();
+    }
+    if (wallHit) {
+      spawnSparks(wallHit.point, 0xe2e8f0, 3, 4.0);
+      spawnDecal(wallHit);
+    }
   }
 }
 
@@ -4820,7 +5194,9 @@ function updatePlayer(dt) {
   const wasGrounded = player.grounded, prevVy = player.vel.y;
 
   if (wantsSlide && player.grounded && !player.sliding) startSlide();
+  const prevCrouch = player.crouching;
   player.crouching = Boolean(wantsCrouch && !player.sliding);
+  if (player.crouching !== prevCrouch && player.grounded) SFX.crouch(player.crouching);
   const sprinting = !player.ads && !player.sliding && !player.crouching && move.lengthSq() > 0.01;
 
   if (player.sliding) {
@@ -4837,16 +5213,35 @@ function updatePlayer(dt) {
     // v8.5 Authentic RIVALS Weapon Mobility Weight (light melee/secondary = faster, heavy RPG/Minigun = slower!)
     const wMob = (getActiveWeapon().moveMult || 1.0);
     const maxSpd = (player.crouching ? (player.ads ? 4.4 : 5.6) : (player.ads ? 8.2 : sprinting ? 15.4 : 12.4)) * wMob;
-    const accel = player.grounded ? (player.crouching ? 52 : 84) : 34;
-    const fric = player.grounded ? 11.5 : 0.42;
-    player.vel.x += move.x * accel * dt; player.vel.z += move.z * accel * dt;
-    const hSpd = Math.hypot(player.vel.x, player.vel.z);
-    if (move.lengthSq() < 0.01 || player.grounded) {
+    const accel = player.grounded ? (player.crouching ? 52 : 84) : 22;
+    const fric = player.grounded ? 11.5 : 1.2;
+    if (player.grounded) {
+      player.vel.x += move.x * accel * dt; player.vel.z += move.z * accel * dt;
+      const hSpd = Math.hypot(player.vel.x, player.vel.z);
       const nSpd = Math.max(0, hSpd - hSpd * fric * dt);
       if (hSpd > 0.001) { player.vel.x *= nSpd / hSpd; player.vel.z *= nSpd / hSpd; }
+      const cSpd = Math.hypot(player.vel.x, player.vel.z);
+      if (cSpd > maxSpd) { player.vel.x *= maxSpd / cSpd; player.vel.z *= maxSpd / cSpd; }
+    } else {
+      // Proper FPS air control: allow steering up to maxSpd, never accelerate infinitely when holding W mid-air!
+      const airMax = maxSpd * 0.96;
+      if (move.lengthSq() > 0.01) {
+        const proj = player.vel.x * move.x + player.vel.z * move.z;
+        const addSpd = Math.max(0, Math.min(accel * dt, airMax - proj));
+        player.vel.x += move.x * addSpd;
+        player.vel.z += move.z * addSpd;
+      } else {
+        const hSpd = Math.hypot(player.vel.x, player.vel.z);
+        const nSpd = Math.max(0, hSpd - hSpd * fric * dt);
+        if (hSpd > 0.001) { player.vel.x *= nSpd / hSpd; player.vel.z *= nSpd / hSpd; }
+      }
+      // Gentle air drag when moving faster than normal run (preserves dash/rocket-jump without feeling runaway)
+      const cSpd = Math.hypot(player.vel.x, player.vel.z);
+      if (cSpd > maxSpd * 1.12) {
+        const damp = Math.pow(0.45, dt);
+        player.vel.x *= damp; player.vel.z *= damp;
+      }
     }
-    const cSpd = Math.hypot(player.vel.x, player.vel.z);
-    if (player.grounded && cSpd > maxSpd) { player.vel.x *= maxSpd / cSpd; player.vel.z *= maxSpd / cSpd; }
   }
 
   if (player.grounded) player.coyote = 0.13; else player.coyote -= dt;
@@ -4855,14 +5250,14 @@ function updatePlayer(dt) {
     const curH = Math.hypot(player.vel.x, player.vel.z);
     if (player.sliding) {
       player.sliding = false;
-      // v8.2 Calmer, controllable Slide-Jump speed!
-      const boost = Math.min(18.6, Math.max(curH * 1.08, 15.8));
+      // Calmer, controllable Slide-Jump speed
+      const boost = Math.min(17.2, Math.max(curH * 1.04, 14.8));
       if (curH > 0.01) { player.vel.x = (player.vel.x / curH) * boost; player.vel.z = (player.vel.z / curH) * boost; }
-      player.vel.y = 11.8;
-      showSpeedLines(0.28);
+      player.vel.y = 11.6;
+      showSpeedLines(0.25);
       SFX.jump(Math.min(1.4, 1.0 + (boost - 12) * 0.03));
     } else {
-      player.vel.y = player.crouching ? 9.8 : 11.6;
+      player.vel.y = player.crouching ? 9.8 : 11.4;
       SFX.jump(Math.min(1.35, 1.0 + Math.max(0, curH - 12) * 0.025));
     }
     player.grounded = false; player.coyote = 0; player.jumpBuf = 0;
@@ -4880,9 +5275,10 @@ function updatePlayer(dt) {
   resolveHorizontal(player.pos, 0.55, player.pos.y, player.eyeH);
   const fY = getFloorY(player.pos.x, player.pos.z, player.pos.y);
   if (player.pos.y <= fY) {
-    if (!wasGrounded && prevVy < -6) {
-      const k = Math.min(1.4, -prevVy / 14);
-      player.landDip = Math.min(0.26, 0.14 * k);
+    if (!wasGrounded && prevVy < -1.8) {
+      const k = Math.max(0.38, Math.min(1.5, -prevVy / 12.5));
+      player.landDip = Math.min(0.28, 0.15 * k);
+      if (k > 0.72) player.shakeAmt = Math.max(player.shakeAmt, 0.008 * k);
       SFX.land(k);
     }
     player.pos.y = fY; player.vel.y = 0; player.grounded = true;
@@ -4903,7 +5299,11 @@ function updatePlayer(dt) {
   const hSpd = Math.hypot(player.vel.x, player.vel.z);
   if (player.grounded && !player.sliding && hSpd > 2.2) {
     player.stepTimer -= dt * (sprinting ? 1.32 : player.crouching ? 0.72 : 1.0);
-    if (player.stepTimer <= 0) { SFX.step(player.crouching ? 0.018 : 0.05); player.stepTimer = 0.34; }
+    if (player.stepTimer <= 0) {
+      player._stepAlt = player._stepAlt ? 0 : 1;
+      SFX.step(player.crouching ? 0.028 : sprinting ? 0.088 : 0.064, player._stepAlt);
+      player.stepTimer = 0.34;
+    }
   }
 
   if (player.dashCd > 0) player.dashCd = Math.max(0, player.dashCd - dt);
@@ -4927,15 +5327,32 @@ function updatePlayer(dt) {
     fireGun(aw, true);
   } else if (!mouseDownR) player.fanCount = 0;
 
-  // Staged Reload Animation + SFX
+  // Staged Realistic Reload Animation + Mechanical SFX (tilt -> mag drop -> slap-in bump -> bolt rack!)
   if (player.reloading) {
     player.reloadTimer -= dt;
-    const frac = 1 - player.reloadTimer / player.reloadDur;
+    const frac = Math.max(0, Math.min(1, 1 - player.reloadTimer / player.reloadDur));
     document.getElementById('reloadTrack').style.opacity = '1';
     document.getElementById('reloadFill').style.width = `${Math.min(100, frac * 100)}%`;
-    if (frac > 0.45 && player.reloadStage === 0) { player.reloadStage = 1; SFX.reloadStage(1); }
-    if (frac > 0.85 && player.reloadStage === 1) { player.reloadStage = 2; SFX.reloadStage(2); }
-    if (vmMagMesh) vmMagMesh.position.y = vmMagBaseY - Math.sin(frac * Math.PI) * 0.2;
+    if (frac > 0.42 && player.reloadStage === 0) {
+      player.reloadStage = 1; SFX.reloadStage(1, aw.id);
+      player.shakeAmt = Math.max(player.shakeAmt, 0.009); // tactile mag slap-in micro-bump!
+      gunKickSpring.pv += 0.35;
+    }
+    if (frac > 0.78 && player.reloadStage === 1) {
+      player.reloadStage = 2; SFX.reloadStage(2, aw.id);
+      gunKickSpring.zv += 0.45;
+    }
+    if (vmMagMesh) {
+      if (aw.id === 'rpg') {
+        // RPG warhead slides smoothly out & fresh warhead locks into muzzle!
+        const slideT = frac < 0.45 ? (frac / 0.45) : (1 - (frac - 0.45) / 0.55);
+        vmMagMesh.position.y = vmMagBaseY - slideT * 0.14;
+      } else {
+        // Crisp 3-stage mag drop & firm snap-in
+        const drop = frac < 0.32 ? (frac / 0.32) : frac < 0.58 ? 1.0 - ((frac - 0.32) / 0.26) : 0;
+        vmMagMesh.position.y = vmMagBaseY - drop * 0.26;
+      }
+    }
     if (player.reloadTimer <= 0) {
       const need = aw.mag - (player.ammo[aw.id] || 0), take = Math.min(need, player.reserve[aw.id] || 0);
       player.ammo[aw.id] += take; player.reserve[aw.id] -= take;
@@ -4980,7 +5397,13 @@ function updatePlayer(dt) {
     }
   }
 
-  const showScope = Boolean(player.ads && aw.scope);
+  // Smooth 3D Sniper Scope-In transition ("架上去 -> 鏘!" iris open!)
+  if (aw.scope && player.ads && !player.reloading) {
+    player.scopeBlend = Math.min(1, player.scopeBlend + dt * 7.8);
+  } else {
+    player.scopeBlend = Math.max(0, player.scopeBlend - dt * 11.5);
+  }
+  const showScope = Boolean(player.ads && aw.scope && player.scopeBlend >= 0.82);
   const showArSight = Boolean(player.ads && aw.redDot);
   if (showScope !== DOM._lastScope) {
     DOM._lastScope = showScope;
@@ -5001,14 +5424,25 @@ function updatePlayer(dt) {
     const arY = player.swayY * 120 - gunKickSpring.p * 26;
     DOM.arSightFrame.style.transform = `translate(calc(-50% + ${arX.toFixed(1)}px), calc(-50% + ${arY.toFixed(1)}px))`;
   }
+  // Sniper Hold-Breath Steady Aim (Shift while scoped!)
+  const wantsBreath = showScope && Boolean(keys['ShiftLeft'] || keys['ShiftRight']) && player.breathFuel > 0.08;
+  if (wantsBreath && !player.holdingBreath) SFX.breath(true);
+  else if (!wantsBreath && player.holdingBreath) SFX.breath(false);
+  player.holdingBreath = wantsBreath;
+  if (wantsBreath) player.breathFuel = Math.max(0, player.breathFuel - dt);
+  else player.breathFuel = Math.min(3.5, player.breathFuel + dt * 0.9);
   if (showScope && DOM.scopeReticle) {
-    // Organic micro-breath sway + crisp recoil kick recovery
+    // Organic micro-breath sway (eliminated while holding Shift breath!) + crisp recoil kick recovery
     scopeKickY *= Math.pow(0.0004, dt);
     scopeKickScale *= Math.pow(0.0004, dt);
-    const swayAmp = player.sliding ? 1.5 : (hSpd > 1.2 ? 5.5 : 2.2);
-    const swX = Math.sin(worldTime * 2.1) * swayAmp + player.swayX * 140;
-    const swY = Math.cos(worldTime * 3.0) * (swayAmp * 0.65) + player.swayY * 140 + scopeKickY;
+    const swayAmp = player.holdingBreath ? 0.15 : (player.sliding ? 1.5 : (hSpd > 1.2 ? 5.5 : 2.2));
+    const swX = Math.sin(worldTime * 2.1) * swayAmp + player.swayX * (player.holdingBreath ? 55 : 140);
+    const swY = Math.cos(worldTime * 3.0) * (swayAmp * 0.65) + player.swayY * (player.holdingBreath ? 55 : 140) + scopeKickY;
     DOM.scopeReticle.style.transform = `translate(calc(-50% + ${swX.toFixed(1)}px), calc(-50% + ${swY.toFixed(1)}px)) scale(${(1 + scopeKickScale).toFixed(3)})`;
+    if (DOM.scopeBreath) {
+      DOM.scopeBreath.textContent = player.holdingBreath ? `🫁 屏息穩鏡 ${player.breathFuel.toFixed(1)}s` : 'SHIFT 屏息穩鏡';
+      DOM.scopeBreath.style.color = player.holdingBreath ? '#4ade80' : '#7dd3fc';
+    }
     // Bolt-action cycle progress bar inside scope
     if (DOM.scopeBoltTrack) {
       const cycling = player.fireCd > 0.02 && !player.reloading;
@@ -5066,12 +5500,43 @@ function updatePlayer(dt) {
     }
   }
 
-  // Viewmodel animation (ADS lerp, bob, sway, reload tilt, inspect spin, swing, minigun spin)
+  // Viewmodel animation (Flashy per-weapon Equip, Sniper Bolt-Action, Shotgun Pump, 3-Stage Reload, Minigun Spin!)
   player.vmRecoilZ *= Math.pow(0.002, dt); player.vmRecoilRot *= Math.pow(0.002, dt);
-  player.vmEquip = Math.max(0, player.vmEquip - dt * (aw.equipSpeed || 13.0));
-  if (activeVmGroup && activeVmGroup.userData && activeVmGroup.userData.spinCluster) {
-    const spinRate = (mouseDownL && aw.id === 'minigun' && !player.reloading) ? 26 : 1.8;
-    activeVmGroup.userData.spinCluster.rotation.z += dt * spinRate;
+  const eqSpd = aw.id === 'rpg' ? 2.6 : aw.id === 'minigun' ? 2.8 : aw.id === 'revolver' ? 3.2 : (aw.id === 'katana' || aw.id === 'scythe' || aw.id === 'knife' || aw.id === 'daggers') ? 3.8 : 4.2;
+  player.vmEquip = Math.max(0, player.vmEquip - dt * eqSpd);
+  if (player.boltAnim > 0) {
+    player.boltAnim = Math.max(0, player.boltAnim - dt * 1.38);
+    // Eject gleaming golden shell right as bolt pulls back!
+    if (!player.boltShellEjected && player.boltAnim < 0.56) {
+      player.boltShellEjected = true;
+      spawnShellCasing(false);
+    }
+  }
+  if (player.pumpAnim > 0) player.pumpAnim = Math.max(0, player.pumpAnim - dt * 2.4);
+  if (activeVmGroup && activeVmGroup.userData) {
+    if (activeVmGroup.userData.spinCluster) {
+      const spinRate = (mouseDownL && aw.id === 'minigun' && !player.reloading) ? 28 : (player.vmEquip > 0 ? 18 : 1.8);
+      activeVmGroup.userData.spinCluster.rotation.z += dt * spinRate;
+    }
+    if (activeVmGroup.userData.boltGroup) {
+      // Animate sniper bolt handle pulling back ("咔") and slamming forward ("咔") on shot OR reload stage 2!
+      let bPull = 0;
+      if (player.boltAnim > 0 && player.boltAnim < 0.85) {
+        const bp = 1 - (player.boltAnim / 0.85);
+        bPull = Math.sin(bp * Math.PI);
+      } else if (player.reloading && player.reloadStage === 2) {
+        const rf = Math.max(0, Math.min(1, (1 - player.reloadTimer / player.reloadDur - 0.78) / 0.22));
+        bPull = Math.sin(rf * Math.PI);
+      }
+      activeVmGroup.userData.boltGroup.position.z = bPull * 0.13;
+      activeVmGroup.userData.boltGroup.rotation.z = bPull * 0.55;
+    }
+    if (activeVmGroup.userData.pumpMesh) {
+      let pPull = 0;
+      if (player.pumpAnim > 0 && player.pumpAnim < 0.75) pPull = Math.sin((1 - player.pumpAnim / 0.75) * Math.PI);
+      else if (player.vmEquip > 0.1 && player.vmEquip < 0.8) pPull = Math.sin(((player.vmEquip - 0.1) / 0.7) * Math.PI);
+      activeVmGroup.userData.pumpMesh.position.z = (activeVmGroup.userData.pumpBaseZ || -0.34) + pPull * 0.11;
+    }
   }
   player.vmSwing = Math.max(0, player.vmSwing - dt * 4.5);
   player.vmInspect = Math.max(0, player.vmInspect - dt * 0.85);
@@ -5084,19 +5549,98 @@ function updatePlayer(dt) {
 
   const bobAmt = (player.grounded && !player.sliding && hSpd > 1.5) ? (player.ads ? 0.004 : 0.015) : 0.003;
   const bx = Math.cos(player.vmWalkPhase) * bobAmt, by = Math.sin(player.vmWalkPhase * 2) * bobAmt * 0.6;
-  const adsX = (player.ads && aw.type !== 'melee') ? 0.0 : 0.28;
-  const adsY = (player.ads && aw.type !== 'melee') ? -0.10 : -0.22;
-  const adsZ = (player.ads && aw.type !== 'melee') ? -0.34 : -0.52;
+  // Per-weapon resting pose (RPG rests higher on right shoulder!) + smooth sniper raise-to-eye!
+  const hipX = aw.id === 'rpg' ? 0.31 : 0.28;
+  const hipY = aw.id === 'rpg' ? -0.14 : -0.22;
+  const hipZ = aw.id === 'rpg' ? -0.46 : -0.52;
+  const adsLerp = aw.scope ? player.scopeBlend : ((player.ads && aw.type !== 'melee') ? 1.0 : 0.0);
+  const adsX = hipX + (0.0 - hipX) * adsLerp;
+  const adsY = hipY + ((aw.scope ? -0.095 : -0.10) - hipY) * adsLerp;
+  const adsZ = hipZ + ((aw.scope ? -0.22 : -0.34) - hipZ) * adsLerp;
 
-  vmWeaponMesh.position.x += (adsX + bx + player.swayX - vmWeaponMesh.position.x) * Math.min(1, dt * 18);
-  vmWeaponMesh.position.y += (adsY + by + player.swayY - player.vmEquip * 0.28 - (player.reloading ? 0.08 : 0) - vmWeaponMesh.position.y) * Math.min(1, dt * 18);
-  vmWeaponMesh.position.z += (adsZ + gunKickSpring.z - vmWeaponMesh.position.z) * Math.min(1, dt * 22);
+  // Flashy per-weapon equip position & rotation flourishes!
+  const eq = player.vmEquip;
+  let eqOffX = 0, eqOffY = -eq * 0.28, eqOffZ = 0;
+  let eqRx = -eq * 0.55, eqRy = 0, eqRz = 0;
+  if (eq > 0.001) {
+    const eqS = Math.sin(eq * Math.PI);
+    if (aw.id === 'rpg') {
+      // Heavy shoulder-hoist arc ("扛上肩")!
+      eqOffX = eqS * 0.16;
+      eqOffY = -eq * 0.42 + eqS * 0.14;
+      eqOffZ = eq * 0.18;
+      eqRx = -eq * 0.95;
+      eqRz = -eqS * 0.48;
+    } else if (aw.id === 'revolver') {
+      // Cowboy 360-degree gun spin-flip!
+      eqRx = -eq * Math.PI * 2;
+      eqOffY = -eq * 0.18 + eqS * 0.12;
+      eqRz = eqS * 0.25;
+    } else if (aw.id === 'knife' || aw.id === 'daggers') {
+      // Rapid blade twirl-flip!
+      eqRz = eq * Math.PI * 2;
+      eqRx = -eqS * 0.65;
+      eqOffY = -eq * 0.20 + eqS * 0.10;
+    } else if (aw.id === 'katana' || aw.id === 'scythe') {
+      // Dramatic samurai diagonal unsheathe flourish!
+      eqOffX = -eq * 0.34;
+      eqOffY = -eq * 0.24 + eqS * 0.14;
+      eqRx = -eq * 0.85;
+      eqRy = eq * 1.15;
+      eqRz = eq * 1.05;
+    } else if (aw.id === 'shotgun') {
+      // Crisp pump-rack raise!
+      eqOffZ = eqS * 0.09;
+      eqRx = -eq * 0.48 + eqS * 0.22;
+      eqRz = eqS * 0.26;
+    } else if (aw.id === 'minigun') {
+      // Heavy two-hand heave from low!
+      eqOffY = -eq * 0.46;
+      eqOffZ = eq * 0.14;
+      eqRx = -eq * 0.62;
+    } else if (aw.id === 'sniper') {
+      // Smooth sweeping golden sniper lift!
+      eqOffX = eq * 0.16;
+      eqOffY = -eq * 0.30;
+      eqRy = -eq * 0.45;
+      eqRz = eqS * 0.24;
+    } else if (aw.type === 'utility') {
+      // Quick toss-catch bounce in hand!
+      eqOffY = -eq * 0.24 + Math.abs(Math.sin(eq * Math.PI * 1.5)) * 0.10;
+      eqRx = eq * Math.PI;
+    }
+  }
 
-  let rx = gunKickSpring.p - player.vmEquip * 0.5 + (player.reloading ? -0.35 : 0);
+  // Sniper post-shot visible bolt-action tilt ("傾槍咔咔拉栓再轉回來")!
+  let boltRx = 0, boltRy = 0, boltRz = 0, boltOffY = 0;
+  if (player.boltAnim > 0 && aw.id === 'sniper' && !player.reloading) {
+    const ba = Math.sin(player.boltAnim * Math.PI);
+    boltRz = ba * 0.36;
+    boltRy = -ba * 0.18;
+    boltRx = ba * 0.12;
+    boltOffY = -ba * 0.035;
+  }
+
+  // Realistic 3-stage reload tilt & magazine slap-in kick!
+  let relRx = 0, relRy = 0, relRz = 0, relOffY = 0;
+  if (player.reloading) {
+    const rFrac = Math.max(0, Math.min(1, 1 - player.reloadTimer / player.reloadDur));
+    const rEnv = Math.sin(rFrac * Math.PI);
+    relOffY = -0.075 * rEnv;
+    relRx = rFrac > 0.78 ? 0.16 * Math.sin(((rFrac - 0.78) / 0.22) * Math.PI) : -0.26 * rEnv;
+    relRz = (aw.id === 'rpg' ? -0.52 : 0.48) * rEnv;
+    relRy = -0.18 * rEnv;
+  }
+
+  vmWeaponMesh.position.x += (adsX + bx + player.swayX + eqOffX - vmWeaponMesh.position.x) * Math.min(1, dt * 18);
+  vmWeaponMesh.position.y += (adsY + by + player.swayY + eqOffY + boltOffY + relOffY - vmWeaponMesh.position.y) * Math.min(1, dt * 18);
+  vmWeaponMesh.position.z += (adsZ + gunKickSpring.z + eqOffZ - vmWeaponMesh.position.z) * Math.min(1, dt * 22);
+
+  let rx = gunKickSpring.p + eqRx + boltRx + relRx;
   // Decay dynamic crosshair bloom smoothly (applied in unified updateDynamicCrosshair!)
   chBloom = Math.max(0, chBloom - 36 * dt);
-  let rz = player.sliding ? -0.28 : (player.reloading ? 0.45 : 0);
-  let ry = player.vmInspect > 0 ? Math.sin(player.vmInspect * Math.PI * 2) * 0.65 : 0;
+  let rz = (player.sliding ? -0.28 : 0) + eqRz + boltRz + relRz;
+  let ry = (player.vmInspect > 0 ? Math.sin(player.vmInspect * Math.PI * 2) * 0.65 : 0) + eqRy + boltRy + relRy;
   if (player.deflectTimer > 0) { rx = -0.35; rz = 1.15; vmWeaponMesh.position.set(0.02, -0.05, -0.52); }
   else if (player.vmSwing > 0) { const sw = Math.sin(player.vmSwing * Math.PI); rx -= sw * 0.9; ry += sw * 0.7; rz += sw * 0.85; }
   vmWeaponMesh.rotation.set(rx, ry, rz);
@@ -5117,7 +5661,7 @@ function cacheDomRefs() {
   const ids = [
     'hpNum', 'hpFill', 'hpTrail', 'dashFill', 'dashLabel', 'roundTimer', 'spdBadge',
     'fpsBadge', 'moveState', 'reloadTrack', 'reloadFill', 'lowHpPulse', 'flashOverlay',
-    'scopeOverlay', 'scopeReticle', 'scopeDist', 'scopeAmmo', 'scopeBoltTrack', 'scopeBoltFill', 'sniperShock',
+    'scopeOverlay', 'scopeReticle', 'scopeDist', 'scopeAmmo', 'scopeBreath', 'scopeBoltTrack', 'scopeBoltFill', 'sniperShock',
     'arSightOverlay', 'arSightFrame', 'ffaBoard', 'ffaBoardRows', 'ffaRespawnOverlay', 'ffaRespawnCd',
     'killFlash', 'comboDmg', 'killBadge',
     'crosshair', 's2Cd', 'enemyTag', 'enemyNameText', 'enemyHpFill',
@@ -5450,8 +5994,9 @@ function getMapSpawnCandidates() {
   const pts = currentMap === 'campus'
     ? [
         [0, 39], [0, -39], [-32, -32], [-32, 32],
-        [34, -32], [34, 32], [-34, 0], [34, 0],
-        [-12, -29], [12, 29], [25, 2], [-27, -12]
+        [34, -32], [34, 32], [-34, 0], [36, 5],
+        [-12, -29.5], [12, 29.5], [10, -29.5], [-10, 29.5],
+        [25, 2], [-27, -12], [-27, 14], [4, 0]
       ]
     : gameMode === 'ffa'
     ? [
@@ -5798,6 +6343,215 @@ function updateFfaBots(dt, rawDt) {
     }
   }
 }
+// ============================================================
+// 16C. ATTACK ON TITAN MODE (Giant Unarmed Titans + ODM Grapple + Nape Execution!)
+// ============================================================
+const TITAN_SPECS = [
+  { name: '奇行種巨人', scale: 4.1, color: 0xe8b496, eyeCol: 0xfef08a, spd: 6.4, hp: 220 },
+  { name: '鎧之巨人',   scale: 4.6, color: 0xd97757, eyeCol: 0xfacc15, spd: 5.5, hp: 300 },
+  { name: '進擊巨人',   scale: 4.4, color: 0xf3bfa1, eyeCol: 0x4ade80, spd: 6.8, hp: 260 },
+  { name: '超大型巨人', scale: 5.4, color: 0xdc2626, eyeCol: 0xfef08a, spd: 4.6, hp: 380 }
+];
+function clearTitans() {
+  while (titans.length) {
+    const t = titans.pop();
+    if (t.mesh) scene.remove(t.mesh);
+  }
+}
+function spawnSingleTitan(specIdx, spawnPos) {
+  const sp = TITAN_SPECS[specIdx % TITAN_SPECS.length];
+  const av = createFighterAvatar(sp.color);
+  const ud = av.userData;
+  // Unarmed Giant Titan styling: hide rifle, emphasize glowing eyes & huge scale!
+  if (ud.gunGroup) ud.gunGroup.visible = false;
+  if (ud.visorMat) { ud.visorMat.color.setHex(0x450a0a); ud.visorMat.emissive.setHex(sp.eyeCol); ud.visorMat.emissiveIntensity = 0.85; }
+  if (ud.glowMat) ud.glowMat.color.setHex(sp.eyeCol);
+  // Glowing NAPE WEAK-SPOT CRYSTAL on the back of the Titan's neck!
+  const napeMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xf43f5e, emissiveIntensity: 1.15, roughness: 0.15 });
+  const napeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.24), napeMat);
+  napeMesh.position.set(0, 0.24, 0.34); // right on back of neck/head!
+  if (ud.head) ud.head.add(napeMesh);
+  // Glowing golden halo ring around nape so player clearly spots the weak point from rooftops!
+  const napeRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.26, 0.38, 16),
+    new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+  );
+  napeRing.position.set(0, 0.24, 0.48);
+  if (ud.head) ud.head.add(napeRing);
+  av.scale.setScalar(sp.scale);
+  av.position.copy(spawnPos);
+  scene.add(av);
+  titans.push({
+    mesh: av, napeMat, napeRing, name: sp.name, scale: sp.scale, color: sp.color,
+    pos: spawnPos.clone(), yaw: 0, hp: sp.hp, maxHp: sp.hp, spd: sp.spd,
+    alive: true, deathAnim: 0, hitFlash: 0, staggerTimer: 0,
+    smashCd: 2.0 + Math.random(), smashWindup: 0, stepTimer: 0.4
+  });
+}
+function spawnTitans() {
+  clearTitans();
+  titanKills = 0; titanWaveSpawned = 3;
+  const spots = [
+    new THREE.Vector3(-12, 0, -28),
+    new THREE.Vector3( 12, 0, -26),
+    new THREE.Vector3(  0, 0, -38)
+  ];
+  spots.forEach((p, idx) => spawnSingleTitan(idx, p));
+  SFX.titanRoar();
+}
+function fireOdmGrapple() {
+  if (player.dashCd > 0 || player.hp <= 0) return;
+  player.dashCd = player.maxDashCd;
+  const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+  const wHit = raycastWorld(camera.position, forward, 78);
+  let anchor = wHit ? wHit.point.clone() : null;
+  let hookedTitan = false;
+  // Auto-assist hooking onto any Titan's neck/shoulders within aim cone!
+  let bestTScore = 0.86;
+  for (let ti = 0; ti < titans.length; ti++) {
+    const t = titans[ti];
+    if (!t.alive) continue;
+    const nape = new THREE.Vector3(t.pos.x, t.pos.y + 2.15 * t.scale, t.pos.z);
+    const d = camera.position.distanceTo(nape);
+    if (d < 68 && d > 3.5) {
+      const toN = nape.clone().sub(camera.position).normalize();
+      const dot = toN.dot(forward);
+      if (dot > bestTScore) { bestTScore = dot; anchor = nape; hookedTitan = true; }
+    }
+  }
+  const hipL = new THREE.Vector3(-0.32, -0.35, -0.3).applyMatrix4(camera.matrixWorld);
+  const hipR = new THREE.Vector3( 0.32, -0.35, -0.3).applyMatrix4(camera.matrixWorld);
+  if (anchor) {
+    // Draw twin steel ODM grapple cables!
+    spawnTracer(hipL, anchor, 0xf8fafc, 0.026, 0.34);
+    spawnTracer(hipR, anchor, 0x38bdf8, 0.024, 0.34);
+    spawnSparks(anchor, hookedTitan ? 0xfacc15 : 0xe2e8f0, 10, 8);
+    const pull = anchor.clone().sub(camera.position).normalize();
+    const power = hookedTitan ? 30 : 27;
+    player.vel.x = pull.x * power;
+    player.vel.z = pull.z * power;
+    player.vel.y = Math.max(13.5, pull.y * power + 7.5);
+    if (hookedTitan) showToast('⚡ 鉤索鎖定巨人後頸！靠近後揮刀斬殺！', '#facc15');
+  } else {
+    // Mid-air ODM gas boost forward & upward!
+    player.vel.x = forward.x * 23;
+    player.vel.z = forward.z * 23;
+    player.vel.y = Math.max(player.vel.y + 8, 13.0);
+  }
+  player.grounded = false;
+  fovPunch = Math.max(fovPunch, 7.5);
+  SFX.odm(); showSpeedLines(0.45);
+}
+function executeTitanNape(t, hitPt) {
+  if (!t.alive) return;
+  t.hp = 0; t.alive = false; t.deathAnim = 1.0;
+  titanKills++; matchStats.kills++; matchStats.headshots++; matchStats.damage += 500;
+  SFX.napeKill();
+  showHitmarker(true, true);
+  registerHitJuice(500, true, true, `⚔️ 後頸斬殺 ${t.name}！(${titanKills}/${TITAN_WIN_KILLS})`);
+  spawnDmgPopup(hitPt, 500, true, true);
+  spawnSparks(hitPt, 0xfacc15, 28, 16);
+  spawnKillShatter(hitPt, 0xf43f5e, true);
+  // Iconic Titan steam eruption!
+  spawnSmokeCloud(new THREE.Vector3(t.pos.x, t.pos.y + 1.5, t.pos.z), 7.5, 5.5);
+  hitstopTimer = 0.095; fovPunch = -9.0; player.shakeAmt = Math.max(player.shakeAmt, 0.042);
+  // Bounce player stylishly upward off the Titan's neck after the kill slice!
+  player.vel.y = Math.max(player.vel.y, 13.5);
+  pushKillFeed(`⚔️ YOU 斬殺後頸 — ${t.name} (${titanKills}/${TITAN_WIN_KILLS})`, 'head');
+  updateScoreHud();
+  if (titanKills >= TITAN_WIN_KILLS) {
+    timeScale = 0.40; slowMoTimer = 1.3;
+    document.getElementById('slowMoBorder').style.opacity = '1';
+    SFX.roundWin();
+    showBanner('VICTORY!', `全部 ${TITAN_WIN_KILLS} 隻巨人討伐完成！`, '#fbbf24', 1.8);
+    appState = 'roundEnd'; roundEndTimer = 1.85;
+  } else if (titanWaveSpawned < TITAN_WIN_KILLS) {
+    // Spawn next giant reinforcement from Wall Maria!
+    const nextPos = new THREE.Vector3((Math.random() - 0.5) * 44, 0, -34 + (Math.random() - 0.5) * 14);
+    spawnSingleTitan(titanWaveSpawned++, nextPos);
+    SFX.titanRoar();
+    showToast('⚠️ 新的巨人出現在城牆內！', '#fb7185');
+  }
+}
+function updateTitans(dt) {
+  if (gameMode !== 'titan') return;
+  for (let i = 0; i < titans.length; i++) {
+    const t = titans[i];
+    const ud = t.mesh.userData;
+    if (!t.alive) {
+      if (t.deathAnim > 0) {
+        t.deathAnim = Math.max(0, t.deathAnim - dt * 0.9);
+        t.mesh.rotation.x = -(1 - t.deathAnim) * (Math.PI / 2);
+        t.mesh.position.y = Math.max(0.4, t.pos.y - (1 - t.deathAnim) * 0.5);
+        if (t.deathAnim <= 0) t.mesh.visible = false;
+      }
+      continue;
+    }
+    // Pulse glowing nape ring so player can spot weak spot easily!
+    if (t.napeRing) {
+      const pSc = 1 + Math.sin(worldTime * 8 + i) * 0.16;
+      t.napeRing.scale.setScalar(pSc);
+    }
+    if (t.hitFlash > 0) { t.hitFlash -= dt; setAvatarFlash(t.mesh, true, false); }
+    else setAvatarFlash(t.mesh, false, false);
+    if (t.staggerTimer > 0) t.staggerTimer = Math.max(0, t.staggerTimer - dt);
+
+    const dx = player.pos.x - t.pos.x, dz = player.pos.z - t.pos.z;
+    const dist = Math.max(0.01, Math.hypot(dx, dz));
+    const targetYaw = Math.atan2(-dx, -dz);
+    let dy = targetYaw - t.yaw;
+    while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
+    t.yaw += dy * Math.min(1, dt * (t.staggerTimer > 0 ? 1.2 : 2.8));
+
+    const moveSpd = (t.staggerTimer > 0 ? t.spd * 0.25 : t.spd) * (t.smashWindup > 0 ? 0.2 : 1.0);
+    if (dist > 3.6) {
+      t.pos.x += (dx / dist) * moveSpd * dt;
+      t.pos.z += (dz / dist) * moveSpd * dt;
+    }
+    resolveHorizontal(t.pos, 1.35 * (t.scale / 4.2), 0, 2.5 * t.scale);
+    t.mesh.position.copy(t.pos);
+    t.mesh.rotation.set(0, t.yaw, 0);
+    // Heavy animated Titan stride & arm swings!
+    animateFighterRig(t.mesh, { speed: dist > 3.6 ? moveSpd * 0.65 : 0, grounded: true, sliding: false }, dt);
+    // Raise arms dramatically during smash windup!
+    if (t.smashWindup > 0 && ud.armL && ud.armR) {
+      ud.armL.rotation.x = -2.2; ud.armR.rotation.x = -2.2;
+    }
+    // Earth-shaking Titan footsteps!
+    t.stepTimer -= dt;
+    if (t.stepTimer <= 0 && dist > 3.6) {
+      t.stepTimer = 0.72;
+      if (dist < 38) {
+        const prox = 1 - dist / 38;
+        SFX.titanStomp(0.45 * prox);
+        if (player.grounded && dist < 24) player.shakeAmt = Math.max(player.shakeAmt, 0.015 * prox);
+      }
+    }
+    // Unarmed Giant Ground-Slam attack (only hits players staying low on the ground!)
+    t.smashCd = Math.max(0, t.smashCd - dt);
+    if (t.smashWindup > 0) {
+      t.smashWindup -= dt;
+      if (t.smashWindup <= 0) {
+        SFX.titanStomp(0.75);
+        const slamPt = new THREE.Vector3(t.pos.x - Math.sin(t.yaw) * 3.5, 0.3, t.pos.z - Math.cos(t.yaw) * 3.5);
+        spawnImpactRing(slamPt, 0xf97316);
+        spawnSparks(slamPt, 0xd6d3d1, 22, 14);
+        const pDist = Math.hypot(player.pos.x - slamPt.x, player.pos.z - slamPt.z);
+        if (pDist < 7.2 && player.pos.y < t.scale * 0.85) {
+          damagePlayer(34, t.pos, `遭到 ${t.name} 重擊踩碎！`);
+          player.vel.y = 11; player.grounded = false;
+        }
+        t.smashCd = 2.6;
+      }
+    } else if (t.smashCd <= 0 && dist < 8.5 && player.pos.y < t.scale * 1.1 && t.staggerTimer <= 0) {
+      t.smashWindup = 0.65;
+      SFX.titanRoar();
+      showToast(`⚠️ ${t.name} 準備重擊！快按 E 鉤索飛高閃避！`, '#fb7185');
+    }
+    updateHpBarSprite(t.mesh, t.hp, t.maxHp, false, true);
+  }
+}
+
 function drawRadar() {
   if (!settings.showRadar) return;
   const cx = 70, cy = 70, scale = 1.75;
@@ -5863,6 +6617,16 @@ function drawRadar() {
       }
     }
   }
+  // Attack on Titan giant crimson markers on radar!
+  if (gameMode === 'titan') {
+    for (let i = 0; i < titans.length; i++) {
+      const t = titans[i];
+      if (!t.alive) continue;
+      radarCtx.fillStyle = '#ef4444';
+      radarCtx.beginPath(); radarCtx.arc((t.pos.x - player.pos.x) * scale, (t.pos.z - player.pos.z) * scale, 6.2, 0, Math.PI * 2); radarCtx.fill();
+      radarCtx.strokeStyle = '#facc15'; radarCtx.lineWidth = 1.5; radarCtx.stroke();
+    }
+  }
   radarCtx.restore();
 
   // Player center cone
@@ -5914,6 +6678,14 @@ function updateDynamicCrosshair() {
 }
 
 function updateScoreHud() {
+  if (gameMode === 'titan') {
+    document.getElementById('pipsBlue').innerHTML = '';
+    document.getElementById('pipsRed').innerHTML = '';
+    document.getElementById('scoreBlue').textContent = titanKills;
+    document.getElementById('scoreRed').textContent = titans.filter(t => t.alive).length;
+    document.getElementById('roundLabel').textContent = `⚔️ 巨人討伐 ${titanKills}/${TITAN_WIN_KILLS}`;
+    return;
+  }
   if (gameMode === 'ffa') {
     document.getElementById('pipsBlue').innerHTML = '';
     document.getElementById('pipsRed').innerHTML = '';
@@ -6079,7 +6851,7 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => { keys[e.code] = false; });
 window.addEventListener('mousemove', e => {
   if (!pointerLocked || (appState !== 'playing' && appState !== 'countdown')) return;
-  const s = settings.sens * 0.0022 * (player.ads ? 0.52 : 1.0);
+  const s = settings.sens * 0.0022 * (player.ads ? (settings.adsSens || 0.55) : 1.0);
   player.yaw -= e.movementX * s;
   player.pitch = Math.max(-1.42, Math.min(1.42, player.pitch - e.movementY * s));
 });
@@ -6101,7 +6873,10 @@ window.addEventListener('mousedown', e => {
     mouseDownR = true; const w = getActiveWeapon();
     if (w.fanFire) { if (player.fireCd <= 0 && !player.reloading) fireGun(w, true); }
     else if (w.type === 'melee') doMeleeSpecial();
-    else if (w.type === 'hitscan' || w.type === 'rocket') player.ads = !player.ads;
+    else if (w.type === 'hitscan' || w.type === 'rocket') {
+      player.ads = !player.ads;
+      SFX.ads(player.ads, Boolean(w.scope));
+    }
   }
 });
 window.addEventListener('mouseup', e => { if (e.button === 0) mouseDownL = false; if (e.button === 2) { mouseDownR = false; } });
@@ -6139,10 +6914,15 @@ function updateModeUI(m) {
     sim3v3Active = false;
     simTimers.forEach(t => clearTimeout(t)); simTimers = [];
     const playBtn = document.getElementById('playBtn');
-    if (playBtn) playBtn.textContent = m === 'train' ? '進入訓練場' : m === 'ffa' ? '🔥 開始 8 人大亂鬥' : '開始對決';
+    if (playBtn) playBtn.textContent = m === 'titan' ? '⚔️ 出擊討伐巨人！' : m === 'train' ? '進入訓練場' : m === 'ffa' ? '🔥 開始 8 人大亂鬥' : '開始對決';
+  }
+  if (m === 'titan') {
+    currentMap = 'titan';
+    document.querySelectorAll('#mapRow .pillBtn').forEach(b => b.classList.toggle('sel', b.dataset.map === 'titan'));
   }
   document.getElementById('modeDuel').classList.toggle('sel', m === 'duel');
   document.getElementById('modeFfa').classList.toggle('sel', m === 'ffa');
+  document.getElementById('modeTitan').classList.toggle('sel', m === 'titan');
   document.getElementById('modeTrain').classList.toggle('sel', m === 'train');
   document.getElementById('modePvp').classList.toggle('sel', m === 'pvp');
   document.getElementById('diffRow').style.display = (m === 'duel' || m === 'ffa') ? 'flex' : 'none';
@@ -6152,6 +6932,7 @@ function updateModeUI(m) {
 }
 document.getElementById('modeDuel').addEventListener('click', () => updateModeUI('duel'));
 document.getElementById('modeFfa').addEventListener('click', () => updateModeUI('ffa'));
+document.getElementById('modeTitan').addEventListener('click', () => updateModeUI('titan'));
 document.getElementById('modeTrain').addEventListener('click', () => updateModeUI('train'));
 document.getElementById('modePvp').addEventListener('click', () => updateModeUI('pvp'));
 document.getElementById('netHostBtn').addEventListener('click', () => createNetRoom(0));
@@ -6285,12 +7066,12 @@ document.getElementById('closeLoadoutBtn').addEventListener('click', () => {
   if (appState === 'ended') { document.getElementById('endOverlay').classList.add('show'); return; } resumeGame();
 });
 document.getElementById('backMenuBtn').addEventListener('click', () => {
-  appState = 'menu'; hideAllOverlays(); clearFfaBots();
+  appState = 'menu'; hideAllOverlays(); clearFfaBots(); clearTitans();
   document.getElementById('hud').style.display = 'none';
   document.getElementById('touchControls').classList.remove('active'); document.getElementById('menuOverlay').classList.add('show'); releaseLock();
 });
 document.getElementById('endMenuBtn').addEventListener('click', () => {
-  appState = 'menu'; hideAllOverlays(); clearFfaBots();
+  appState = 'menu'; hideAllOverlays(); clearFfaBots(); clearTitans();
   document.getElementById('menuOverlay').classList.add('show'); releaseLock();
 });
 
@@ -6298,6 +7079,7 @@ let prevOverlay = 'menuOverlay';
 function openSettings(from) {
   prevOverlay = from; document.getElementById(from).classList.remove('show'); document.getElementById('settingsOverlay').classList.add('show');
   document.getElementById('sensRange').value = settings.sens; document.getElementById('sensVal').textContent = settings.sens.toFixed(1);
+  document.getElementById('adsSensRange').value = settings.adsSens || 0.55; document.getElementById('adsSensVal').textContent = (settings.adsSens || 0.55).toFixed(2);
   document.getElementById('fovRange').value = settings.fov; document.getElementById('fovVal').textContent = settings.fov + '°';
   document.getElementById('volRange').value = Math.round(settings.vol * 100); document.getElementById('volVal').textContent = Math.round(settings.vol * 100) + '%';
 }
@@ -6305,6 +7087,7 @@ document.getElementById('openSetBtn').addEventListener('click', () => openSettin
 document.getElementById('pauseSetBtn').addEventListener('click', () => openSettings('pauseOverlay'));
 document.getElementById('closeSetBtn').addEventListener('click', () => { saveSettings(); document.getElementById('settingsOverlay').classList.remove('show'); document.getElementById(prevOverlay).classList.add('show'); });
 document.getElementById('sensRange').addEventListener('input', e => { settings.sens = parseFloat(e.target.value); document.getElementById('sensVal').textContent = settings.sens.toFixed(1); });
+document.getElementById('adsSensRange').addEventListener('input', e => { settings.adsSens = parseFloat(e.target.value); document.getElementById('adsSensVal').textContent = settings.adsSens.toFixed(2); });
 document.getElementById('fovRange').addEventListener('input', e => { settings.fov = parseInt(e.target.value, 10); document.getElementById('fovVal').textContent = settings.fov + '°'; });
 document.getElementById('volRange').addEventListener('input', e => { settings.vol = parseInt(e.target.value, 10) / 100; document.getElementById('volVal').textContent = e.target.value + '%'; updateAudioVol(); });
 document.querySelectorAll('#chStyleRow [data-chstyle]').forEach(btn => {
@@ -6369,6 +7152,7 @@ function animate(now) {
     updateEnemyAI(dt);
     updatePvpBots(dt);
     updateFfaBots(dt, rawDt);
+    updateTitans(dt);
     if (gameMode === 'pvp' && net.isHost && net.connected && hostHeardGuestRound !== roundId && roundStartRetryTimer > 0) {
       roundStartRetryTimer -= rawDt;
       if (roundStartRetryTimer <= 0) {
@@ -6422,7 +7206,7 @@ function animate(now) {
     updateDeathCamera(rawDt);
     roundEndTimer -= rawDt;
     if (roundEndTimer <= 0) {
-      if (gameMode === 'ffa') {
+      if (gameMode === 'ffa' || gameMode === 'titan') {
         finishMatch();
       } else if (gameMode === 'pvp' && !net.isHost && !sim3v3Active) {
         if (!net.connected) {
@@ -6636,6 +7420,7 @@ function animate(now) {
   if (fxTimers.autoUnscope > 0) { fxTimers.autoUnscope -= rawDt; if (fxTimers.autoUnscope <= 0) { player.ads = false; } }
   if (fxTimers.killFlash > 0) { fxTimers.killFlash -= rawDt; if (fxTimers.killFlash <= 0 && DOM.killFlash) DOM.killFlash.style.opacity = '0'; }
   if (fxTimers.killBadge > 0) { fxTimers.killBadge -= rawDt; if (fxTimers.killBadge <= 0 && DOM.killBadge) DOM.killBadge.classList.remove('show'); }
+  if (multiKillTimer > 0) { multiKillTimer -= rawDt; if (multiKillTimer <= 0) multiKillCount = 0; }
   if (fxTimers.comboDmg > 0) {
     fxTimers.comboDmg -= rawDt;
     if (fxTimers.comboDmg <= 0) { hitComboCount = 0; hitComboDmg = 0; if (DOM.comboDmg) DOM.comboDmg.style.opacity = '0'; }
@@ -6656,9 +7441,9 @@ function animate(now) {
   // HUD Updates (cached DOM + dirty-checked!)
   if (appState !== 'menu') {
     const tSec = Math.max(0, Math.ceil(roundTimer));
-    if (tSec !== DOM._lastTimerSec || gameMode === 'train' || gameMode === 'ffa') {
+    if (tSec !== DOM._lastTimerSec || gameMode === 'train' || gameMode === 'ffa' || gameMode === 'titan') {
       DOM._lastTimerSec = tSec;
-      DOM.roundTimer.textContent = gameMode === 'train' ? 'FREE' : gameMode === 'ffa' ? `${ffaPlayerScore} / ${FFA_WIN_SCORE}` : `${String(Math.floor(tSec / 60)).padStart(2, '0')}:${String(tSec % 60).padStart(2, '0')}`;
+      DOM.roundTimer.textContent = gameMode === 'train' ? 'FREE' : gameMode === 'titan' ? `${titanKills} / ${TITAN_WIN_KILLS}` : gameMode === 'ffa' ? `${ffaPlayerScore} / ${FFA_WIN_SCORE}` : `${String(Math.floor(tSec / 60)).padStart(2, '0')}:${String(tSec % 60).padStart(2, '0')}`;
       DOM.roundTimer.classList.toggle('urgent', isDuelActive() && tSec <= 15);
     }
 
