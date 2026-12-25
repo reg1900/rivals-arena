@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>RIVALS ARENA v9.7 PRO — 5關巨人討伐・8隻奇行種潮・子彈時間雙鉤・原作替刃雙刀</title>
+<title>RIVALS ARENA v9.8 PRO — 2v2修復・三段蓄力爆破弓・大範圍近戰・五關通關獎勵</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -452,10 +452,30 @@
   /* Crosshair & Hitmarker */
   #crosshair { position: absolute; left: 50%; top: 50%; width: 0; height: 0; }
   #dmgLayer { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 25; }
-  .dmg-pop { position: absolute; font-weight: 900; font-size: 17px; transform: translate(-50%,-50%); text-shadow: 0 2px 6px rgba(15,23,42,.92); will-change: transform, opacity; color: #f8fafc; font-variant-numeric: tabular-nums; display: none; }
-  .dmg-pop.head { font-size: 24px; color: #fbbf24; text-shadow: 0 2px 8px rgba(0,0,0,0.9), 0 0 12px rgba(251,191,36,0.75); }
-  .dmg-pop.kill { font-size: 26px; color: #f87171; text-shadow: 0 2px 8px rgba(0,0,0,0.9), 0 0 12px rgba(244,63,94,0.8); }
-  .dmg-pop.deflect { font-size: 21px; color: #38bdf8; text-shadow: 0 2px 8px rgba(0,0,0,0.9), 0 0 10px rgba(56,189,248,0.8); }
+  .dmg-pop { position: absolute; font-weight: 900; font-size: 21px; transform: translate(-50%,-50%); text-shadow: -1.5px -1.5px 0 #0f172a, 1.5px -1.5px 0 #0f172a, -1.5px 1.5px 0 #0f172a, 1.5px 1.5px 0 #0f172a, 0 3px 8px rgba(0,0,0,0.92); will-change: transform, opacity; color: #ffffff; font-variant-numeric: tabular-nums; display: none; letter-spacing: 0.4px; }
+  .dmg-pop.head { font-size: 28px; color: #fde047; text-shadow: -2px -2px 0 #713f12, 2px 2px 0 #713f12, 0 0 14px rgba(250,204,21,0.9); }
+  .dmg-pop.kill { font-size: 32px; color: #fb7185; text-shadow: -2px -2px 0 #4c0519, 2px 2px 0 #4c0519, 0 0 18px rgba(244,63,94,0.95); }
+  .dmg-pop.deflect { font-size: 23px; color: #38bdf8; text-shadow: -1.5px -1.5px 0 #082f49, 1.5px 1.5px 0 #082f49, 0 0 12px rgba(56,189,248,0.88); }
+  .dmg-pop.splash { font-size: 25px; color: #fb923c; text-shadow: -2px -2px 0 #431407, 2px 2px 0 #431407, 0 0 14px rgba(249,115,22,0.9); }
+  /* 5-Stage Titan Clear Exclusive Reward Card */
+  #titanRewardCard {
+    display: none; margin: 14px auto 4px; padding: 16px 20px; border-radius: 16px;
+    background: linear-gradient(145deg, rgba(251, 191, 36, 0.20), rgba(14, 165, 233, 0.16), rgba(15, 23, 42, 0.92));
+    border: 2px solid rgba(251, 191, 36, 0.78);
+    box-shadow: 0 0 32px rgba(251, 191, 36, 0.28), inset 0 0 24px rgba(251, 191, 36, 0.12);
+    text-align: center;
+  }
+  #titanRewardCard .trRank {
+    font-size: 46px; font-weight: 900; line-height: 1; letter-spacing: 2px;
+    background: linear-gradient(180deg, #fef08a, #f59e0b); -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 4px 12px rgba(245, 158, 11, 0.65));
+  }
+  #titanRewardCard .trBadge { font-size: 16px; font-weight: 900; color: #fef08a; margin-top: 6px; letter-spacing: 1px; }
+  #titanRewardCard .trList { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+  #titanRewardCard .trPill {
+    padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 800; color: #fff;
+    background: rgba(15, 23, 42, 0.8); border: 1px solid rgba(251, 191, 36, 0.55);
+  }
   #teamAliveBar {
     position: absolute; top: 72px; left: 50%; transform: translateX(-50%);
     background: var(--dark); backdrop-filter: blur(8px);
@@ -719,10 +739,15 @@
   }
   #bowChargeWrap {
     position: fixed; left: 50%; top: calc(50% + 26px); transform: translateX(-50%);
-    width: 76px; height: 6px; border-radius: 999px; background: rgba(15,23,42,0.72);
-    border: 1px solid rgba(255,255,255,0.35); overflow: hidden; opacity: 0; pointer-events: none; z-index: 6;
+    width: 96px; height: 8px; border-radius: 999px; background: rgba(15,23,42,0.82);
+    border: 1.5px solid rgba(255,255,255,0.42); overflow: hidden; opacity: 0; pointer-events: none; z-index: 6;
     transition: opacity 0.08s;
   }
+  #bowChargeWrap::before, #bowChargeWrap::after {
+    content: ''; position: absolute; top: 0; bottom: 0; width: 1.5px; background: rgba(255,255,255,0.75); z-index: 2;
+  }
+  #bowChargeWrap::before { left: 25%; }
+  #bowChargeWrap::after { left: 75%; }
   #bowChargeFill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #facc15, #f43f5e); }
   #classBadge {
     font-size: 11px; font-weight: 900; padding: 2px 8px; border-radius: 999px;
@@ -1064,7 +1089,7 @@
 <div id="menuOverlay" class="overlay show">
   <div class="card">
     <div class="brandTitle">RIVALS ARENA</div>
-    <div class="brandSub">Three.js PBR Pro • v9.7 PRO • 5關巨人討伐(第4關8隻潮)・子彈時間雙鉤・原作替刃雙刀・走梯</div>
+    <div class="brandSub">Three.js PBR Pro • v9.8 PRO • 2v2防卡修復・弓箭三段蓄力爆破・大範圍近戰・五關通關獎勵</div>
     <div id="careerBanner"></div>
 
     <div class="rowGroup">
@@ -1224,6 +1249,11 @@
   <div class="card">
     <div class="brandTitle" id="endTitle" style="font-size:48px">VICTORY</div>
     <div class="brandSub" id="endSub">5 — 2 ｜ 競技場制霸</div>
+    <div id="titanRewardCard">
+      <div class="trRank" id="trRank">S+</div>
+      <div class="trBadge" id="trBadge">🦅 自由之翼 • 人類最強士兵</div>
+      <div class="trList" id="trList"></div>
+    </div>
     <div class="statGrid" id="endStats"></div>
     <div class="ctaRow">
       <button class="cta" id="rematchBtn">再戰一場</button>
@@ -1365,20 +1395,20 @@ const WEAPONS = {
     pellets: 1, range: 75, falloffStart: 16, falloffEnd: 52, minFalloff: 0.45,
     moveMult: 1.05, equipSpeed: 16.0, tracerColor: 0x7dd3fc, color: 0x1e293b, accent: 0x38bdf8, shake: 0.0054
   },
-  // Melee (High Mobility!)
+  // Melee (High Mobility + Generous Sweeping Hitboxes!)
   scythe: {
-    id: 'scythe', slot: 2, name: '死神鐮刀', en: 'SCYTHE', icon: '🌙', stat: '背刺150・右鍵衝刺+12%速',
-    type: 'melee', dmg: 76, fireRate: 0.50, reach: 4.1, backstabDmg: 150, dashCooldown: 2.1,
+    id: 'scythe', slot: 2, name: '死神鐮刀', en: 'SCYTHE', icon: '🌙', stat: '大範圍揮斬・背刺150・右鍵衝刺',
+    type: 'melee', dmg: 76, fireRate: 0.48, reach: 5.8, backstabDmg: 150, dashCooldown: 2.1,
     moveMult: 1.12, equipSpeed: 18.0, color: 0x0f172a, accent: 0x38bdf8
   },
   katana: {
-    id: 'katana', slot: 2, name: '武士刀', en: 'KATANA', icon: '⚔️', stat: '背刺150・右鍵反彈+12%速',
-    type: 'melee', dmg: 72, fireRate: 0.42, reach: 3.9, backstabDmg: 150, deflectCooldown: 3.0,
+    id: 'katana', slot: 2, name: '武士刀', en: 'KATANA', icon: '⚔️', stat: '寬弧斬擊・背刺150・右鍵反彈',
+    type: 'melee', dmg: 72, fireRate: 0.40, reach: 5.4, backstabDmg: 150, deflectCooldown: 3.0,
     moveMult: 1.12, equipSpeed: 19.0, color: 0xe2e8f0, accent: 0x0ea5e9
   },
   knife: {
-    id: 'knife', slot: 2, name: '小刀', en: 'KNIFE', icon: '🔪', stat: '最速移動+15%・背刺150',
-    type: 'melee', dmg: 64, fireRate: 0.27, reach: 3.6, backstabDmg: 150,
+    id: 'knife', slot: 2, name: '小刀', en: 'KNIFE', icon: '🔪', stat: '最速移動+15%・寬判定・背刺150',
+    type: 'melee', dmg: 64, fireRate: 0.27, reach: 4.5, backstabDmg: 150,
     moveMult: 1.15, equipSpeed: 22.0, color: 0x94a3b8, accent: 0xf43f5e
   },
   // Utility
@@ -1503,6 +1533,7 @@ function handleNetData(d) {
       if (!d.alive && enemy.alive) {
         enemy.hp = 0; enemy.alive = false; enemy.deadLocked = true;
         if (enemy.deathAnim === 0) enemy.deathAnim = 1.0;
+        if (net.isHost) checkPvpRoundEnd(); // Prevents 2v2 softlock if `ko` packet was missed/reordered!
       }
     }
     if (Array.isArray(d.bots) && !net.isHost) {
@@ -1614,6 +1645,11 @@ function handleNetData(d) {
     if (net.isHost) {
       if (appState === 'ended') {
         netSend({ type: 'matchEnd', blueWins, redWins });
+      } else if (appState === 'roundEnd') {
+        const blueWon = blueWins > redWins;
+        netSend({ type: 'roundResult', roundId, blueWon, reason: '同步回合結果', blueWins, redWins });
+      } else if (appState === 'playing' && (!enemy.alive || !net.remote.alive || player.hp <= 0)) {
+        checkPvpRoundEnd();
       } else if (appState === 'countdown' || appState === 'playing') {
         netSend({ type: 'roundStart', roundId, mapId: currentMap, fmt: pvpFormat, roundNum, blueWins, redWins, countdown: appState === 'countdown' ? Math.max(0.8, countdownTimer) : 0.4 });
       }
@@ -4527,11 +4563,12 @@ function spawnDmgPopup(worldPos, dmg, isHead = false, isKill = false, labelType 
   const dp = DMG_POP_POOL[dmgPopCursor];
   dmgPopCursor = (dmgPopCursor + 1) % DMG_POP_POOL.length;
   const isDeflect = labelType === 'deflect';
-  dp.el.className = 'dmg-pop' + (isDeflect ? ' deflect' : isKill ? ' kill' : isHead ? ' head' : '');
-  dp.el.textContent = isDeflect ? `反彈 -${Math.round(dmg)}` : isHead ? `-${Math.round(dmg)}!` : `-${Math.round(dmg)}`;
-  dp.pos.set(worldPos.x + (Math.random() - 0.5) * 0.32, worldPos.y + 0.28, worldPos.z + (Math.random() - 0.5) * 0.32);
-  dp.vy = isHead || isKill ? 2.4 : 1.9;
-  dp.life = 0.68; dp.maxLife = 0.68; dp.active = true;
+  const isSplash = labelType === 'splash';
+  dp.el.className = 'dmg-pop' + (isDeflect ? ' deflect' : isSplash ? ' splash' : isKill ? ' kill' : isHead ? ' head' : '');
+  dp.el.textContent = isDeflect ? `反彈 -${Math.round(dmg)}` : isSplash ? `💥-${Math.round(dmg)}` : isKill ? `☠ -${Math.round(dmg)}!` : isHead ? `CRIT -${Math.round(dmg)}!` : `-${Math.round(dmg)}`;
+  dp.pos.set(worldPos.x + (Math.random() - 0.5) * 0.36, worldPos.y + 0.35, worldPos.z + (Math.random() - 0.5) * 0.36);
+  dp.vy = isHead || isKill ? 2.6 : 2.0;
+  dp.life = 0.85; dp.maxLife = 0.85; dp.active = true;
   dp.el.style.display = 'block'; dp.el.style.opacity = '1';
 }
 let worldTime = 0;
@@ -4854,10 +4891,31 @@ function finishMatch() {
   endTitle.textContent = won ? 'VICTORY' : 'DEFEAT';
   endTitle.style.background = won ? 'linear-gradient(90deg, #38bdf8, #ffffff, #fbbf24)' : 'linear-gradient(90deg, #fb7185, #ffffff, #94a3b8)';
   endTitle.style.webkitBackgroundClip = 'text'; endTitle.style.webkitTextFillColor = 'transparent';
+  const rewardCard = document.getElementById('titanRewardCard');
+  if (rewardCard) rewardCard.style.display = 'none';
   if (gameMode === 'titan') {
     document.getElementById('endSub').textContent = won
-      ? `⚔️ 調查兵團凱旋！成功斬殺全部 ${TITAN_WIN_KILLS} 隻巨人！`
-      : `已討伐 ${titanKills} / ${TITAN_WIN_KILLS} 隻巨人 ｜ 瑪利亞城牆防衛戰`;
+      ? `⚔️ 調查兵團凱旋！五關全部 ${TITAN_WIN_KILLS} 隻巨人完全驅逐！`
+      : `止步第 ${titanStage}/5 關 ｜ 已討伐 ${titanKills} / ${TITAN_WIN_KILLS} 隻巨人`;
+    if (won && rewardCard) {
+      const elapsedSec = titanStartTime > 0 ? Math.max(1, Math.round((performance.now() - titanStartTime) / 1000)) : 90;
+      const mins = Math.floor(elapsedSec / 60), secs = elapsedSec % 60;
+      const rank = elapsedSec <= 135 ? 'S+' : elapsedSec <= 210 ? 'S' : elapsedSec <= 300 ? 'A' : 'B';
+      const titleMap = { 'S+': '🦅 自由之翼 • 人類最強士兵', 'S': '⚔️ 調查兵團精銳分隊長', 'A': '🛡️ 瑪利亞奪還英雄', 'B': '🎖️ 瑪利亞城牆守護者' };
+      const gloryPts = rank === 'S+' ? 2500 : rank === 'S' ? 1800 : rank === 'A' ? 1200 : 800;
+      careerStats.titanClears = (careerStats.titanClears || 0) + 1;
+      careerStats.glory = (careerStats.glory || 0) + gloryPts;
+      saveCareerStats(); renderCareerBanner();
+      document.getElementById('trRank').textContent = `RANK ${rank}`;
+      document.getElementById('trBadge').textContent = titleMap[rank];
+      document.getElementById('trList').innerHTML = `
+        <span class="trPill">🏅 瑪利亞城牆奪還勳章</span>
+        <span class="trPill">💎 +${gloryPts} 榮耀點數 (累計 ${careerStats.glory})</span>
+        <span class="trPill">⏱️ 通關時間 ${mins}分${String(secs).padStart(2,'0')}秒</span>
+        <span class="trPill">🏆 五關通關次數：${careerStats.titanClears} 次</span>
+      `;
+      rewardCard.style.display = 'block';
+    }
   } else if (gameMode === 'ffa') {
     const rank = getFfaRankings().findIndex(r => r.isMe) + 1;
     document.getElementById('endSub').textContent = won
@@ -5113,6 +5171,10 @@ function fireGun(w, isFanShot = false) {
     } else {
       spawnTracer(muzzle, endPt, w.tracerColor, 0.02, 0.09);
     }
+    if (gameMode === 'pvp' && (net.isHost || sim3v3Active)) {
+      // Safety watchdog: guarantees 2v2 / 3v3 round NEVER softlocks when all teammates on either side are eliminated!
+      checkPvpRoundEnd();
+    }
     if (gameMode === 'pvp' && net.connected) {
       netSend({ type: 'shot', ox: muzzle.x, oy: muzzle.y, oz: muzzle.z, ex: endPt.x, ey: endPt.y, ez: endPt.z, color: 0xf43f5e, w: w.id });
     }
@@ -5278,8 +5340,8 @@ function startReload() {
 function releaseBowArrow() {
   const w = getActiveWeapon();
   if (!w || w.type !== 'bow' || !player.bowCharging) return;
-  const charge = Math.max(0.12, Math.min(1.0, player.bowCharge));
-  player.bowCharging = false; player.bowCharge = 0;
+  const charge = Math.max(0.05, Math.min(1.0, player.bowCharge));
+  player.bowCharging = false; player.bowCharge = 0; player._bowStage = 0;
   if (DOM.bowChargeWrap) DOM.bowChargeWrap.style.opacity = '0';
   const cur = player.ammo[w.id] || 0;
   if (cur <= 0 || player.reloading || player.hp <= 0) { SFX.empty(); startReload(); return; }
@@ -5287,20 +5349,51 @@ function releaseBowArrow() {
   player.fireCd = w.fireRate;
   player.lastShotTime = worldTime;
   const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
-  const spd = w.speedMin + (w.speedMax - w.speedMin) * charge;
-  const dmg = w.dmg + ((w.maxDmg || 76) - w.dmg) * charge;
-  const mesh = new THREE.Mesh(sharedArrowGeo, sharedArrowMat);
+  // 3-Stage Archer Charge System:
+  // Stage 1 (<25%): Quick Tap Normal Arrow (0 splash)
+  // Stage 2 (25%–74%): Mid-Charge Shockwave Arrow (expanded hitbox + 3.6m explosive splash!)
+  // Stage 3 (>=75%): Full-Charge Blast Arrow (wide hitbox + HUGE 6.4m explosive blast!)
+  const tier = charge >= 0.75 ? 3 : charge >= 0.25 ? 2 : 1;
+  const spd = tier === 1 ? w.speedMin : tier === 2 ? (w.speedMin + (w.speedMax - w.speedMin) * 0.6) : w.speedMax * 1.08;
+  const dmg = tier === 1 ? 42 : tier === 2 ? Math.round(56 + (charge - 0.25) * 32) : 88;
+  const splashRad = tier === 1 ? 0 : tier === 2 ? 3.8 : 6.5;
+  const hitPad = tier === 1 ? 0 : tier === 2 ? 0.65 : 1.15;
+  const arrowMat = tier === 3 ? new THREE.MeshBasicMaterial({ color: 0xf43f5e }) : tier === 2 ? new THREE.MeshBasicMaterial({ color: 0xfacc15 }) : sharedArrowMat;
+  const mesh = new THREE.Mesh(sharedArrowGeo, arrowMat);
+  if (tier >= 2) mesh.scale.setScalar(tier === 3 ? 1.45 : 1.2);
   mesh.position.copy(camera.position).addScaledVector(dir, 0.85);
   mesh.lookAt(_scratchV1.copy(mesh.position).add(dir));
   scene.add(mesh);
-  arrows.push({ mesh, vel: dir.clone().multiplyScalar(spd), dmg, headMult: w.headMult || 2.08, life: 2.8, gravity: charge > 0.85 ? 5.5 : 13.5, charge });
+  arrows.push({
+    mesh, vel: dir.clone().multiplyScalar(spd), dmg, headMult: w.headMult || 2.08,
+    life: 2.8, gravity: tier === 3 ? 4.2 : tier === 2 ? 8.5 : 14.0,
+    charge, tier, splashRad, hitPad, customMat: tier >= 2 ? arrowMat : null
+  });
   SFX.bowRelease(charge);
-  gunKickSpring.zv += 0.9 + charge * 0.7;
-  gunKickSpring.pv += 0.7 + charge * 0.6;
-  player.shakeAmt = Math.max(player.shakeAmt, 0.006 + charge * 0.007);
+  gunKickSpring.zv += 0.8 + charge * 0.9;
+  gunKickSpring.pv += 0.6 + charge * 0.8;
+  player.shakeAmt = Math.max(player.shakeAmt, 0.005 + charge * 0.01);
   matchStats.shots++;
   if (player.ammo[w.id] <= 0 && player.reserve[w.id] > 0) startReload();
   updateAmmoHud();
+}
+
+// Generous Wide-Arc 3D Sweeping Melee Hitbox (prevents frustrating 1-pixel whiffs in close combat!)
+function checkMeleeSweepHit(origin, forward, reach, targetPos, isSliding = false) {
+  const exact = raycastAvatar(origin, forward, reach + 0.35, targetPos, isSliding);
+  if (exact) return exact;
+  const hScale = isSliding ? 0.65 : 1.0;
+  const bodyPt = new THREE.Vector3(targetPos.x, targetPos.y + 1.25 * hScale, targetPos.z);
+  const toT = bodyPt.clone().sub(origin);
+  const dist = toT.length();
+  if (dist > reach + 0.95) return null;
+  if (dist > 0.01) toT.divideScalar(dist);
+  const dot = toT.dot(forward);
+  // Generous ~62° forward sweep cone (or ultra-close 2.2m body contact!)
+  if (dot < 0.44 && dist > 2.2) return null;
+  if (lineBlockedBySolidsOrSmoke(origin, bodyPt, false)) return null;
+  const isHead = (origin.y > targetPos.y + 1.65 * hScale && forward.y > -0.25);
+  return { dist, point: bodyPt, head: isHead };
 }
 
 function doMeleeAttack(meleeId = loadout[2], customStats = null) {
@@ -5327,12 +5420,12 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null) {
   }
   if (isDuelActive()) {
     const canHitRemote = enemy.alive && !(gameMode === 'pvp' && remoteTeam() === myTeam());
-    let eHit = canHitRemote ? raycastAvatar(camera.position, forward, mw.reach, enemy.pos, enemy.slideTimer > 0) : null;
+    let eHit = canHitRemote ? checkMeleeSweepHit(camera.position, forward, mw.reach, enemy.pos, enemy.slideTimer > 0) : null;
     let bestBotIdx = -1, bestBotHit = null;
     if (gameMode === 'pvp' && pvpFormat !== '1v1') {
       pvpBots.forEach((b, bi) => {
         if (!b.alive || b.team === myTeam()) return;
-        const bh = raycastAvatar(camera.position, forward, mw.reach, b.pos, (b.slideTimer || 0) > 0);
+        const bh = checkMeleeSweepHit(camera.position, forward, mw.reach, b.pos, (b.slideTimer || 0) > 0);
         if (bh && (!bestBotHit || bh.dist < bestBotHit.dist)) { bestBotHit = bh; bestBotIdx = bi; }
       });
     }
@@ -5359,7 +5452,7 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null) {
     for (let fi = 0; fi < ffaBots.length; fi++) {
       const fb = ffaBots[fi];
       if (!fb.alive) continue;
-      const fh = raycastAvatar(camera.position, forward, mw.reach, fb.pos, (fb.slideTimer || 0) > 0);
+      const fh = checkMeleeSweepHit(camera.position, forward, mw.reach, fb.pos, (fb.slideTimer || 0) > 0);
       if (fh && (!bestFfaHit || fh.dist < bestFfaHit.dist)) { bestFfaHit = fh; bestFfaIdx = fi; }
     }
     if (bestFfaHit && bestFfaIdx >= 0) {
@@ -5512,7 +5605,7 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null) {
   } else if (gameMode === 'train') {
     for (const tt of trainingTargets) {
       if (tt.respawn > 0) continue;
-      const hit = raycastAvatar(camera.position, forward, mw.reach, tt.pos, false);
+      const hit = checkMeleeSweepHit(camera.position, forward, mw.reach, tt.pos, false);
       if (hit) {
         tt.hp -= mw.dmg; tt.hitFlash = 0.08;
         spawnDmgNum(hit.point, mw.dmg, hit.head ? 'head' : 'normal');
@@ -6405,13 +6498,19 @@ function updatePlayer(dt) {
   if (mouseDownL && aw.type === 'hitscan' && aw.auto && player.fireCd <= 0 && !player.reloading) fireGun(aw);
   // Tactical Bow hold-to-charge logic + HUD charge bar!
   if (aw.type === 'bow' && player.bowCharging && !player.reloading) {
-    player.bowCharge = Math.min(1.0, player.bowCharge + dt / (aw.chargeTime || 0.56));
+    player.bowCharge = Math.min(1.0, player.bowCharge + dt / (aw.chargeTime || 0.72));
+    const bStage = player.bowCharge >= 0.75 ? 3 : player.bowCharge >= 0.25 ? 2 : 1;
+    if (bStage > (player._bowStage || 1)) {
+      player._bowStage = bStage;
+      playTone(bStage === 3 ? 980 : 620, bStage === 3 ? 1480 : 880, 0.07, 'triangle', 0.14);
+    }
     if (DOM.bowChargeWrap && DOM.bowChargeFill) {
       DOM.bowChargeWrap.style.opacity = '1';
       DOM.bowChargeFill.style.width = `${Math.round(player.bowCharge * 100)}%`;
+      DOM.bowChargeFill.style.background = bStage === 3 ? 'linear-gradient(90deg, #f97316, #f43f5e)' : bStage === 2 ? 'linear-gradient(90deg, #38bdf8, #facc15)' : '#38bdf8';
     }
   } else {
-    if (player.bowCharging && aw.type !== 'bow') { player.bowCharging = false; player.bowCharge = 0; }
+    if (player.bowCharging && aw.type !== 'bow') { player.bowCharging = false; player.bowCharge = 0; player._bowStage = 0; }
     if (DOM.bowChargeWrap) DOM.bowChargeWrap.style.opacity = '0';
   }
 
@@ -9659,6 +9758,10 @@ function animate(now) {
         netSend({ type: 'roundStart', roundId, mapId: currentMap, fmt: pvpFormat, roundNum, blueWins, redWins, countdown: Math.max(1.0, countdownTimer) });
       }
     }
+    if (gameMode === 'pvp' && (net.isHost || sim3v3Active)) {
+      // Safety watchdog: guarantees 2v2 / 3v3 round NEVER softlocks when all teammates on either side are eliminated!
+      checkPvpRoundEnd();
+    }
     if (gameMode === 'pvp' && net.connected) {
       net.sendAccum += rawDt;
       if (net.sendAccum >= 0.04) {
@@ -9718,9 +9821,12 @@ function animate(now) {
         } else {
           guestWaitTimer += 0.3;
           roundEndTimer = 0.3;
-          if (guestWaitTimer >= 2.0 && Math.floor(guestWaitTimer * 10) % 20 === 0) {
+          // Reliable 1.5s sync retry (re-sends ko if player died + requests round sync so 2v2 defeat NEVER freezes!)
+          if (guestWaitTimer >= 1.5) {
+            guestWaitTimer = 0;
+            if (player.hp <= 0) netSend({ type: 'ko', roundId, reason: '遭到淘汰' });
             netSend({ type: 'requestSync', roundId });
-            showBanner('正在同步回合…', '自動向房主請求重生', '#fbbf24', 1.4);
+            showBanner('正在同步下一回合…', '已自動向房主請求開局', '#fbbf24', 1.2);
           }
         }
       } else {
@@ -9745,14 +9851,27 @@ function animate(now) {
     const wHit = raycastWorld(prev, dir, len + 0.28);
     let hitDone = false;
     const maxD = wHit ? wHit.distance : (len + 0.28);
+    // 3-Stage Archer Arrow Hit + Expanded Collision Padding + Explosive Splash Radius on Stage 2 (25%+) & Stage 3 (75%+)!
+    const arrowHitAvatar = (pos, isSl) => {
+      const ex = raycastAvatar(prev, dir, maxD, pos, isSl);
+      if (ex) return ex;
+      if ((ar.hitPad || 0) > 0) {
+        const bp = _scratchV1.set(pos.x, pos.y + (isSl ? 0.85 : 1.25), pos.z);
+        if (ar.mesh.position.distanceTo(bp) <= 0.65 + ar.hitPad) {
+          return { dist: prev.distanceTo(bp), point: bp.clone(), head: ar.mesh.position.y >= pos.y + 1.75 * (isSl ? 0.65 : 1.0) };
+        }
+      }
+      return null;
+    };
+    let impactPos = null, directTarget = null;
     if (isDuelActive()) {
       const canHitRemote = enemy.alive && !(gameMode === 'pvp' && remoteTeam() === myTeam());
-      let eHit = canHitRemote ? raycastAvatar(prev, dir, maxD, enemy.pos, enemy.slideTimer > 0) : null;
+      let eHit = canHitRemote ? arrowHitAvatar(enemy.pos, enemy.slideTimer > 0) : null;
       let bestBotIdx = -1, bestBotHit = null;
       if (gameMode === 'pvp' && pvpFormat !== '1v1') {
         for (let bi = 0; bi < pvpBots.length; bi++) {
           const b = pvpBots[bi]; if (!b.alive || b.team === myTeam()) continue;
-          const bh = raycastAvatar(prev, dir, maxD, b.pos, false);
+          const bh = arrowHitAvatar(b.pos, false);
           if (bh && (!bestBotHit || bh.dist < bestBotHit.dist)) { bestBotHit = bh; bestBotIdx = bi; }
         }
       }
@@ -9760,28 +9879,28 @@ function animate(now) {
         const dmg = ar.dmg * (bestBotHit.head ? ar.headMult : 1);
         damagePvpBot(bestBotIdx, dmg, bestBotHit.head, bestBotHit.point);
         showHitmarker(bestBotHit.head, !pvpBots[bestBotIdx].alive); SFX.hit(bestBotHit.head, !pvpBots[bestBotIdx].alive, hitComboCount);
-        hitDone = true;
+        hitDone = true; impactPos = bestBotHit.point.clone(); directTarget = `bot_${bestBotIdx}`;
       } else if (eHit) {
         const dmg = ar.dmg * (eHit.head ? ar.headMult : 1);
         damageEnemy(dmg, eHit.head, eHit.point);
         showHitmarker(eHit.head, !enemy.alive); SFX.hit(eHit.head, !enemy.alive, hitComboCount);
-        hitDone = true;
+        hitDone = true; impactPos = eHit.point.clone(); directTarget = 'enemy';
       }
     } else if (gameMode === 'ffa') {
       for (let fi = 0; fi < ffaBots.length; fi++) {
         const fb = ffaBots[fi]; if (!fb.alive) continue;
-        const fh = raycastAvatar(prev, dir, maxD, fb.pos, (fb.slideTimer || 0) > 0);
+        const fh = arrowHitAvatar(fb.pos, (fb.slideTimer || 0) > 0);
         if (fh) {
           const dmg = ar.dmg * (fh.head ? ar.headMult : 1);
           damageFfaBot(fi, dmg, fh.head, fh.point, 'player', -1);
           showHitmarker(fh.head, !fb.alive); SFX.hit(fh.head, !fb.alive, hitComboCount);
-          hitDone = true; break;
+          hitDone = true; impactPos = fh.point.clone(); directTarget = `ffa_${fi}`; break;
         }
       }
     } else if (gameMode === 'train') {
       for (const tt of trainingTargets) {
         if (tt.respawn > 0) continue;
-        const th = raycastAvatar(prev, dir, maxD, tt.pos, false);
+        const th = arrowHitAvatar(tt.pos, false);
         if (th) {
           const dmg = ar.dmg * (th.head ? ar.headMult : 1);
           tt.hp -= dmg; tt.hitFlash = 0.09; tt.impactPop = th.head ? 1.0 : 0.7;
@@ -9790,12 +9909,66 @@ function animate(now) {
           registerHitJuice(dmg, th.head, tt.hp <= 0);
           showHitmarker(th.head, tt.hp <= 0); SFX.hit(th.head, tt.hp <= 0, hitComboCount);
           if (tt.hp <= 0) { tt.respawn = 2.0; tt.group.visible = false; spawnKillShatter(tt.pos, 0x38bdf8, true); }
-          hitDone = true; break;
+          hitDone = true; impactPos = th.point.clone(); directTarget = tt; break;
         }
       }
     }
     if (hitDone || wHit || ar.life <= 0) {
-      if (wHit && !hitDone) { spawnSparks(wHit.point, 0x38bdf8, 6, 5); spawnDecal(wHit); }
+      const blastPt = impactPos || (wHit ? wHit.point.clone() : ar.mesh.position.clone());
+      if (ar.splashRad > 0 && (hitDone || wHit)) {
+        // Stage 2 (3.8m) & Stage 3 (6.5m) Charged Arrow Explosive Shockwave!
+        const isS3 = ar.tier === 3;
+        spawnImpactRing(blastPt, isS3 ? 0xf43f5e : 0xfacc15, ar.splashRad * 0.55);
+        spawnSparks(blastPt, isS3 ? 0xf97316 : 0x38bdf8, isS3 ? 24 : 14, isS3 ? 14 : 9);
+        SFX.explode(isS3 ? 0.55 : 0.30);
+        const splashDmgBase = Math.round(ar.dmg * (isS3 ? 0.75 : 0.58));
+        if (isDuelActive()) {
+          if (directTarget !== 'enemy' && enemy.alive && !(gameMode === 'pvp' && remoteTeam() === myTeam())) {
+            const sd = blastPt.distanceTo(_scratchV1.set(enemy.pos.x, enemy.pos.y + 1.2, enemy.pos.z));
+            if (sd < ar.splashRad) {
+              const sDmg = Math.round(splashDmgBase * (1 - sd / (ar.splashRad * 1.45)));
+              damageEnemy(sDmg, false, _scratchV1.clone(), 'splash');
+              showHitmarker(false, !enemy.alive);
+            }
+          }
+          if (gameMode === 'pvp' && pvpFormat !== '1v1') {
+            for (let bi = 0; bi < pvpBots.length; bi++) {
+              const b = pvpBots[bi]; if (!b.alive || b.team === myTeam() || directTarget === `bot_${bi}`) continue;
+              const sd = blastPt.distanceTo(_scratchV1.set(b.pos.x, b.pos.y + 1.2, b.pos.z));
+              if (sd < ar.splashRad) {
+                const sDmg = Math.round(splashDmgBase * (1 - sd / (ar.splashRad * 1.45)));
+                damagePvpBot(bi, sDmg, false, _scratchV1.clone());
+                spawnDmgPopup(_scratchV1.clone(), sDmg, false, !b.alive, 'splash');
+                showHitmarker(false, !b.alive);
+              }
+            }
+          }
+        } else if (gameMode === 'ffa') {
+          for (let fi = 0; fi < ffaBots.length; fi++) {
+            const fb = ffaBots[fi]; if (!fb.alive || directTarget === `ffa_${fi}`) continue;
+            const sd = blastPt.distanceTo(_scratchV1.set(fb.pos.x, fb.pos.y + 1.2, fb.pos.z));
+            if (sd < ar.splashRad) {
+              const sDmg = Math.round(splashDmgBase * (1 - sd / (ar.splashRad * 1.45)));
+              damageFfaBot(fi, sDmg, false, _scratchV1.clone(), 'player', -1);
+              spawnDmgPopup(_scratchV1.clone(), sDmg, false, !fb.alive, 'splash');
+              showHitmarker(false, !fb.alive);
+            }
+          }
+        } else if (gameMode === 'train') {
+          for (const tt of trainingTargets) {
+            if (tt.respawn > 0 || directTarget === tt) continue;
+            const sd = blastPt.distanceTo(_scratchV1.set(tt.pos.x, tt.pos.y + 1.2, tt.pos.z));
+            if (sd < ar.splashRad) {
+              const sDmg = Math.round(splashDmgBase * (1 - sd / (ar.splashRad * 1.45)));
+              tt.hp -= sDmg; tt.hitFlash = 0.09;
+              spawnDmgPopup(_scratchV1.clone(), sDmg, false, tt.hp <= 0, 'splash');
+              showHitmarker(false, tt.hp <= 0);
+              if (tt.hp <= 0) { tt.respawn = 2.0; tt.group.visible = false; spawnKillShatter(tt.pos, 0xf97316, true); }
+            }
+          }
+        }
+      } else if (wHit && !hitDone) { spawnSparks(wHit.point, 0x38bdf8, 6, 5); spawnDecal(wHit); }
+      if (ar.customMat) ar.customMat.dispose();
       scene.remove(ar.mesh); arrows.splice(i, 1);
     }
   }
