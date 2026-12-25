@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>RIVALS ARENA v10.2 PRO — 130°視野・鉤索自動轉身・巨人雙手拍擊與重踏動畫</title>
+<title>RIVALS ARENA v10.3 PRO — 巨人倒地低空蒸氣・過關清場回起點・雷槍光柱・換刀分段動畫</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1089,7 +1089,7 @@
 <div id="menuOverlay" class="overlay show">
   <div class="card">
     <div class="brandTitle">RIVALS ARENA</div>
-    <div class="brandSub">Three.js PBR Pro • v10.2 PRO • 130°正面視野・鉤索瞬轉視角・巨人拍擊／重踏大動作</div>
+    <div class="brandSub">Three.js PBR Pro • v10.3 PRO • 倒地低空薄蒸氣・過關徹底清場・雷槍光柱指引・換刃分段動作</div>
     <div id="careerBanner"></div>
 
     <div class="rowGroup">
@@ -4751,7 +4751,10 @@ const thunderCrateMesh = (() => {
   tip.position.set(0.75, 0.75, 0); tip.rotation.z = -Math.PI / 4;
   const halo = new THREE.Mesh(new THREE.RingGeometry(0.78, 0.96, 20), new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide, transparent: true, opacity: 0.72 }));
   halo.rotation.x = Math.PI / 2;
-  g.add(body, tip, halo);
+  // v10.3 PRO: Tall vertical sky beacon pillar so players immediately spot rooftop Thunder Spears!
+  const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.56, 30, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false }));
+  beacon.position.y = 15;
+  g.add(body, tip, halo, beacon);
   g.visible = false;
   scene.add(g);
   return g;
@@ -7960,6 +7963,13 @@ function createAuthenticTitanMesh(sp) {
 }
 function clearTitans() {
   while (titanBoulders.length) scene.remove(titanBoulders.pop().mesh);
+  // v10.3 PRO: Completely clear lingering smoke/steam clouds on stage transition!
+  while (smokes.length) {
+    const sm = smokes.pop();
+    scene.remove(sm.group);
+    sm.group.traverse(o => { if (o.isMesh && o.geometry) o.geometry.dispose(); });
+    if (sm.mat) sm.mat.dispose();
+  }
   const sharedGeos = new Set(Object.values(AVATAR_GEOS));
   while (titans.length) {
     const t = titans.pop();
@@ -8038,6 +8048,13 @@ function spawnTitanStage(stage, withCountdown = false) {
       t.partsBroken = { legs: false, arms: false, eyes: false };
       t.hp = 999; t.maxHp = 999; t.steamCycle = 3.2; t.throwCd = 2.6;
     });
+    // v10.3 PRO: Immediately spawn a beaconed Thunder Spear on the central front rooftop in Stage 5!
+    thunderCrate.pos.set(0, 10.6, -24);
+    thunderCrate.active = true;
+    thunderCrate.timer = 0;
+    thunderCrateMesh.visible = true;
+    thunderCrateMesh.position.copy(thunderCrate.pos);
+    showToast('🚀 第 5 關雷槍已在正前方高台刷新（橘色光柱）！', '#f97316');
   }
   if (withCountdown) {
     player.pos.copy(playerSpawn); player.vel.set(0, 0, 0); player.yaw = 0; player.pitch = 0;
@@ -8175,7 +8192,13 @@ function updateFirstPersonBodyAndOdm(dt, showScope) {
   odmHook.recoilR = Math.max(0, (odmHook.recoilR || 0) - dt * 4.2);
   odmHook.recoilL = Math.max(0, (odmHook.recoilL || 0) - dt * 4.2);
   const sw = player.vmSwing > 0 ? Math.sin(player.vmSwing * Math.PI) : 0;
-  const swapDrop = player.bladeSwapTimer > 0 ? Math.sin((player.bladeSwapTimer / 0.62) * Math.PI) * 0.42 : 0;
+  const swapP = player.bladeSwapTimer > 0 ? (1 - player.bladeSwapTimer / 0.62) : 0;
+  // v10.3 PRO: 3-phase crisp snap-blade swap (eject outward -> hip sheath pause -> sharp upward draw!)
+  const swapDrop = player.bladeSwapTimer > 0
+    ? (swapP < 0.35 ? (swapP / 0.35) * 0.44 : swapP < 0.65 ? 0.44 : (1 - (swapP - 0.65) / 0.35) * 0.44)
+    : 0;
+  const swapTilt = player.bladeSwapTimer > 0 ? Math.sin(swapP * Math.PI) * 0.65 : 0;
+  const swapOut  = player.bladeSwapTimer > 0 ? Math.sin(swapP * Math.PI) * 0.14 : 0;
   const aimRaise = odmHook.aiming ? 0.05 : 0;
   const bob = Math.sin(player.vmWalkPhase * 1.6) * 0.012;
 
@@ -8208,10 +8231,10 @@ function updateFirstPersonBodyAndOdm(dt, showScope) {
     // Ordinary quick-tap: alternating single-blade slashes! (左劈一刀、右劈一刀)
     const swL = (player.titanSwingSide === -1) ? sw : 0;
     const swR = (player.titanSwingSide ===  1) ? sw : 0;
-    ud.bladeR.position.set(0.38 - swR * 0.42, -0.25 + bob - swapDrop + aimRaise + swR * 0.06 + odmHook.recoilR * 0.04, -0.44 - swR * 0.26 + odmHook.recoilR * 0.12);
-    ud.bladeR.rotation.set(0.12 - swR * 1.15 + odmHook.recoilR * 0.38, -0.16 + swR * 1.35, -0.14 + swR * 1.05);
-    ud.bladeL.position.set(-0.38 + swL * 0.42, -0.25 - bob - swapDrop + aimRaise + swL * 0.06 + odmHook.recoilL * 0.04, -0.44 - swL * 0.26 + odmHook.recoilL * 0.12);
-    ud.bladeL.rotation.set(0.12 - swL * 1.15 + odmHook.recoilL * 0.38,  0.16 - swL * 1.35,  0.14 - swL * 1.05);
+    ud.bladeR.position.set(0.38 - swR * 0.42 + swapOut, -0.25 + bob - swapDrop + aimRaise + swR * 0.06 + odmHook.recoilR * 0.04, -0.44 - swR * 0.26 + odmHook.recoilR * 0.12);
+    ud.bladeR.rotation.set(0.12 - swR * 1.15 + odmHook.recoilR * 0.38 - swapTilt, -0.16 + swR * 1.35, -0.14 + swR * 1.05 - swapTilt * 0.5);
+    ud.bladeL.position.set(-0.38 + swL * 0.42 - swapOut, -0.25 - bob - swapDrop + aimRaise + swL * 0.06 + odmHook.recoilL * 0.04, -0.44 - swL * 0.26 + odmHook.recoilL * 0.12);
+    ud.bladeL.rotation.set(0.12 - swL * 1.15 + odmHook.recoilL * 0.38 - swapTilt,  0.16 - swL * 1.35,  0.14 - swL * 1.05 + swapTilt * 0.5);
     ud.slashArcL.visible = swL > 0.22;
     ud.slashArcR.visible = swR > 0.22;
     if (swL > 0.22) ud.slashArcL.scale.setScalar(0.85 + swL * 0.55);
@@ -8740,15 +8763,13 @@ function executeTitanNape(t, hitPt) {
   );
   registerHitJuice(500, true, true, `⚔️ 討伐 ${t.name}！(${titanKills}/${TITAN_WIN_KILLS})`);
   spawnDmgPopup(hitPt, 500, true, true);
-  // High-pressure crimson blood mist + glowing gold steel sparks + towering boiling white steam eruption!
-  spawnSparks(hitPt, 0xdc2626, 26, 15);
-  spawnSparks(hitPt, 0xf8fafc, 36, 18);
-  spawnSparks(hitPt, 0xfacc15, 22, 16);
+  // v10.3 PRO: Crisp crimson mist + gold steel sparks + LOW ground ring (NO tall view-blocking smoke wall!)
+  spawnSparks(hitPt, 0xdc2626, 28, 16);
+  spawnSparks(hitPt, 0xf8fafc, 22, 11);
+  spawnSparks(hitPt, 0xfacc15, 24, 17);
   spawnKillShatter(hitPt, 0xf43f5e, true);
-  spawnImpactRing(hitPt, 0xfef08a, 3.4);
-  spawnSmokeCloud(hitPt.clone(), 8.8, 6.2);
-  spawnSmokeCloud(new THREE.Vector3(t.pos.x, t.pos.y + 1.8, t.pos.z), 9.5, 6.8);
-  hitstopTimer = 0.11; fovPunch = -10.5; player.shakeAmt = Math.max(player.shakeAmt, 0.055);
+  spawnImpactRing(new THREE.Vector3(t.pos.x, 0.25, t.pos.z), 0xfef08a, 4.8);
+  hitstopTimer = 0.13; fovPunch = -11.5; player.shakeAmt = Math.max(player.shakeAmt, 0.06);
   if (titanKills < TITAN_WIN_KILLS) {
     // v10.0 PRO: Doubled Bullet-Time Duration on Titan Kill (2 × 1.85s = 3.70s!)
     odmHook.inBulletTime = true;
@@ -8870,15 +8891,17 @@ function updateTitans(dt) {
     const ud = t.mesh.userData;
     if (!t.alive) {
       if (t.deathAnim > 0) {
-        t.deathAnim = Math.max(0, t.deathAnim - dt * 0.65);
-        t.mesh.rotation.x = -(1 - t.deathAnim) * (Math.PI / 2);
-        t.mesh.position.y = Math.max(0.4, t.pos.y - (1 - t.deathAnim) * 0.5);
-        // Continuous evaporating white steam rising from fallen Titan body!
-        if (Math.random() < 0.55) {
-          spawnSparks(new THREE.Vector3(t.pos.x + (Math.random() - 0.5) * 5, t.pos.y + 1.2 + Math.random() * 2.5, t.pos.z + (Math.random() - 0.5) * 5), 0xf8fafc, 2, 6.0);
+        // v10.3 PRO: Corpse falls briskly (~1.4s), LINGERS on ground (~5.6s), and evaporates with LOW ground steam!
+        t.deathAnim = Math.max(0, t.deathAnim - dt * 0.14);
+        const fallP = Math.min(1, (1 - t.deathAnim) * 5.0);
+        t.mesh.rotation.x = -fallP * (Math.PI / 2);
+        t.mesh.position.y = Math.max(0.35, t.pos.y - fallP * 0.45);
+        // Gentle LOW ground-hugging evaporating white steam (does NOT block camera view!)
+        if (Math.random() < 0.34) {
+          spawnSparks(new THREE.Vector3(t.pos.x + (Math.random() - 0.5) * 4.8, 0.35 + Math.random() * 0.85, t.pos.z + (Math.random() - 0.5) * 4.8), 0xf8fafc, 1, 2.6);
         }
         // Heavy earth-shaking crash BOOM as body hits the ground!
-        if (!t.fallThudPlayed && t.deathAnim < 0.42) {
+        if (!t.fallThudPlayed && fallP >= 0.82) {
           t.fallThudPlayed = true;
           SFX.titanFallThud();
           spawnImpactRing(new THREE.Vector3(t.pos.x, 0.25, t.pos.z), 0xe2e8f0, 6.5);
