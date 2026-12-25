@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>RIVALS ARENA v9.5 PRO — 三關巨人討伐・原作五部位弱點・視線偵測雷達</title>
+<title>RIVALS ARENA v9.6 PRO — 左右雙鉤連射・過關3-2-1倒數・滑鏟雙腳・腰際立體機動</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1033,7 +1033,7 @@
 <div id="menuOverlay" class="overlay show">
   <div class="card">
     <div class="brandTitle">RIVALS ARENA</div>
-    <div class="brandSub">Three.js PBR Pro • v9.5 PRO • 三關巨人討伐・五部位弱點・視線偵測・手機橫向全螢幕</div>
+    <div class="brandSub">Three.js PBR Pro • v9.6 PRO • 左右雙鉤連射・滑鏟見雙腳・三關3-2-1倒數・移速跳躍1.2x</div>
     <div id="careerBanner"></div>
 
     <div class="rowGroup">
@@ -4343,7 +4343,7 @@ const player = {
   pos: new THREE.Vector3(0, 0, 29), vel: new THREE.Vector3(),
   yaw: 0, pitch: 0, grounded: true, coyote: 0, jumpBuf: 0,
   eyeH: 1.78, targetEyeH: 1.78, hp: MAX_PLAYER_HP, trailHp: MAX_PLAYER_HP, maxHp: MAX_PLAYER_HP,
-  sliding: false, slideTimer: 0, slideCd: 0, maxSlideCd: 2.4, slideDir: new THREE.Vector3(), crouching: false,
+  sliding: false, slideTimer: 0, slideCd: 0, maxSlideCd: 2.4, jetCd: 0, lastSpaceTime: 0, slideDir: new THREE.Vector3(), crouching: false,
   airJumpsLeft: 0, bowCharging: false, bowCharge: 0, freezeTimer: 0, overchargeTimer: 0,
   odmGas: 100, bladeDur: 6, maxBladeDur: 6, bladeSwapTimer: 0,
   dashCd: 0, maxDashCd: 2.1, deflectTimer: 0, deflectCd: 0,
@@ -4636,7 +4636,7 @@ function resetPositionsForRound() {
   const hpMaxEl = document.getElementById('hpMax'); if (hpMaxEl) hpMaxEl.textContent = `/ ${cls.hp} HP`;
   const cbEl = document.getElementById('classBadge'); if (cbEl) cbEl.textContent = `${cls.icon} ${cls.name}`;
   DOM._lastHpInt = -1;
-  player.sliding = false; player.slideTimer = 0; player.slideCd = 0; player.crouching = false; player.eyeH = player.targetEyeH = 1.78; player.spawnProt = 0;
+  player.sliding = false; player.slideTimer = 0; player.slideCd = 0; player.jetCd = 0; player.lastSpaceTime = 0; player.crouching = false; player.eyeH = player.targetEyeH = 1.78; player.spawnProt = 0;
   player.dashCd = 0; player.deflectTimer = 0; player.deflectCd = 0;
   player.reloading = false; player.ads = false; player.fireCd = 0; player.burstRem = 0;
   player.flashAlpha = 0; player.shakeAmt = 0; player.fanCount = 0; player.deadNotified = false;
@@ -4673,9 +4673,10 @@ function resetPositionsForRound() {
   else if (gameMode === 'titan') {
     enemy.alive = false; enemy.mesh.visible = false; clearTrainingTargets(); clearFfaBots();
     spawnTitans();
-    // Auto-equip Melee blade (Katana/Scythe/Knife) & realistic ODM grapple cooldown (cannot spam!)
+    // Auto-equip Melee blade (Katana/Scythe/Knife) & Dual ODM Hook Recharge (2.6s per hook)
     equipSlot(2, true);
-    player.maxDashCd = 2.5; player.dashCd = 0;
+    player.maxDashCd = 2.6; player.dashCd = 0;
+    odmHook.charges[0] = 0; odmHook.charges[1] = 0; odmHook.nextSide = 1;
     releaseOdmHook(); odmHook.aiming = false; odmPreviewArc.visible = false; odmAnchorRing.visible = false;
     updateAmmoHud();
   }
@@ -6006,20 +6007,53 @@ function startSlide() {
   }
   player.slideDir.copy(mv.lengthSq() > 0.01 ? mv : new THREE.Vector3(player.vel.x, 0, player.vel.z).normalize());
   const cMob = (getActiveClass().speedMult || 1.0);
-  player.vel.x = player.slideDir.x * 16.5 * cMob; player.vel.z = player.slideDir.z * 16.5 * cMob;
+  player.vel.x = player.slideDir.x * 18.8 * cMob; player.vel.z = player.slideDir.z * 18.8 * cMob;
   SFX.slide(); showSpeedLines(0.35);
 }
 function tryJumpInput() {
   if (player.hp <= 0) return;
+  const nowMs = performance.now();
   if (gameMode === 'titan') {
     if (odmHook.aiming) { cancelOdmAim(); return; }
     if (odmHook.active) {
       releaseOdmHook();
-      player.vel.y = Math.max(player.vel.y, 8.8);
+      player.vel.y = Math.max(player.vel.y, 9.6);
+      player.lastSpaceTime = nowMs;
       SFX.jump(1.1);
       showToast('✂️ 已中斷鋼索脫鉤！', '#38bdf8');
       return;
     }
+    // Double-Tap Spacebar (or 2nd Spacebar in mid-air!) -> ODM Waist Gas Jet Forward Boost!
+    const isDoubleTap = (nowMs - (player.lastSpaceTime || 0)) < 460 || !player.grounded;
+    if (isDoubleTap && !player.grounded) {
+      if (player.jetCd > 0) {
+        SFX.empty();
+        showToast(`⏳ 噴氣冷卻中… (${player.jetCd.toFixed(1)}s)`, '#fbbf24');
+        return;
+      }
+      if (player.odmGas < 16) {
+        SFX.empty();
+        showToast('⛽ 氣體不足無法噴氣前衝！', '#fb7185');
+        return;
+      }
+      player.jetCd = 1.2;
+      player.odmGas = Math.max(0, player.odmGas - 18);
+      player.lastSpaceTime = 0;
+      const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
+      player.vel.x = fwd.x * 29.5;
+      player.vel.z = fwd.z * 29.5;
+      player.vel.y = Math.max(4.8, fwd.y * 18 + 5.2);
+      player.grounded = false;
+      odmHook.recoilL = 0.9; odmHook.recoilR = 0.9;
+      camera.updateMatrixWorld();
+      spawnSparks(new THREE.Vector3(-0.44, -0.42, -0.45).applyMatrix4(camera.matrixWorld), 0xf8fafc, 10, 7);
+      spawnSparks(new THREE.Vector3( 0.44, -0.42, -0.45).applyMatrix4(camera.matrixWorld), 0x38bdf8, 10, 7);
+      fovPunch = Math.max(fovPunch, 9.0);
+      SFX.odm(); showSpeedLines(0.45);
+      showToast('💨 ODM 噴氣前衝！', '#38bdf8');
+      return;
+    }
+    player.lastSpaceTime = nowMs;
   }
   if (player.grounded || player.coyote > 0) {
     player.jumpBuf = 0.14;
@@ -6029,10 +6063,10 @@ function tryJumpInput() {
     const mv = getMoveInputVector();
     const cMob = (getActiveClass().speedMult || 1.0);
     if (mv.lengthSq() > 0.01) {
-      player.vel.x = mv.x * 14.2 * cMob;
-      player.vel.z = mv.z * 14.2 * cMob;
+      player.vel.x = mv.x * 16.5 * cMob;
+      player.vel.z = mv.z * 16.5 * cMob;
     }
-    player.vel.y = 12.2;
+    player.vel.y = 13.65;
     player.grounded = false; player.coyote = 0; player.jumpBuf = 0;
     SFX.doubleJump();
     spawnImpactRing(new THREE.Vector3(player.pos.x, player.pos.y + 0.15, player.pos.z), 0x38bdf8);
@@ -6060,7 +6094,7 @@ function updateDeathCamera(rawDt) {
   _scratchV1.set(cx, cy, cz);
   camera.position.lerp(_scratchV1, Math.min(1, rawDt * 6));
   camera.lookAt(focus.x, focus.y + 1.4, focus.z);
-  vmRoot.visible = false;
+  vmRoot.visible = false; fpLegsGroup.visible = false; fpOdmGroup.visible = false;
   DOM.scopeOverlay.classList.remove('open', 'firing', 'locked');
   if (DOM.arSightOverlay) DOM.arSightOverlay.classList.remove('open');
   DOM._lastScope = false; DOM._lastArSight = false;
@@ -6101,7 +6135,7 @@ function updatePlayer(dt) {
     if (player.overchargeTimer > 0) player.overchargeTimer = Math.max(0, player.overchargeTimer - dt);
     const freezeSlow = player.freezeTimer > 0 ? 0.35 : 1.0;
     const boostMult = (player.overchargeTimer || 0) > 0 ? 1.15 : 1.0;
-    const wMob = (getActiveWeapon().moveMult || 1.0) * (getActiveClass().speedMult || 1.0) * dirMult * freezeSlow * boostMult;
+    const wMob = (getActiveWeapon().moveMult || 1.0) * (getActiveClass().speedMult || 1.0) * dirMult * freezeSlow * boostMult * 1.2;
     const maxSpd = (player.crouching ? (player.ads ? 4.4 : 5.6) : (player.ads ? 8.2 : sprinting ? 15.4 : 12.4)) * wMob;
     const accel = player.grounded ? (player.crouching ? 52 : 84) : 22;
     const fric = player.grounded ? 11.5 : 1.2;
@@ -6140,14 +6174,14 @@ function updatePlayer(dt) {
     const curH = Math.hypot(player.vel.x, player.vel.z);
     if (player.sliding) {
       player.sliding = false;
-      // Calmer, controllable Slide-Jump speed
-      const boost = Math.min(17.2, Math.max(curH * 1.04, 14.8));
+      // Calmer, controllable Slide-Jump speed (scaled with 1.2x mobility & 1.2x jump height!)
+      const boost = Math.min(20.4, Math.max(curH * 1.04, 17.4));
       if (curH > 0.01) { player.vel.x = (player.vel.x / curH) * boost; player.vel.z = (player.vel.z / curH) * boost; }
-      player.vel.y = 11.6;
+      player.vel.y = 13.0;
       showSpeedLines(0.25);
       SFX.jump(Math.min(1.4, 1.0 + (boost - 12) * 0.03));
     } else {
-      player.vel.y = player.crouching ? 9.8 : 11.4;
+      player.vel.y = player.crouching ? 11.0 : 12.75;
       SFX.jump(Math.min(1.35, 1.0 + Math.max(0, curH - 12) * 0.025));
     }
     player.grounded = false; player.coyote = 0; player.jumpBuf = 0;
@@ -6183,8 +6217,9 @@ function updatePlayer(dt) {
   player.landDip *= Math.pow(0.002, dt);
   player.shakeAmt *= Math.pow(0.0005, dt);
   player.eyeH += (player.targetEyeH - player.eyeH) * Math.min(1, dt * 16);
-  const targetRoll = player.sliding ? 0.115 : (-(keys['KeyD'] ? 1 : 0) + (keys['KeyA'] ? 1 : 0)) * 0.025;
+  const targetRoll = player.sliding ? 0.135 : ((-(keys['KeyD'] ? 1 : 0) + (keys['KeyA'] ? 1 : 0)) * 0.025 + (odmHook ? odmHook.rollKick : 0));
   player.rollTilt += (targetRoll - player.rollTilt) * Math.min(1, dt * 12);
+  if (odmHook && odmHook.rollKick) odmHook.rollKick *= Math.pow(0.015, dt);
 
   // Recoil recovery
   const recP = player.recoilP * Math.min(1, dt * 22), recY = player.recoilY * Math.min(1, dt * 22);
@@ -6204,6 +6239,7 @@ function updatePlayer(dt) {
 
   if (player.dashCd > 0) player.dashCd = Math.max(0, player.dashCd - dt);
   if (player.slideCd > 0) player.slideCd = Math.max(0, player.slideCd - dt);
+  if (player.jetCd > 0) player.jetCd = Math.max(0, player.jetCd - dt);
   if (gameMode === 'titan') {
     // ODM Gas Tank refills rapidly when standing on rooftops/ground, very slowly in mid-air (cannot spam endlessly!)
     if (!odmHook.active && player.odmGas < 100) {
@@ -6363,7 +6399,8 @@ function updatePlayer(dt) {
     DOM._lastHideCh = hideCh;
     DOM.crosshair.style.display = hideCh ? 'none' : 'block';
   }
-  vmRoot.visible = !showScope;
+  vmRoot.visible = !showScope && gameMode !== 'titan';
+  updateFirstPersonBodyAndOdm(dt, showScope);
   if (showArSight && DOM.arSightFrame) {
     const arX = player.swayX * 120;
     const arY = player.swayY * 120 - gunKickSpring.p * 26;
@@ -7312,7 +7349,7 @@ const TITAN_SPECS = [
   { kind: 'pure',     name: '奇行種巨人', scale: 4.1, skin: 0xe6b595, muscle: 0xb91c1c, hair: 0x292524, eyeCol: 0xfef08a, spd: 5.2, turnSpd: 0.72, hp: 220, tier: 1, minHookY: 0 },
   { kind: 'armored',  name: '鎧之巨人',   scale: 4.6, skin: 0x991b1b, armor: 0xf5ecd7, hair: 0xfde68a, eyeCol: 0xfacc15, spd: 5.1, turnSpd: 0.82, hp: 320, armored: true, tier: 2, minHookY: 0 },
   { kind: 'attack',   name: '進擊巨人',   scale: 4.4, skin: 0xebb996, muscle: 0x991b1b, hair: 0x1c1917, eyeCol: 0x22c55e, spd: 6.1, turnSpd: 1.05, hp: 280, tier: 2, minHookY: 0 },
-  { kind: 'colossal', name: '超大型巨人', scale: 5.5, skin: 0xb91c1c, tendon: 0xfef2f2, eyeCol: 0xfef08a, spd: 3.2, turnSpd: 0.45, hp: 420, colossal: true, tier: 3, minHookY: 3.6 }
+  { kind: 'colossal', name: '超大型巨人', scale: 5.5, skin: 0xb91c1c, tendon: 0xfef2f2, eyeCol: 0xfef08a, spd: 3.2, turnSpd: 0.45, hp: 420, colossal: true, tier: 3, minHookY: 1.05 }
 ];
 const titanBoulders = [];
 const TITAN_BOULDER_GEO = new THREE.DodecahedronGeometry(1.15, 0);
@@ -7514,35 +7551,164 @@ function spawnSingleTitan(specIdx, spawnPos) {
     patrolTimer: 4.0 + Math.random() * 3.5, isPatrolling: true
   });
 }
-function spawnTitanStage(stage) {
+function spawnTitanStage(stage, withCountdown = false) {
   clearTitans();
   titanStage = stage;
   titanStageDelay = 0;
   if (stage === 1) {
-    // Stage 1: EXACTLY 1 Pure Titan!
     spawnSingleTitan(0, new THREE.Vector3(0, 0, -24));
-    showBanner('第 1 關 — 奇行種出沒', '單挑 1 隻巨人！繞背切後頸或削眼／腳筋！', '#38bdf8', 2.0);
+    if (!withCountdown) showBanner('第 1 關 — 奇行種出沒', '單挑 1 隻巨人！右鍵依序發射右／左雙鉤！', '#38bdf8', 2.0);
   } else if (stage === 2) {
-    // Stage 2: EXACTLY 2 Elite Titans (Armored + Attack)!
     spawnSingleTitan(1, new THREE.Vector3(-14, 0, -28));
     spawnSingleTitan(2, new THREE.Vector3( 14, 0, -26));
-    showBanner('第 2 關 — 雙巨人夾擊', '鎧之巨人 ＋ 進擊巨人現身！（已自動補滿血量與刀刃）', '#fbbf24', 2.2);
   } else {
-    // Stage 3: EXACTLY 3 Titans including Colossal Titan BOSS!
     spawnSingleTitan(1, new THREE.Vector3(-16, 0, -28));
     spawnSingleTitan(2, new THREE.Vector3( 16, 0, -28));
     spawnSingleTitan(3, new THREE.Vector3(  0, 0, -38));
-    showBanner('最終第 3 關 — 瑪利亞決戰', '3 隻巨人全軍壓境！超大型巨人需先攀上建築再鉤！', '#fb7185', 2.5);
+  }
+  if (withCountdown) {
+    // Formal 3-2-1 stage countdown + full tactical refill & reposition!
+    player.pos.copy(playerSpawn); player.vel.set(0, 0, 0); player.yaw = 0; player.pitch = 0;
+    player.hp = player.maxHp; player.odmGas = 100; player.bladeDur = player.maxBladeDur;
+    player.slideCd = 0; odmHook.charges[0] = 0; odmHook.charges[1] = 0; odmHook.nextSide = 1;
+    releaseOdmHook(); cancelOdmAim(true);
+    DOM._lastHpInt = -1; updateAmmoHud();
+    appState = 'countdown'; countdownTimer = 3.0; lastSecShown = -1;
   }
   SFX.titanRoar();
   updateScoreHud();
 }
 function spawnTitans() {
   titanKills = 0; titanWaveSpawned = 1; titanStage = 1; titanStageDelay = 0;
-  spawnTitanStage(1);
+  spawnTitanStage(1, false);
 }
-// 100% Manual Chargeable Parabolic ODM Grapple System (Hold RMB/E to Charge 12m->42m Curve -> Release to Launch -> LMB/Space/X to Cancel!)
-// Zero auto-lock, realistic shorter range, tall-Titan elevation gate (must jump or stand on rooftop!), 2.5s cooldown & height-based climbing!
+// ── First-Person Tactical Sliding Legs + Authentic Waist-Fired Dual ODM Rig ──
+const fpLegsGroup = (() => {
+  const g = new THREE.Group();
+  const pantMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72, metalness: 0.08 });
+  const padMat  = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35, metalness: 0.45 });
+  const bootMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.35 });
+  const mkLeg = (xOff, zOff, tiltZ) => {
+    const lg = new THREE.Group();
+    const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, 0.54), pantMat);
+    thigh.position.set(0, 0, -0.22);
+    const knee = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.14, 0.14), padMat);
+    knee.position.set(0, 0.03, -0.52);
+    const shin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.48), pantMat);
+    shin.position.set(0, -0.02, -0.78);
+    const boot = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.22, 0.24), bootMat);
+    boot.position.set(0, 0.03, -1.06);
+    lg.add(thigh, knee, shin, boot);
+    lg.position.set(xOff, -0.56, zOff);
+    lg.rotation.set(0.16, xOff > 0 ? -0.10 : 0.14, tiltZ);
+    return lg;
+  };
+  const legL = mkLeg(-0.18, -0.10,  0.14);
+  const legR = mkLeg( 0.16, -0.26, -0.08);
+  g.add(legL, legR);
+  g.userData = { legL, legR, blend: 0 };
+  g.visible = false;
+  camera.add(g);
+  return g;
+})();
+
+const fpOdmGroup = (() => {
+  const g = new THREE.Group();
+  const gripMat  = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.65 });
+  const bladeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.16, metalness: 0.92 });
+  const trigMat  = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.45, roughness: 0.25 });
+  const nozMat   = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.28, metalness: 0.85 });
+  const flashMatL = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 });
+  const flashMatR = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.9 });
+
+  const mkScoutBlade = (side) => {
+    const h = new THREE.Group();
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.15, 0.06), gripMat);
+    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.025, 0.10), nozMat);
+    guard.position.set(0, 0.08, -0.02);
+    const trig = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.06, 0.05), trigMat);
+    trig.position.set(0, -0.02, -0.045);
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.055, 0.82), bladeMat);
+    blade.position.set(0, 0.10, -0.44);
+    // Segmented AoT snap-blade score notches
+    for (let s = 1; s <= 4; s++) {
+      const notch = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.058, 0.008), gripMat);
+      notch.position.set(0, 0.10, -0.14 * s - 0.05);
+      h.add(notch);
+    }
+    h.add(grip, guard, trig, blade);
+    h.position.set(side * 0.36, -0.26, -0.46);
+    h.rotation.set(0.14, -side * 0.18, -side * 0.16);
+    return h;
+  };
+  const mkWaistNozzle = (side, fMat) => {
+    const n = new THREE.Group();
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.08, 0.26), gripMat);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, 0.18, 8), nozMat);
+    barrel.rotation.x = Math.PI / 2;
+    barrel.position.set(0, 0.01, -0.16);
+    const flash = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.24, 8), fMat);
+    flash.rotation.x = -Math.PI / 2;
+    flash.position.set(0, 0.01, -0.32);
+    flash.visible = false;
+    n.add(box, barrel, flash);
+    n.position.set(side * 0.44, -0.42, -0.34);
+    n.rotation.set(0.08, -side * 0.12, 0);
+    n.userData.flash = flash;
+    return n;
+  };
+  const bladeL = mkScoutBlade(-1);
+  const bladeR = mkScoutBlade(1);
+  const nozL = mkWaistNozzle(-1, flashMatL);
+  const nozR = mkWaistNozzle(1, flashMatR);
+  g.add(bladeL, bladeR, nozL, nozR);
+  g.userData = { bladeL, bladeR, nozL, nozR };
+  g.visible = false;
+  camera.add(g);
+  return g;
+})();
+
+function updateFirstPersonBodyAndOdm(dt, showScope) {
+  // 1) First-Person Sliding Legs (visible across all modes when sliding!)
+  const legUd = fpLegsGroup.userData;
+  const wantLegs = appState === 'playing' && player.hp > 0 && player.sliding && !showScope;
+  legUd.blend += ((wantLegs ? 1 : 0) - legUd.blend) * Math.min(1, dt * 16);
+  fpLegsGroup.visible = legUd.blend > 0.03;
+  if (fpLegsGroup.visible) {
+    fpLegsGroup.position.set(0, -0.42 * (1 - legUd.blend), 0.35 * (1 - legUd.blend));
+    fpLegsGroup.rotation.z = -player.rollTilt * 0.85;
+    const kick = Math.sin(worldTime * 18) * 0.018;
+    legUd.legL.position.y = -0.54 + kick;
+    legUd.legR.position.y = -0.58 - kick;
+  }
+
+  // 2) Authentic First-Person Waist-Fired Dual ODM Rig (Titan Mode!)
+  const showOdm = appState === 'playing' && gameMode === 'titan' && player.hp > 0;
+  fpOdmGroup.visible = showOdm;
+  if (!showOdm) return;
+  const ud = fpOdmGroup.userData;
+  odmHook.recoilR = Math.max(0, (odmHook.recoilR || 0) - dt * 4.2);
+  odmHook.recoilL = Math.max(0, (odmHook.recoilL || 0) - dt * 4.2);
+  const sw = player.vmSwing > 0 ? Math.sin(player.vmSwing * Math.PI) : 0;
+  const swapDrop = player.bladeSwapTimer > 0 ? Math.sin((player.bladeSwapTimer / 0.62) * Math.PI) * 0.38 : 0;
+  const aimRaise = odmHook.aiming ? 0.05 : 0;
+  const bob = Math.sin(player.vmWalkPhase * 1.6) * 0.012;
+
+  // Dual Scout blades: cross-slash on Left-Click, individual trigger recoil on Right/Left Hook fire!
+  ud.bladeR.position.set(0.36 - sw * 0.24, -0.26 + bob - swapDrop + aimRaise + odmHook.recoilR * 0.04, -0.46 - sw * 0.18 + odmHook.recoilR * 0.12);
+  ud.bladeR.rotation.set(0.14 - sw * 1.15 + odmHook.recoilR * 0.38, -0.18 + sw * 0.95, -0.16 + sw * 0.85);
+  ud.bladeL.position.set(-0.36 + sw * 0.24, -0.26 - bob - swapDrop + aimRaise + odmHook.recoilL * 0.04, -0.46 - sw * 0.18 + odmHook.recoilL * 0.12);
+  ud.bladeL.rotation.set(0.14 - sw * 1.15 + odmHook.recoilL * 0.38,  0.18 - sw * 0.95,  0.16 - sw * 0.85);
+
+  // Waist-side ODM cable launchers recoil & flash on firing!
+  ud.nozR.position.set(0.44, -0.42 + odmHook.recoilR * 0.05, -0.34 + odmHook.recoilR * 0.10);
+  ud.nozL.position.set(-0.44, -0.42 + odmHook.recoilL * 0.05, -0.34 + odmHook.recoilL * 0.10);
+  ud.nozR.userData.flash.visible = odmHook.recoilR > 0.35;
+  ud.nozL.userData.flash.visible = odmHook.recoilL > 0.35;
+}
+
+// 100% Manual Chargeable Dual-Hook Parabolic ODM System (Sequential Right -> Left Hooks, 2 Charges!)
+// Zero auto-lock, 12m->42m charge, Colossal jump/rooftop elevation gate, 2.6s recharge per hook & height-based climbing!
 const ODM_MIN_RANGE = 12;
 const ODM_MAX_RANGE = 42;
 const ODM_CHARGE_TIME = 1.15;
@@ -7550,13 +7716,19 @@ const ODM_SEGMENTS = 24;
 const odmHook = {
   aiming: false,
   active: false,
-  charge: 0,        // 0..1 as player holds RMB/E (stretches parabola from 12m -> 42m!)
+  charges: [0, 0],   // [0] = Right Hook CD, [1] = Left Hook CD (2 independent hooks!)
+  nextSide: 1,       // 1 = Right Hook first, -1 = Left Hook second!
+  activeSide: 1,     // Side currently firing / pulling
+  recoilR: 0,
+  recoilL: 0,
+  rollKick: 0,
+  charge: 0,
   curRange: 12,
   chargeTier: 0,
   anchor: new THREE.Vector3(),
   targetPos: new THREE.Vector3(),
   titanOffset: new THREE.Vector3(),
-  roofY: -1,        // > 0 ONLY when player aimed high enough near a rooftop rim to mantle onto it!
+  roofY: -1,
   canClimb: false,
   isTitan: false,
   titanRef: null,
@@ -7566,7 +7738,7 @@ const odmHook = {
   aimTooLow: false,
   aimMinY: 0,
   aimDist: -1,
-  aimKind: 'none',  // 'climb' | 'wall' | 'titan' | 'too_low' | 'none'
+  aimKind: 'none',
   aimHit: null
 };
 function _makeOdmLine(color, opacity) {
@@ -7630,10 +7802,21 @@ function cancelOdmAim(silent = false) {
   }
 }
 
-// Pure manual chargeable ballistic parabola tracer (Starts short 12m, charges smoothly up to 42m as RMB/E is held!)
+function _pickReadyHookSide() {
+  // Sequential Right (idx 0, side +1) -> Left (idx 1, side -1), falling back to whichever hook is ready!
+  const prefIdx = odmHook.nextSide === 1 ? 0 : 1;
+  const altIdx = 1 - prefIdx;
+  if (odmHook.charges[prefIdx] <= 0) return { idx: prefIdx, side: prefIdx === 0 ? 1 : -1 };
+  if (odmHook.charges[altIdx] <= 0) return { idx: altIdx, side: altIdx === 0 ? 1 : -1 };
+  return null;
+}
+
+// Pure manual chargeable ballistic parabola tracer (Originates from active Right/Left Waist Launcher!)
 function traceManualOdmParabola() {
   camera.updateMatrixWorld();
-  const origin = new THREE.Vector3(0, -0.26, -0.45).applyMatrix4(camera.matrixWorld);
+  const pick = _pickReadyHookSide();
+  const aimSide = pick ? pick.side : odmHook.nextSide;
+  const origin = new THREE.Vector3(aimSide * 0.42, -0.40, -0.45).applyMatrix4(camera.matrixWorld);
   const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
   const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion).normalize();
   const bendInput = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
@@ -7762,18 +7945,22 @@ function traceManualOdmParabola() {
 
 function startOdmAim() {
   if (player.hp <= 0) return;
-  if (odmHook.active) {
+  if (odmHook.aiming) return;
+  const pick = _pickReadyHookSide();
+  // If mid-flight AND a 2nd hook is ready, allow IMMEDIATELY aiming the 2nd hook to chain maneuvers!
+  // If mid-flight and BOTH hooks are on cooldown, pressing RMB/E detaches cleanly!
+  if (odmHook.active && !pick) {
     releaseOdmHook();
     showToast('✂️ 已中斷鋼索脫鉤！', '#38bdf8');
     return;
   }
-  if (odmHook.aiming) return;
-  if (player.dashCd > 0) {
+  if (!pick) {
+    const minCd = Math.min(odmHook.charges[0], odmHook.charges[1]);
     SFX.empty();
-    showToast(`⏳ 鉤索補充中… (${player.dashCd.toFixed(1)}s)`, '#fbbf24');
+    showToast(`⏳ 左右雙鉤冷卻中… (${minCd.toFixed(1)}s)`, '#fbbf24');
     return;
   }
-  if (player.odmGas < 20) {
+  if (player.odmGas < 18) {
     SFX.empty();
     showToast('⛽ 立體機動氣體不足！降落屋頂或地面補充！', '#fb7185');
     return;
@@ -7794,9 +7981,7 @@ function releaseOdmAimAndLaunch() {
   if (hit && hit.tooLow) {
     odmAnchorRing.visible = false;
     SFX.empty();
-    showToast(hit.minY >= 3.0
-      ? `🏰 ${hit.titanRef.name} 太高！地面勾不到，請先鉤上屋頂高台再攻擊！`
-      : `⬆️ ${hit.titanRef.name} 體型高大！請先「跳起」或「站上低矮建築」再鉤！`, '#f97316');
+    showToast(`⬆️ ${hit.titanRef.name} 體型超高！請先「按空白鍵跳起」或「站上建築」再射鉤！`, '#f97316');
     return;
   }
   if (!hit || !hit.valid) {
@@ -7805,13 +7990,21 @@ function releaseOdmAimAndLaunch() {
     showToast(`📏 未勾中目標（長按右鍵蓄力可拉長至 ${ODM_MAX_RANGE}m）！`, '#94a3b8');
     return;
   }
-  if (player.dashCd > 0 || player.odmGas < 20) {
+  const pick = _pickReadyHookSide();
+  if (!pick || player.odmGas < 18) {
     odmAnchorRing.visible = false;
     return;
   }
-  // Consume cooldown (cannot spam consecutively!) & ODM gas
-  player.dashCd = player.maxDashCd;
-  player.odmGas = Math.max(0, player.odmGas - 30);
+  // Consume ONLY the fired side's charge (Right Hook first, then Left Hook!), allowing immediate 2-hook combos!
+  odmHook.charges[pick.idx] = player.maxDashCd;
+  odmHook.activeSide = pick.side;
+  odmHook.nextSide = -pick.side; // Alternate Right -> Left -> Right -> Left!
+  if (pick.side === 1) { odmHook.recoilR = 1.0; odmHook.rollKick = -0.095; }
+  else { odmHook.recoilL = 1.0; odmHook.rollKick = 0.095; }
+  player.odmGas = Math.max(0, player.odmGas - 24);
+  // Emit pressurized waist-launcher white steam puff right from the firing hip!
+  const waistPt = new THREE.Vector3(pick.side * 0.44, -0.42, -0.45).applyMatrix4(camera.matrixWorld);
+  spawnSparks(waistPt, 0xf8fafc, 8, 5.5);
 
   odmHook.active = true;
   odmHook.anchor.copy(hit.anchor);
@@ -7852,12 +8045,15 @@ function updateOdmHook(dt) {
     cancelOdmAim(true); releaseOdmHook();
     return;
   }
+  // Recharge Right Hook (0) and Left Hook (1) independently!
+  if (odmHook.charges[0] > 0) odmHook.charges[0] = Math.max(0, odmHook.charges[0] - dt);
+  if (odmHook.charges[1] > 0) odmHook.charges[1] = Math.max(0, odmHook.charges[1] - dt);
   camera.updateMatrixWorld();
-  const hipL = new THREE.Vector3(-0.30, -0.32, -0.35).applyMatrix4(camera.matrixWorld);
-  const hipR = new THREE.Vector3( 0.30, -0.32, -0.35).applyMatrix4(camera.matrixWorld);
+  const hipL = new THREE.Vector3(-0.44, -0.42, -0.42).applyMatrix4(camera.matrixWorld);
+  const hipR = new THREE.Vector3( 0.44, -0.42, -0.42).applyMatrix4(camera.matrixWorld);
 
   if (odmHook.aiming) {
-    odmWireL.visible = false; odmWireR.visible = false;
+    if (!odmHook.active) { odmWireL.visible = false; odmWireR.visible = false; }
     // Smoothly charge grapple range from 12m -> 42m as RMB/E is held!
     odmHook.charge = Math.min(1, odmHook.charge + dt / ODM_CHARGE_TIME);
     const tier = odmHook.charge >= 0.99 ? 3 : odmHook.charge >= 0.66 ? 2 : odmHook.charge >= 0.33 ? 1 : 0;
@@ -7880,13 +8076,13 @@ function updateOdmHook(dt) {
     odmAnchorRing.position.copy(h ? h.anchor : res.endPt);
     odmAnchorRing.lookAt(camera.position);
     odmAnchorRing.material.color.setHex(col);
-    return;
+    if (!odmHook.active) return;
+  } else {
+    odmPreviewArc.visible = false;
   }
 
-  odmPreviewArc.visible = false;
   if (odmHook.active) {
     odmHook.holdTimer += dt;
-    // Follow exact point the player hooked on the Titan (NO automatic teleporting behind its back!)
     if (odmHook.isTitan && odmHook.titanRef && odmHook.titanRef.alive) {
       odmHook.anchor.copy(odmHook.titanRef.pos).add(odmHook.titanOffset);
       odmHook.targetPos.copy(odmHook.anchor);
@@ -7895,15 +8091,22 @@ function updateOdmHook(dt) {
     const dist = toTgt.length();
     const hDist = Math.hypot(toTgt.x, toTgt.z);
 
-    // Draw live parabolic steel wires while zipping!
-    const sagLift = Math.min(3.4, dist * 0.10);
-    _writeParabolicCurve(odmWireL, hipL, odmHook.anchor, sagLift);
-    _writeParabolicCurve(odmWireR, hipR, odmHook.anchor, sagLift * 0.85);
-    odmWireL.visible = true; odmWireR.visible = true;
-    odmAnchorRing.visible = true;
-    odmAnchorRing.position.copy(odmHook.anchor);
-    odmAnchorRing.lookAt(camera.position);
-    odmAnchorRing.material.color.setHex(odmHook.isTitan ? 0xfacc15 : odmHook.canClimb ? 0x4ade80 : 0x38bdf8);
+    // Draw live waist-fired parabolic steel cable from the EXACT active waist side (Right or Left)!
+    const sagLift = Math.min(3.2, dist * 0.09);
+    const originHip = odmHook.activeSide === 1 ? hipR : hipL;
+    if (odmHook.activeSide === 1) {
+      _writeParabolicCurve(odmWireR, originHip, odmHook.anchor, sagLift);
+      odmWireR.visible = true; odmWireL.visible = false;
+    } else {
+      _writeParabolicCurve(odmWireL, originHip, odmHook.anchor, sagLift);
+      odmWireL.visible = true; odmWireR.visible = false;
+    }
+    if (!odmHook.aiming) {
+      odmAnchorRing.visible = true;
+      odmAnchorRing.position.copy(odmHook.anchor);
+      odmAnchorRing.lookAt(camera.position);
+      odmAnchorRing.material.color.setHex(odmHook.isTitan ? 0xfacc15 : odmHook.canClimb ? 0x4ade80 : 0x38bdf8);
+    }
 
     // Manual mid-air A/D curve swing + realistic reel pull!
     if (dist > 0.5) {
@@ -8068,7 +8271,7 @@ function updateTitans(dt) {
   updateTitanBoulders(dt);
   if (titanStageDelay > 0) {
     titanStageDelay -= dt;
-    if (titanStageDelay <= 0 && titanStage < 3) spawnTitanStage(titanStage + 1);
+    if (titanStageDelay <= 0 && titanStage < 3) spawnTitanStage(titanStage + 1, true);
   }
   for (let i = 0; i < titans.length; i++) {
     const t = titans[i];
@@ -8179,7 +8382,7 @@ function updateTitans(dt) {
       if (t.chargeTimer <= 0) t.recoverTimer = 1.75; // Open-back recovery after rush!
     }
 
-    // Boulder / Debris Throw Attack: Punishes players camping on rooftops or standing at medium-long range in front!
+    // Colossal Titan BOSS Signature: Flaming Boulder Volley! (Pure/Armored/Attack focus on rushes & melee!)
     if (t.throwWindup > 0) {
       t.throwWindup -= dt;
       if (ud.armR) ud.armR.rotation.x = -2.75;
@@ -8188,17 +8391,15 @@ function updateTitans(dt) {
         const leadTarget = pTargetPos.clone().addScaledVector(player.vel, 0.35);
         leadTarget.y = Math.max(0.5, player.pos.y + 0.8);
         spawnTitanBoulder(t, leadTarget, 0, 0);
-        if (t.kind === 'colossal') {
-          spawnTitanBoulder(t, leadTarget, -4.5, 2.2);
-          spawnTitanBoulder(t, leadTarget,  4.5, -2.2);
-        }
-        t.throwCd = t.kind === 'colossal' ? 4.8 : t.tier >= 2 ? 5.4 : 7.2;
-        t.recoverTimer = 1.25;
+        spawnTitanBoulder(t, leadTarget, -4.5, 2.2);
+        spawnTitanBoulder(t, leadTarget,  4.5, -2.2);
+        t.throwCd = 4.8;
+        t.recoverTimer = 1.35;
       }
-    } else if (canSeePlayer && t.throwCd <= 0 && t.chargeTimer <= 0 && t.smashWindup <= 0 && t.recoverTimer <= 0 && t.staggerTimer <= 0 && frontDot > 0.28 && (dist > 14.5 || player.pos.y >= 3.2)) {
-      t.throwWindup = 0.88;
+    } else if (t.kind === 'colossal' && canSeePlayer && t.throwCd <= 0 && t.chargeTimer <= 0 && t.smashWindup <= 0 && t.recoverTimer <= 0 && t.staggerTimer <= 0 && frontDot > 0.25 && (dist > 13.5 || player.pos.y >= 3.0)) {
+      t.throwWindup = 0.92;
       SFX.titanRoar();
-      showToast(`🪨 ${t.name} 抓起巨石準備投擲！快橫移或起跳閃避！`, '#fbbf24');
+      showToast('🪨 超大型巨人舉起熔岩巨石！快橫移或用雙鉤閃避！', '#fbbf24');
     }
 
     const baseSpd = t.chargeTimer > 0 ? (t.kind === 'armored' ? 12.4 : 11.2) : (usePatrol ? t.spd * 0.65 : t.spd);
@@ -9248,7 +9449,7 @@ function animate(now) {
   if (appState === 'menu') {
     menuCamAngle += rawDt * 0.18;
     camera.position.set(Math.sin(menuCamAngle) * 35, 13.8, Math.cos(menuCamAngle) * 35);
-    camera.lookAt(0, 2.2, 0); vmRoot.visible = false; powerCoreMesh.visible = false;
+    camera.lookAt(0, 2.2, 0); vmRoot.visible = false; fpLegsGroup.visible = false; fpOdmGroup.visible = false; powerCoreMesh.visible = false;
     releaseOdmHook(); odmPreviewArc.visible = false; odmAnchorRing.visible = false;
     if (DOM.titanNapeMarker) DOM.titanNapeMarker.style.display = 'none';
     if (DOM.titanJpCallout) DOM.titanJpCallout.classList.remove('show');
@@ -9259,13 +9460,20 @@ function animate(now) {
   if (appState === 'countdown') {
     countdownTimer -= rawDt;
     const sec = Math.ceil(countdownTimer);
-    if (sec !== lastSecShown && sec > 0 && sec <= 5) { lastSecShown = sec; SFX.beep(sec === 1); const sub = (gameMode === 'pvp' && !pointerLocked && !window.matchMedia('(pointer: coarse)').matches) ? '點擊畫面鎖定滑鼠瞄準' : `ROUND ${roundNum} — 準備開始`; showBanner(`${sec}`, sub, sec === 1 ? '#4ade80' : '#fbbf24', 0.95); }
+    if (sec !== lastSecShown && sec > 0 && sec <= 5) {
+      lastSecShown = sec; SFX.beep(sec === 1);
+      const sub = gameMode === 'titan'
+        ? `第 ${titanStage} 關（${titanStage} 隻巨人）— 準備出擊！`
+        : (gameMode === 'pvp' && !pointerLocked && !window.matchMedia('(pointer: coarse)').matches)
+        ? '點擊畫面鎖定滑鼠瞄準' : `ROUND ${roundNum} — 準備開始`;
+      showBanner(`${sec}`, sub, sec === 1 ? '#4ade80' : '#fbbf24', 0.95);
+    }
     camera.position.set(player.pos.x, player.pos.y + player.eyeH, player.pos.z);
     camera.quaternion.setFromEuler(new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ'));
     if (countdownTimer <= 0) {
       appState = 'playing'; SFX.beep(true);
       if (gameMode === 'titan') titanStartTime = performance.now();
-      showBanner('FIGHT!', gameMode === 'titan' ? '按 E 鉤索飛上巨人後頸揮刀！' : '率先擊敗對手', '#22c55e', 0.85);
+      showBanner('FIGHT!', gameMode === 'titan' ? `第 ${titanStage} 關開戰！右鍵依序發射右／左雙鉤！` : '率先擊敗對手', '#22c55e', 0.9);
     }
   } else if (appState === 'playing') {
     if (player.hp <= 0) updateDeathCamera(rawDt); else updatePlayer(dt);
@@ -9655,31 +9863,36 @@ function animate(now) {
 
     if (gameMode === 'titan') {
       const gasPct = Math.max(0, Math.min(100, Math.round(player.odmGas)));
-      const barFrac = odmHook.aiming ? odmHook.charge : (player.dashCd > 0 ? Math.max(0, 1 - player.dashCd / player.maxDashCd) : (gasPct / 100));
+      const rReady = odmHook.charges[0] <= 0.05, lReady = odmHook.charges[1] <= 0.05;
+      const readyCnt = (rReady ? 1 : 0) + (lReady ? 1 : 0);
+      const minCd = Math.min(odmHook.charges[0], odmHook.charges[1]);
+      const barFrac = odmHook.aiming ? odmHook.charge : (readyCnt === 0 ? Math.max(0, 1 - minCd / player.maxDashCd) : (gasPct / 100));
       DOM.dashFill.style.width = `${Math.round(barFrac * 100)}%`;
       DOM.dashFill.style.background = odmHook.aiming
         ? (odmHook.aimTooLow ? 'linear-gradient(90deg, #f97316, #ef4444)' : 'linear-gradient(90deg, #4ade80, #38bdf8)')
-        : player.dashCd > 0 ? 'linear-gradient(90deg, #f59e0b, #fbbf24)'
+        : readyCnt === 0 ? 'linear-gradient(90deg, #f59e0b, #fbbf24)'
         : gasPct < 25 ? 'linear-gradient(90deg, #ef4444, #f97316)' : 'linear-gradient(90deg, #38bdf8, #22d3ee)';
-      let dashStr = `GAS ${gasPct}%`;
+      const rTxt = rReady ? '右鉤●' : `右${odmHook.charges[0].toFixed(1)}s`;
+      const lTxt = lReady ? '左鉤●' : `左${odmHook.charges[1].toFixed(1)}s`;
+      let dashStr = `${rTxt} ${lTxt}`;
       const slideTag = player.slideCd > 0.05 ? `｜滑鏟 ${player.slideCd.toFixed(1)}s` : '';
-      let hintStr = `⚡ ODM ${gasPct}% (長按右鍵蓄力 12~42m)${slideTag}`;
+      let hintStr = `⚡ 氣瓶 ${gasPct}%｜${rTxt} ${lTxt}${slideTag}`;
       if (odmHook.aiming) {
         const chPct = Math.round(odmHook.charge * 100);
         const curR = Math.round(odmHook.curRange);
+        const sideName = (_pickReadyHookSide()?.side === 1) ? '右鉤' : '左鉤';
         dashStr = odmHook.aimTooLow
-          ? (odmHook.aimMinY >= 3.0 ? '🏰 需上屋頂才能鉤!' : '⬆️ 跳起/上建物才能鉤!')
-          : !odmHook.aimValid ? `蓄力 ${chPct}% (${curR}m)`
-          : odmHook.aimKind === 'titan' ? `⚔️ 巨人 ${odmHook.aimDist}m`
-          : odmHook.aimKind === 'climb' ? `🧗 屋頂可攀 ${odmHook.aimDist}m`
-          : `🧱 牆面低處 ${odmHook.aimDist}m`;
-        hintStr = `🎯 蓄力 ${chPct}% (射程 ${curR}/${ODM_MAX_RANGE}m)｜左鍵/空白鍵 取消`;
+          ? '⬆️ 跳起/上建物再鉤!'
+          : !odmHook.aimValid ? `${sideName} ${chPct}% (${curR}m)`
+          : odmHook.aimKind === 'titan' ? `${sideName} ⚔️ 巨人 ${odmHook.aimDist}m`
+          : odmHook.aimKind === 'climb' ? `${sideName} 🧗 屋頂 ${odmHook.aimDist}m`
+          : `${sideName} 🧱 牆面 ${odmHook.aimDist}m`;
+        hintStr = `🎯 ${sideName}蓄力 ${chPct}% (${curR}/${ODM_MAX_RANGE}m)｜左鍵/空白鍵取消`;
       } else if (odmHook.active) {
-        dashStr = '鉤索牽引中';
-        hintStr = '✂️ A/D 擺盪｜按 空白鍵 / 右鍵 隨時中斷脫鉤';
-      } else if (player.dashCd > 0.05) {
-        dashStr = `補充 ${player.dashCd.toFixed(1)}s`;
-        hintStr = `⏳ 鉤索補充中 • GAS ${gasPct}%${slideTag}`;
+        dashStr = odmHook.activeSide === 1 ? '右鉤牽引中' : '左鉤牽引中';
+        hintStr = readyCnt > 0 ? '🪝 可再按右鍵接第二鉤！｜空白鍵脫鉤' : '✂️ A/D 擺盪｜按 空白鍵 脫鉤';
+      } else if (readyCnt === 0) {
+        dashStr = `雙鉤補充 ${minCd.toFixed(1)}s`;
       }
       if (dashStr !== DOM._lastDashStr) { DOM._lastDashStr = dashStr; DOM.dashLabel.textContent = dashStr; }
       if (hintStr !== DOM._lastDashHint && DOM.dashHint) { DOM._lastDashHint = hintStr; DOM.dashHint.textContent = hintStr; }
