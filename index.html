@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>RIVALS ARENA v9.9 PRO — 擊殺子彈時間×2・氣刃暴擊・刀刃磨損反饋</title>
+<title>RIVALS ARENA v10.0 PRO — 進擊巨人交替揮砍・蓄力雙刀同時刺擊・延長子彈時間</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1089,7 +1089,7 @@
 <div id="menuOverlay" class="overlay show">
   <div class="card">
     <div class="brandTitle">RIVALS ARENA</div>
-    <div class="brandSub">Three.js PBR Pro • v9.9 PRO • 擊殺子彈時間×2延長・氣刃冷卻暴擊・超硬質刀刃磨損反饋</div>
+    <div class="brandSub">Three.js PBR Pro • v10.0 PRO • 巨人模式左劈右劈交替斬・蓄力雙刀同時刺擊・延長子彈時間</div>
     <div id="careerBanner"></div>
 
     <div class="rowGroup">
@@ -4460,7 +4460,7 @@ const player = {
   yaw: 0, pitch: 0, grounded: true, coyote: 0, jumpBuf: 0,
   eyeH: 1.78, targetEyeH: 1.78, hp: MAX_PLAYER_HP, trailHp: MAX_PLAYER_HP, maxHp: MAX_PLAYER_HP,
   sliding: false, slideTimer: 0, slideCd: 0, maxSlideCd: 2.4, jetCd: 0, lastSpaceTime: 0, slideDir: new THREE.Vector3(), crouching: false,
-  airJumpsLeft: 0, bowCharging: false, bowCharge: 0, freezeTimer: 0, overchargeTimer: 0,
+  airJumpsLeft: 0, bowCharging: false, bowCharge: 0, titanCharging: false, titanCharge: 0, _titanChargeStage: 0, titanSwingSide: -1, titanLastAttack: 'slash', titanThrustAnim: 0, freezeTimer: 0, overchargeTimer: 0,
   odmGas: 100, bladeDur: 6, maxBladeDur: 6, bladeSwapTimer: 0, bladeHeat: 0, bladeHeatDecay: 0,
   dashCd: 0, maxDashCd: 2.1, deflectTimer: 0, deflectCd: 0,
   activeSlot: 0, ammo: {}, reserve: {}, utilQty: 2,
@@ -4747,7 +4747,7 @@ function resetPositionsForRound() {
   const cls = getActiveClass();
   player.maxHp = cls.hp; player.hp = cls.hp; player.trailHp = cls.hp;
   player.airJumpsLeft = cls.canDoubleJump ? 1 : 0;
-  player.bowCharging = false; player.bowCharge = 0; player.freezeTimer = 0; player.overchargeTimer = 0;
+  player.bowCharging = false; player.bowCharge = 0; player.titanCharging = false; player.titanCharge = 0; player._titanChargeStage = 0; player.titanSwingSide = -1; player.titanLastAttack = 'slash'; player.titanThrustAnim = 0; player.freezeTimer = 0; player.overchargeTimer = 0;
   player.odmGas = 100; player.bladeDur = player.maxBladeDur; player.bladeSwapTimer = 0; player.bladeHeat = 0; player.bladeHeatDecay = 0;
   player.breathFuel = cls.breathMax || 3.5;
   const hpMaxEl = document.getElementById('hpMax'); if (hpMaxEl) hpMaxEl.textContent = `/ ${cls.hp} HP`;
@@ -5396,7 +5396,15 @@ function checkMeleeSweepHit(origin, forward, reach, targetPos, isSliding = false
   return { dist, point: bodyPt, head: isHead };
 }
 
-function doMeleeAttack(meleeId = loadout[2], customStats = null) {
+function releaseTitanChargeSlash() {
+  if (!player.titanCharging) return;
+  const charge = Math.max(0.05, Math.min(1.0, player.titanCharge));
+  player.titanCharging = false; player.titanCharge = 0; player._titanChargeStage = 0;
+  if (DOM.bowChargeWrap) DOM.bowChargeWrap.style.opacity = '0';
+  if (gameMode !== 'titan' || player.hp <= 0) return;
+  doMeleeAttack(loadout[2], null, charge);
+}
+function doMeleeAttack(meleeId = loadout[2], customStats = null, titanCharge = 0) {
   const mw = customStats || WEAPONS[meleeId]; if (!mw || player.fireCd > 0 || player.hp <= 0) return;
   player.fireCd = mw.fireRate; player.vmSwing = 1.0; SFX.melee(mw.id || 'katana');
   const brawlerHeal = (getActiveClass().meleeKillHeal || 0);
@@ -5475,7 +5483,32 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null) {
       swapTitanBlades();
       return;
     }
-    const slashReach = 8.4;
+    const tTier = titanCharge >= 0.75 ? 3 : titanCharge >= 0.25 ? 2 : 1;
+    const tChargeMult = tTier === 3 ? 1.85 : tTier === 2 ? 1.35 : 1.0;
+    const slashReach = tTier === 3 ? 12.2 : tTier === 2 ? 10.2 : 8.4;
+    if (tTier >= 2) {
+      // Charged attack: BOTH blades thrust straight forward simultaneously! (雙刀同時刺擊)
+      player.titanLastAttack = 'thrust';
+      player.titanThrustAnim = 1.0;
+      const lungeSpd = tTier === 3 ? 16.0 : 10.0;
+      player.vel.x += forward.x * lungeSpd;
+      player.vel.z += forward.z * lungeSpd;
+      player.vel.y = Math.max(player.vel.y, tTier === 3 ? 5.2 : 2.8);
+      meleeSlashMat.color.setHex(tTier === 3 ? 0xf43f5e : 0xfacc15);
+      meleeSlashMat.opacity = 1.0;
+      meleeSlashMesh.visible = true;
+      meleeSlashMesh.scale.setScalar(tTier === 3 ? 1.5 : 1.25);
+      fxTimers.slash = tTier === 3 ? 0.24 : 0.18;
+      fovPunch = Math.max(fovPunch, tTier === 3 ? -6.5 : -3.5);
+      playTone(tTier === 3 ? 420 : 320, tTier === 3 ? 1180 : 820, 0.14, 'sawtooth', 0.16);
+      if (tTier === 3) showToast('⚡ 滿蓄力・雙刀同時貫穿刺擊！', '#facc15');
+    } else {
+      // Normal quick-tap: alternate LEFT slash -> RIGHT slash! (左劈一刀、右劈一刀)
+      player.titanLastAttack = 'slash';
+      player.titanSwingSide = (player.titanSwingSide === -1) ? 1 : -1;
+      player.rollTilt = (player.rollTilt || 0) + player.titanSwingSide * 0.045;
+      meleeSlashMesh.scale.setScalar(1.0);
+    }
     let bestT = null, bestMode = null, bestD = slashReach, hitPt = null;
     for (let ti = 0; ti < titans.length; ti++) {
       const t = titans[ti];
@@ -5534,12 +5567,13 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null) {
         player.bladeHeat = 15; player.bladeHeatDecay = 2.0;
         spawnSparks(hitPt, 0xfef08a, 18, 13);
       } else {
-        player.bladeHeat = Math.min(100, player.bladeHeat + 28);
+        player.bladeHeat = Math.min(100, player.bladeHeat + (tTier === 3 ? 42 : tTier === 2 ? 34 : 28));
         player.bladeHeatDecay = 3.2;
       }
       const critTag = isHeatCrit ? ' 🔥氣刃暴擊×1.55' : '';
+      const chargeTag = tTier === 3 ? ' ⚡滿蓄雙刺×1.85' : tTier === 2 ? ' ⚡蓄力雙刺×1.35' : '';
       const wearTag = durRatio <= 0.25 ? '（崩刃減傷）' : durRatio <= 0.55 ? '（刀刃磨損）' : '';
-      const scaleDmg = (base) => Math.max(18, Math.round(base * wearMult * heatMult));
+      const scaleDmg = (base) => Math.max(18, Math.round(base * wearMult * heatMult * tChargeMult));
 
       player.bladeDur = Math.max(0, player.bladeDur - 1);
       updateAmmoHud();
@@ -5556,7 +5590,7 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null) {
           spawnDmgPopup(hitPt, dArmor, true, false);
           showHitmarker(true, false);
           player.vel.y = Math.max(player.vel.y, 12.5);
-          showToast(`💥 鎧之巨人後頸破甲${critTag}${wearTag}！再從背後補一刀斬殺！`, '#facc15');
+          showToast(`💥 鎧之巨人後頸破甲${chargeTag}${critTag}${wearTag}！再從背後補一刀斬殺！`, '#facc15');
         } else if (bestT.isFinalBoss && bestT.kind === 'colossal' && bestT.hp > 270) {
           // Final Stage 5 Colossal BOSS withstands 1st nape strike -> massive 260 DMG wound!
           const dBoss = scaleDmg(260);
@@ -5567,7 +5601,7 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null) {
           spawnSparks(hitPt, 0xf97316, 28, 16);
           showHitmarker(true, false);
           player.vel.y = Math.max(player.vel.y, 13.5);
-          showToast(`🔥 斬裂終極超大型巨人後頸 (-${dBoss})${critTag}${wearTag}！再補最後一擊完全驅逐！`, '#f97316');
+          showToast(`🔥 斬裂終極超大型巨人後頸 (-${dBoss})${chargeTag}${critTag}${wearTag}！再補最後一擊完全驅逐！`, '#f97316');
         } else {
           const spd3D = Math.hypot(player.vel.x, player.vel.y, player.vel.z);
           if (spd3D >= 9.0 || !player.grounded || bestT.hp <= 185) {
@@ -5580,7 +5614,7 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null) {
             spawnSparks(hitPt, isHeatCrit ? 0xfef08a : 0xfacc15, 18, 12);
             showHitmarker(true, false); SFX.hit(true, false, isHeatCrit ? 3 : 2);
             if (bestT.hp <= 0) executeTitanNape(bestT, hitPt);
-            else showToast(`⚔️ 後頸重創 ${dNape}${critTag}${wearTag}！空中高速切入即可一刀斬殺！`, '#fbbf24');
+            else showToast(`⚔️ 後頸重創 ${dNape}${chargeTag}${critTag}${wearTag}！空中高速切入即可一刀斬殺！`, '#fbbf24');
           }
         }
       } else if (bestMode === 'eyes') {
@@ -5592,7 +5626,7 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null) {
         spawnSparks(hitPt, 0xf43f5e, 18, 11);
         showHitmarker(true, false); SFX.hit(true, false, isHeatCrit ? 3 : 2);
         if (bestT.hp <= 0) executeTitanNape(bestT, hitPt);
-        else showToast(`👁️ 削盲巨人雙眼 -${dEyes}${critTag}${wearTag}！失明 3.5 秒！`, '#fb7185');
+        else showToast(`👁️ 削盲巨人雙眼 -${dEyes}${chargeTag}${critTag}${wearTag}！失明 3.5 秒！`, '#fb7185');
       } else if (bestMode === 'legs') {
         const dLegs = scaleDmg(65);
         bestT.hp = Math.max(0, bestT.hp - dLegs);
@@ -5601,7 +5635,7 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null) {
         spawnSparks(hitPt, 0x38bdf8, 14, 10);
         showHitmarker(isHeatCrit, false); SFX.hit(isHeatCrit, false, isHeatCrit ? 3 : 1);
         if (bestT.hp <= 0) executeTitanNape(bestT, hitPt);
-        else showToast(`🦶 斬斷腳筋 -${dLegs}${critTag}${wearTag}！巨人跪地硬直 3 秒！`, '#38bdf8');
+        else showToast(`🦶 斬斷腳筋 -${dLegs}${chargeTag}${critTag}${wearTag}！巨人跪地硬直 3 秒！`, '#38bdf8');
       } else if (bestMode === 'arms') {
         const dArms = scaleDmg(75);
         bestT.hp = Math.max(0, bestT.hp - dArms);
@@ -5612,7 +5646,7 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null) {
         spawnSparks(hitPt, 0xfbbf24, 14, 10);
         showHitmarker(isHeatCrit, false); SFX.hit(isHeatCrit, false, isHeatCrit ? 3 : 1);
         if (bestT.hp <= 0) executeTitanNape(bestT, hitPt);
-        else showToast(`💪 削斷手臂關節 -${dArms}${critTag}${wearTag}！成功打斷出招！`, '#fbbf24');
+        else showToast(`💪 削斷手臂關節 -${dArms}${chargeTag}${critTag}${wearTag}！成功打斷出招！`, '#fbbf24');
       } else {
         const dTorso = scaleDmg(55);
         bestT.hp = Math.max(0, bestT.hp - dTorso);
@@ -5621,7 +5655,7 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null) {
         spawnSparks(hitPt, wearColor, 10, 8);
         showHitmarker(isHeatCrit, false); SFX.hit(isHeatCrit, false, isHeatCrit ? 3 : 1);
         if (bestT.hp <= 0) executeTitanNape(bestT, hitPt);
-        else showToast(`⚔️ 斬傷軀幹 -${dTorso}${critTag}${wearTag}（切後頸傷害最高！）`, '#cbd5e1');
+        else showToast(`⚔️ 斬傷軀幹 -${dTorso}${chargeTag}${critTag}${wearTag}（切後頸傷害最高！）`, '#cbd5e1');
       }
       if (bestT.alive && odmHook.inBulletTime) endOdmBulletTime();
       if (player.bladeDur <= 0) showToast('⚠️ 刀刃已耗盡！按 R 換新刀片！', '#f43f5e');
@@ -6529,8 +6563,20 @@ function updatePlayer(dt) {
   } else if (DOM.reloadTrack) DOM.reloadTrack.style.opacity = '0';
 
   if (mouseDownL && aw.type === 'hitscan' && aw.auto && player.fireCd <= 0 && !player.reloading) fireGun(aw);
-  // Tactical Bow hold-to-charge logic + HUD charge bar!
-  if (aw.type === 'bow' && player.bowCharging && !player.reloading) {
+  // Tactical Bow / Titan Dual-Blade hold-to-charge logic + HUD charge bar!
+  if (gameMode === 'titan' && player.titanCharging && player.bladeSwapTimer <= 0) {
+    player.titanCharge = Math.min(1.0, player.titanCharge + dt / 0.78);
+    const tStage = player.titanCharge >= 0.75 ? 3 : player.titanCharge >= 0.25 ? 2 : 1;
+    if (tStage > (player._titanChargeStage || 1)) {
+      player._titanChargeStage = tStage;
+      playTone(tStage === 3 ? 880 : 560, tStage === 3 ? 1360 : 820, 0.08, 'triangle', 0.14);
+    }
+    if (DOM.bowChargeWrap && DOM.bowChargeFill) {
+      DOM.bowChargeWrap.style.opacity = '1';
+      DOM.bowChargeFill.style.width = `${Math.round(player.titanCharge * 100)}%`;
+      DOM.bowChargeFill.style.background = tStage === 3 ? 'linear-gradient(90deg, #facc15, #f43f5e)' : tStage === 2 ? 'linear-gradient(90deg, #38bdf8, #facc15)' : '#38bdf8';
+    }
+  } else if (aw.type === 'bow' && player.bowCharging && !player.reloading) {
     player.bowCharge = Math.min(1.0, player.bowCharge + dt / (aw.chargeTime || 0.72));
     const bStage = player.bowCharge >= 0.75 ? 3 : player.bowCharge >= 0.25 ? 2 : 1;
     if (bStage > (player._bowStage || 1)) {
@@ -6544,6 +6590,7 @@ function updatePlayer(dt) {
     }
   } else {
     if (player.bowCharging && aw.type !== 'bow') { player.bowCharging = false; player.bowCharge = 0; player._bowStage = 0; }
+    if (player.titanCharging && gameMode !== 'titan') { player.titanCharging = false; player.titanCharge = 0; player._titanChargeStage = 0; }
     if (DOM.bowChargeWrap) DOM.bowChargeWrap.style.opacity = '0';
   }
 
@@ -7961,15 +8008,43 @@ function updateFirstPersonBodyAndOdm(dt, showScope) {
   const aimRaise = odmHook.aiming ? 0.05 : 0;
   const bob = Math.sin(player.vmWalkPhase * 1.6) * 0.012;
 
-  ud.bladeR.position.set(0.38 - sw * 0.30, -0.25 + bob - swapDrop + aimRaise + odmHook.recoilR * 0.04, -0.44 - sw * 0.22 + odmHook.recoilR * 0.12);
-  ud.bladeR.rotation.set(0.12 - sw * 1.25 + odmHook.recoilR * 0.38, -0.16 + sw * 1.15, -0.14 + sw * 0.95);
-  ud.bladeL.position.set(-0.38 + sw * 0.30, -0.25 - bob - swapDrop + aimRaise + odmHook.recoilL * 0.04, -0.44 - sw * 0.22 + odmHook.recoilL * 0.12);
-  ud.bladeL.rotation.set(0.12 - sw * 1.25 + odmHook.recoilL * 0.38,  0.16 - sw * 1.15,  0.14 - sw * 0.95);
-  ud.slashArcL.visible = sw > 0.22;
-  ud.slashArcR.visible = sw > 0.22;
-  if (sw > 0.22) {
-    ud.slashArcL.scale.setScalar(0.8 + sw * 0.55);
-    ud.slashArcR.scale.setScalar(0.8 + sw * 0.55);
+  if (player.titanThrustAnim > 0) player.titanThrustAnim = Math.max(0, player.titanThrustAnim - dt * 3.8);
+  const thr = player.titanThrustAnim > 0 ? Math.sin(player.titanThrustAnim * Math.PI) : 0;
+  const chg = (player.titanCharging && player.bladeSwapTimer <= 0) ? player.titanCharge : 0;
+  const chgShake = chg > 0.25 ? Math.sin(worldTime * 48) * 0.008 * chg : 0;
+
+  if (chg > 0.04) {
+    // Charging pose: BOTH blades pull back & level straight ahead ready to double-thrust!
+    ud.bladeR.position.set(0.32 - chg * 0.06 + chgShake, -0.25 + bob - swapDrop + aimRaise + chg * 0.05, -0.44 + chg * 0.24);
+    ud.bladeR.rotation.set(0.12 - chg * 0.22, -0.16 + chg * 0.14, -0.14 + chg * 0.12);
+    ud.bladeL.position.set(-0.32 + chg * 0.06 - chgShake, -0.25 - bob - swapDrop + aimRaise + chg * 0.05, -0.44 + chg * 0.24);
+    ud.bladeL.rotation.set(0.12 - chg * 0.22,  0.16 - chg * 0.14,  0.14 - chg * 0.12);
+    ud.slashArcL.visible = false; ud.slashArcR.visible = false;
+  } else if (thr > 0.01 || player.titanLastAttack === 'thrust') {
+    // Charged Dual-Thrust: BOTH blades lunge straight forward simultaneously! (雙刀同時刺擊)
+    ud.bladeR.position.set(0.24 - thr * 0.08, -0.22 + bob - swapDrop + aimRaise + thr * 0.06 + odmHook.recoilR * 0.04, -0.44 - thr * 0.62 + odmHook.recoilR * 0.12);
+    ud.bladeR.rotation.set(-0.18 - thr * 0.28 + odmHook.recoilR * 0.38, -0.04, -0.02);
+    ud.bladeL.position.set(-0.24 + thr * 0.08, -0.22 - bob - swapDrop + aimRaise + thr * 0.06 + odmHook.recoilL * 0.04, -0.44 - thr * 0.62 + odmHook.recoilL * 0.12);
+    ud.bladeL.rotation.set(-0.18 - thr * 0.28 + odmHook.recoilL * 0.38,  0.04,  0.02);
+    ud.slashArcL.visible = thr > 0.18;
+    ud.slashArcR.visible = thr > 0.18;
+    if (thr > 0.18) {
+      ud.slashArcL.scale.setScalar(0.95 + thr * 0.72);
+      ud.slashArcR.scale.setScalar(0.95 + thr * 0.72);
+    }
+    if (thr <= 0.01 && sw <= 0.01) player.titanLastAttack = 'slash';
+  } else {
+    // Ordinary quick-tap: alternating single-blade slashes! (左劈一刀、右劈一刀)
+    const swL = (player.titanSwingSide === -1) ? sw : 0;
+    const swR = (player.titanSwingSide ===  1) ? sw : 0;
+    ud.bladeR.position.set(0.38 - swR * 0.42, -0.25 + bob - swapDrop + aimRaise + swR * 0.06 + odmHook.recoilR * 0.04, -0.44 - swR * 0.26 + odmHook.recoilR * 0.12);
+    ud.bladeR.rotation.set(0.12 - swR * 1.15 + odmHook.recoilR * 0.38, -0.16 + swR * 1.35, -0.14 + swR * 1.05);
+    ud.bladeL.position.set(-0.38 + swL * 0.42, -0.25 - bob - swapDrop + aimRaise + swL * 0.06 + odmHook.recoilL * 0.04, -0.44 - swL * 0.26 + odmHook.recoilL * 0.12);
+    ud.bladeL.rotation.set(0.12 - swL * 1.15 + odmHook.recoilL * 0.38,  0.16 - swL * 1.35,  0.14 - swL * 1.05);
+    ud.slashArcL.visible = swL > 0.22;
+    ud.slashArcR.visible = swR > 0.22;
+    if (swL > 0.22) ud.slashArcL.scale.setScalar(0.85 + swL * 0.55);
+    if (swR > 0.22) ud.slashArcR.scale.setScalar(0.85 + swR * 0.55);
   }
 
   ud.nozR.position.set(0.44, -0.42 + odmHook.recoilR * 0.05, -0.34 + odmHook.recoilR * 0.10);
@@ -8016,10 +8091,10 @@ const odmHook = {
 function endOdmBulletTime() {
   if (!odmHook.inBulletTime) return;
   odmHook.inBulletTime = false;
-  if (appState === 'playing' && slowMoTimer <= 1.05) {
+  if (appState === 'playing' && slowMoTimer <= 1.95) {
     timeScale = 1.0; slowMoTimer = 0;
   }
-  if (DOM.bulletTimeOverlay && slowMoTimer <= 1.05) {
+  if (DOM.bulletTimeOverlay && slowMoTimer <= 1.95) {
     DOM.bulletTimeOverlay.style.opacity = '0';
     if (DOM.bulletTimeTag) DOM.bulletTimeTag.textContent = '⏱️ 子彈時間 • 鎖定下一鉤／揮刀斬殺！';
   }
@@ -8411,14 +8486,14 @@ function updateOdmHook(dt) {
       player.grounded = false;
     }
 
-    // Approach Tactical Bullet-Time: slows time when nearing destination so you can pick your NEXT hook path or line up a nape slash!
+    // Approach Tactical Bullet-Time: generous 1.85s hang-time so you can aim your next hook or charge a dual-thrust!
     if (!odmHook.btTriggered && dist < 10.5 && odmHook.holdTimer > 0.14 && appState === 'playing') {
       odmHook.btTriggered = true;
       odmHook.inBulletTime = true;
-      timeScale = 0.28;
-      slowMoTimer = 0.95;
+      timeScale = 0.24;
+      slowMoTimer = 1.85;
       SFX.bulletTime();
-      if (DOM.bulletTimeTag) DOM.bulletTimeTag.textContent = '⏱️ 子彈時間 • 鎖定下一鉤／揮刀斬殺！';
+      if (DOM.bulletTimeTag) DOM.bulletTimeTag.textContent = '⏱️ 子彈時間（1.85s）• 長按左鍵蓄力雙刺或鎖定下一鉤！';
       if (DOM.bulletTimeOverlay) DOM.bulletTimeOverlay.style.opacity = '1';
     }
 
@@ -8470,13 +8545,13 @@ function executeTitanNape(t, hitPt) {
   spawnSmokeCloud(new THREE.Vector3(t.pos.x, t.pos.y + 1.8, t.pos.z), 9.5, 6.8);
   hitstopTimer = 0.11; fovPunch = -10.5; player.shakeAmt = Math.max(player.shakeAmt, 0.055);
   if (titanKills < TITAN_WIN_KILLS) {
-    // v9.9 PRO: Double Bullet-Time Duration on Titan Kill (2 × 0.95s = 1.90s!)
+    // v10.0 PRO: Doubled Bullet-Time Duration on Titan Kill (2 × 1.85s = 3.70s!)
     odmHook.inBulletTime = true;
-    timeScale = 0.28;
-    slowMoTimer = 1.90;
+    timeScale = 0.24;
+    slowMoTimer = 3.70;
     SFX.bulletTime();
     document.getElementById('slowMoBorder').style.opacity = '0.85';
-    if (DOM.bulletTimeTag) DOM.bulletTimeTag.textContent = '⏱️ 討伐成功！子彈時間 ×2 延長（1.9s）— 鎖定下一目標！';
+    if (DOM.bulletTimeTag) DOM.bulletTimeTag.textContent = '⏱️ 討伐成功！子彈時間 ×2 延長（3.7s）— 鎖定下一目標！';
     if (DOM.bulletTimeOverlay) DOM.bulletTimeOverlay.style.opacity = '1';
   }
   player.vel.y = Math.max(player.vel.y, 14.2);
@@ -9330,7 +9405,12 @@ window.addEventListener('mousedown', e => {
   if (e.button === 0) {
     if (gameMode === 'titan' && odmHook.aiming) { cancelOdmAim(); return; }
     mouseDownL = true; const w = getActiveWeapon();
-    if (w.type === 'bow') {
+    if (gameMode === 'titan') {
+      if (player.fireCd <= 0 && player.bladeSwapTimer <= 0) {
+        if (player.bladeDur <= 0) { SFX.empty(); swapTitanBlades(); }
+        else { player.titanCharging = true; player.titanCharge = 0.05; player._titanChargeStage = 1; playTone(260, 420, 0.08, 'triangle', 0.1); }
+      }
+    } else if (w.type === 'bow') {
       if (player.fireCd <= 0 && !player.reloading) {
         if ((player.ammo[w.id] || 0) <= 0) { SFX.empty(); startReload(); }
         else { player.bowCharging = true; player.bowCharge = 0.05; SFX.bowDraw(); }
@@ -9359,6 +9439,7 @@ window.addEventListener('mouseup', e => {
   if (e.button === 0) {
     mouseDownL = false;
     if (player.bowCharging) releaseBowArrow();
+    if (player.titanCharging) releaseTitanChargeSlash();
   }
   if (e.button === 2) {
     mouseDownR = false;
@@ -9454,7 +9535,12 @@ if (_fsHudBtn) _fsHudBtn.addEventListener('click', toggleFullscreenLandscape);
     fireTouchId = t.identifier; fireLastX = t.clientX; fireLastY = t.clientY;
     mouseDownL = true;
     const w = getActiveWeapon();
-    if (w.type === 'bow') {
+    if (gameMode === 'titan') {
+      if (player.fireCd <= 0 && player.bladeSwapTimer <= 0) {
+        if (player.bladeDur <= 0) { SFX.empty(); swapTitanBlades(); }
+        else { player.titanCharging = true; player.titanCharge = 0.05; player._titanChargeStage = 1; playTone(260, 420, 0.08, 'triangle', 0.1); }
+      }
+    } else if (w.type === 'bow') {
       if (player.fireCd <= 0 && !player.reloading) {
         if ((player.ammo[w.id] || 0) <= 0) { SFX.empty(); startReload(); }
         else { player.bowCharging = true; player.bowCharge = 0.05; SFX.bowDraw(); }
@@ -9477,6 +9563,7 @@ if (_fsHudBtn) _fsHudBtn.addEventListener('click', toggleFullscreenLandscape);
     for (const t of e.changedTouches) if (t.identifier === fireTouchId) {
       fireTouchId = null; mouseDownL = false;
       if (player.bowCharging) releaseBowArrow();
+      if (player.titanCharging) releaseTitanChargeSlash();
     }
   };
   fireBtn.addEventListener('touchend', endFireTouch);
