@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>RIVALS ARENA v10.0 PRO — 進擊巨人交替揮砍・蓄力雙刀同時刺擊・延長子彈時間</title>
+<title>RIVALS ARENA v10.1 PRO — 戰術掛鉤區・鎧甲彈開・屋頂雷槍・第5關單挑超大巨</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1089,7 +1089,7 @@
 <div id="menuOverlay" class="overlay show">
   <div class="card">
     <div class="brandTitle">RIVALS ARENA</div>
-    <div class="brandSub">Three.js PBR Pro • v10.0 PRO • 巨人模式左劈右劈交替斬・蓄力雙刀同時刺擊・延長子彈時間</div>
+    <div class="brandSub">Three.js PBR Pro • v10.1 PRO • 四大戰術掛鉤區・鎧甲彈開・屋頂隨機雷槍・單挑超大型巨人</div>
     <div id="careerBanner"></div>
 
     <div class="rowGroup">
@@ -1499,7 +1499,7 @@ const FFA_BOT_PROFILES = [
 const ffaBots = [];
 let ffaPlayerScore = 0, ffaPlayerRespawn = 0, ffaWinnerName = '', ffaWinnerScore = 0, ffaLastKillerIdx = -1;
 const titans = [];
-const TITAN_WIN_KILLS = 16; // Stage 1 (1) + Stage 2 (2) + Stage 3 (2) + Stage 4 (8!) + Stage 5 Boss (3) = 16!
+const TITAN_WIN_KILLS = 14; // Stage 1 (1) + Stage 2 (2) + Stage 3 (2) + Stage 4 (8!) + Stage 5 Solo Colossal Boss (1) = 14!
 let titanKills = 0, titanWaveSpawned = 0, titanStage = 1, titanStageDelay = 0;
 let pvpFormat = '3v3'; // '3v3' | '2v2_mix' | '2v2_coop' | '1v1'
 let sim3v3Active = false;
@@ -4461,7 +4461,7 @@ const player = {
   eyeH: 1.78, targetEyeH: 1.78, hp: MAX_PLAYER_HP, trailHp: MAX_PLAYER_HP, maxHp: MAX_PLAYER_HP,
   sliding: false, slideTimer: 0, slideCd: 0, maxSlideCd: 2.4, jetCd: 0, lastSpaceTime: 0, slideDir: new THREE.Vector3(), crouching: false,
   airJumpsLeft: 0, bowCharging: false, bowCharge: 0, titanCharging: false, titanCharge: 0, _titanChargeStage: 0, titanSwingSide: -1, titanLastAttack: 'slash', titanThrustAnim: 0, freezeTimer: 0, overchargeTimer: 0,
-  odmGas: 100, bladeDur: 6, maxBladeDur: 6, bladeSwapTimer: 0, bladeHeat: 0, bladeHeatDecay: 0,
+  odmGas: 100, bladeDur: 6, maxBladeDur: 6, bladeSwapTimer: 0, bladeHeat: 0, bladeHeatDecay: 0, thunderSpears: 0, maxThunderSpears: 2,
   dashCd: 0, maxDashCd: 2.1, deflectTimer: 0, deflectCd: 0,
   activeSlot: 0, ammo: {}, reserve: {}, utilQty: 2,
   fireCd: 0, fanCount: 0, burstRem: 0, burstTimer: 0,
@@ -4731,6 +4731,128 @@ function updatePowerCore(dt) {
   }
 }
 
+// ============================================================
+// v10.1 PRO: Rooftop Random Thunder Spear Pickup & Fire Logic
+// ============================================================
+const THUNDER_SPOTS = [
+  new THREE.Vector3(-18, 8.2, -14),
+  new THREE.Vector3( 18, 8.2, -14),
+  new THREE.Vector3(-16, 8.2,  14),
+  new THREE.Vector3( 16, 8.2,  14),
+  new THREE.Vector3(  0, 10.6, -24),
+  new THREE.Vector3(  0, 7.0,   6)
+];
+const thunderCrate = { active: false, timer: 4.5, phase: 0, pos: THUNDER_SPOTS[0].clone() };
+const thunderCrateMesh = (() => {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 1.85, 8), new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.7, roughness: 0.25, metalness: 0.7 }));
+  body.rotation.z = Math.PI / 4;
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.46, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+  tip.position.set(0.75, 0.75, 0); tip.rotation.z = -Math.PI / 4;
+  const halo = new THREE.Mesh(new THREE.RingGeometry(0.78, 0.96, 20), new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide, transparent: true, opacity: 0.72 }));
+  halo.rotation.x = Math.PI / 2;
+  g.add(body, tip, halo);
+  g.visible = false;
+  scene.add(g);
+  return g;
+})();
+function updateThunderSpearCrate(dt) {
+  if (gameMode !== 'titan' || appState !== 'playing') { thunderCrateMesh.visible = false; return; }
+  if (!thunderCrate.active) {
+    thunderCrate.timer -= dt;
+    if (thunderCrate.timer <= 0) {
+      const spot = THUNDER_SPOTS[Math.floor(Math.random() * THUNDER_SPOTS.length)];
+      thunderCrate.pos.copy(spot);
+      thunderCrate.active = true;
+      thunderCrateMesh.visible = true;
+      thunderCrateMesh.position.copy(spot);
+      spawnImpactRing(spot.clone(), 0xf97316, 2.5);
+      showToast('🚀 屋頂隨機刷新「雷槍」補給！搶佔高台拾取！', '#f97316');
+    }
+    return;
+  }
+  thunderCrate.phase += dt * 3.1;
+  thunderCrateMesh.position.set(thunderCrate.pos.x, thunderCrate.pos.y + Math.sin(thunderCrate.phase) * 0.26, thunderCrate.pos.z);
+  thunderCrateMesh.rotation.y += dt * 1.9;
+  if (player.hp > 0 && (player.thunderSpears || 0) < (player.maxThunderSpears || 2)) {
+    const dx = player.pos.x - thunderCrate.pos.x;
+    const dy = (player.pos.y + 1.1) - thunderCrate.pos.y;
+    const dz = player.pos.z - thunderCrate.pos.z;
+    if (dx * dx + dy * dy + dz * dz < 3.2 * 3.2) {
+      thunderCrate.active = false;
+      thunderCrate.timer = 18.0;
+      thunderCrateMesh.visible = false;
+      player.thunderSpears = Math.min(player.maxThunderSpears || 2, (player.thunderSpears || 0) + 1);
+      SFX.powerCore();
+      spawnSparks(thunderCrate.pos, 0xfef08a, 20, 10);
+      spawnImpactRing(thunderCrate.pos, 0xf97316, 2.4);
+      updateAmmoHud();
+      showToast(`🚀 獲得雷槍（${player.thunderSpears}/${player.maxThunderSpears || 2}）！按 Q 發射破甲／炸部位！`, '#f97316');
+    }
+  }
+}
+function fireThunderSpear() {
+  if (gameMode !== 'titan' || player.hp <= 0 || player.fireCd > 0) return;
+  if ((player.thunderSpears || 0) <= 0) {
+    SFX.empty();
+    showToast('🚀 尚未取得雷槍！請飛上屋頂拾取隨機補給！', '#94a3b8');
+    return;
+  }
+  player.thunderSpears--;
+  player.fireCd = 0.55;
+  updateAmmoHud();
+  const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+  const start = camera.position.clone().addScaledVector(dir, 1.0);
+  let hitT = null, bestD = 75, hitPt = start.clone().addScaledVector(dir, 36);
+  for (let ti = 0; ti < titans.length; ti++) {
+    const t = titans[ti];
+    if (!t.alive) continue;
+    const r = 1.15 * t.scale;
+    _scratchBox1.min.set(t.pos.x - r, t.pos.y, t.pos.z - r);
+    _scratchBox1.max.set(t.pos.x + r, t.pos.y + 2.55 * t.scale, t.pos.z + r);
+    _scratchRay.origin.copy(start); _scratchRay.direction.copy(dir);
+    if (_scratchRay.intersectBox(_scratchBox1, _scratchV3)) {
+      const d = start.distanceTo(_scratchV3);
+      if (d < bestD) { bestD = d; hitT = t; hitPt = _scratchV3.clone(); }
+    }
+  }
+  const wHit = raycastWorld(start, dir, bestD);
+  if (wHit && wHit.distance < bestD) { hitT = null; hitPt = wHit.point.clone(); }
+  spawnTracer(start, hitPt, 0xf97316, 0.22);
+  spawnSparks(hitPt, 0xfef08a, 34, 18);
+  spawnSparks(hitPt, 0xf97316, 28, 16);
+  spawnImpactRing(hitPt, 0xf97316, 4.2);
+  spawnSmokeCloud(hitPt.clone(), 8.5, 5.8);
+  SFX.armorCrack(); SFX.titanRoar();
+  player.shakeAmt = Math.max(player.shakeAmt, 0.055);
+  fovPunch = Math.max(fovPunch, -7.5);
+  if (hitT) {
+    hitT.awareness = 100; hitT.alertTimer = 8.0; hitT.isPatrolling = false;
+    hitT.staggerTimer = 2.6; hitT.hitFlash = 0.24;
+    if (hitT.armorIntact) {
+      hitT.armorIntact = false;
+      if (hitT.napeArmorMesh) hitT.napeArmorMesh.visible = false;
+      showToast(`💥 雷槍炸裂 ${hitT.name} 正面骨甲！！`, '#facc15');
+    }
+    if (hitT.partMode && hitT.partsBroken) {
+      if (!hitT.partsBroken.legs) { hitT.partsBroken.legs = true; hitT.spd *= 0.45; showToast('💥 雷槍炸斷超大型巨人【腳筋】！', '#38bdf8'); }
+      else if (!hitT.partsBroken.arms) { hitT.partsBroken.arms = true; hitT.smashCd = 99; hitT.throwCd = 99; showToast('💥 雷槍炸廢超大型巨人【雙臂】！', '#fbbf24'); }
+      else if (!hitT.partsBroken.eyes) { hitT.partsBroken.eyes = true; hitT.blindTimer = 6.5; showToast('💥 雷槍炸盲超大型巨人【雙眼】！直取後頸斬殺！', '#facc15'); }
+      else { executeTitanNape(hitT, hitPt); }
+      showHitmarker(true, !hitT.alive);
+    } else {
+      const dmg = hitT.kind === 'colossal' ? 280 : 240;
+      hitT.hp = Math.max(0, hitT.hp - dmg);
+      spawnDmgPopup(hitPt, dmg, true, hitT.hp <= 0);
+      showHitmarker(true, hitT.hp <= 0);
+      if (hitT.hp <= 0) executeTitanNape(hitT, hitPt);
+      else showToast(`🚀 雷槍爆裂命中 ${hitT.name} (-${dmg})！硬直 2.6 秒！`, '#f97316');
+    }
+  } else {
+    showToast('🚀 雷槍引爆！', '#f97316');
+  }
+}
+
 function resetPositionsForRound() {
   clearDynamicFX();
   timeScale = 1.0; slowMoTimer = 0; hitstopTimer = 0; fovPunch = 0; enemy.knockTimer = 0;
@@ -4748,7 +4870,7 @@ function resetPositionsForRound() {
   player.maxHp = cls.hp; player.hp = cls.hp; player.trailHp = cls.hp;
   player.airJumpsLeft = cls.canDoubleJump ? 1 : 0;
   player.bowCharging = false; player.bowCharge = 0; player.titanCharging = false; player.titanCharge = 0; player._titanChargeStage = 0; player.titanSwingSide = -1; player.titanLastAttack = 'slash'; player.titanThrustAnim = 0; player.freezeTimer = 0; player.overchargeTimer = 0;
-  player.odmGas = 100; player.bladeDur = player.maxBladeDur; player.bladeSwapTimer = 0; player.bladeHeat = 0; player.bladeHeatDecay = 0;
+  player.odmGas = 100; player.bladeDur = player.maxBladeDur; player.bladeSwapTimer = 0; player.bladeHeat = 0; player.bladeHeatDecay = 0; player.thunderSpears = 0;
   player.breathFuel = cls.breathMax || 3.5;
   const hpMaxEl = document.getElementById('hpMax'); if (hpMaxEl) hpMaxEl.textContent = `/ ${cls.hp} HP`;
   const cbEl = document.getElementById('classBadge'); if (cbEl) cbEl.textContent = `${cls.icon} ${cls.name}`;
@@ -5579,7 +5701,22 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null, titanCharge = 0
       updateAmmoHud();
       bestT.awareness = 100; bestT.alertTimer = 7.0; bestT.isPatrolling = false;
       if (bestMode === 'nape') {
-        if (bestT.armorIntact) {
+        if (bestT.partMode && bestT.partsBroken) {
+          const rem = [];
+          if (!bestT.partsBroken.legs) rem.push('腳筋');
+          if (!bestT.partsBroken.arms) rem.push('手臂');
+          if (!bestT.partsBroken.eyes) rem.push('雙眼');
+          if (rem.length > 0) {
+            bestT.hitFlash = 0.16; bestT.staggerTimer = 0.8;
+            SFX.armorCrack();
+            spawnSparks(hitPt, 0xf97316, 18, 11);
+            player.vel.y = Math.max(player.vel.y, 11.5);
+            showHitmarker(false, false);
+            showToast(`🛡️ 部位破壞 ${3 - rem.length}/3！先摧毀【${rem.join('、')}】才能斬殺後頸！`, '#f97316');
+          } else {
+            executeTitanNape(bestT, hitPt);
+          }
+        } else if (bestT.armorIntact) {
           const dArmor = scaleDmg(120);
           bestT.armorIntact = false;
           if (bestT.napeArmorMesh) bestT.napeArmorMesh.visible = false;
@@ -5618,35 +5755,69 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null, titanCharge = 0
           }
         }
       } else if (bestMode === 'eyes') {
-        const dEyes = scaleDmg(95);
-        bestT.hp = Math.max(0, bestT.hp - dEyes);
-        bestT.blindTimer = 3.5; bestT.awareness = 0; bestT.alertTimer = 0;
-        bestT.throwWindup = 0; bestT.smashWindup = 0; bestT.hitFlash = 0.16;
-        spawnDmgPopup(hitPt, dEyes, true, false);
-        spawnSparks(hitPt, 0xf43f5e, 18, 11);
-        showHitmarker(true, false); SFX.hit(true, false, isHeatCrit ? 3 : 2);
-        if (bestT.hp <= 0) executeTitanNape(bestT, hitPt);
-        else showToast(`👁️ 削盲巨人雙眼 -${dEyes}${chargeTag}${critTag}${wearTag}！失明 3.5 秒！`, '#fb7185');
+        if (bestT.partMode && bestT.partsBroken && !bestT.partsBroken.eyes) {
+          bestT.partsBroken.eyes = true;
+          bestT.blindTimer = 6.5; bestT.awareness = 0; bestT.alertTimer = 0;
+          bestT.throwWindup = 0; bestT.smashWindup = 0; bestT.hitFlash = 0.22;
+          const cnt = (bestT.partsBroken.legs ? 1 : 0) + (bestT.partsBroken.arms ? 1 : 0) + (bestT.partsBroken.eyes ? 1 : 0);
+          SFX.armorCrack(); SFX.hit(true, false, 3);
+          spawnSparks(hitPt, 0xf43f5e, 28, 15);
+          spawnDmgPopup(hitPt, 1, true, false);
+          showHitmarker(true, false);
+          showToast(cnt === 3 ? '🔥 部位破壞 3/3【雙眼摧毀】！現在直取後頸完成斬殺！！' : `👁️ 部位破壞 ${cnt}/3【雙眼摧毀】！巨人暫時失明！`, cnt === 3 ? '#facc15' : '#fb7185');
+        } else {
+          const dEyes = scaleDmg(95);
+          bestT.hp = Math.max(0, bestT.hp - dEyes);
+          bestT.blindTimer = 3.5; bestT.awareness = 0; bestT.alertTimer = 0;
+          bestT.throwWindup = 0; bestT.smashWindup = 0; bestT.hitFlash = 0.16;
+          spawnDmgPopup(hitPt, dEyes, true, false);
+          spawnSparks(hitPt, 0xf43f5e, 18, 11);
+          showHitmarker(true, false); SFX.hit(true, false, isHeatCrit ? 3 : 2);
+          if (bestT.hp <= 0) executeTitanNape(bestT, hitPt);
+          else showToast(`👁️ 削盲巨人雙眼 -${dEyes}${chargeTag}${critTag}${wearTag}！失明 3.5 秒！`, '#fb7185');
+        }
       } else if (bestMode === 'legs') {
-        const dLegs = scaleDmg(65);
-        bestT.hp = Math.max(0, bestT.hp - dLegs);
-        bestT.staggerTimer = 3.0; bestT.chargeTimer = 0; bestT.hitFlash = 0.14;
-        spawnDmgPopup(hitPt, dLegs, isHeatCrit, false);
-        spawnSparks(hitPt, 0x38bdf8, 14, 10);
-        showHitmarker(isHeatCrit, false); SFX.hit(isHeatCrit, false, isHeatCrit ? 3 : 1);
-        if (bestT.hp <= 0) executeTitanNape(bestT, hitPt);
-        else showToast(`🦶 斬斷腳筋 -${dLegs}${chargeTag}${critTag}${wearTag}！巨人跪地硬直 3 秒！`, '#38bdf8');
+        if (bestT.partMode && bestT.partsBroken && !bestT.partsBroken.legs) {
+          bestT.partsBroken.legs = true;
+          bestT.staggerTimer = 5.5; bestT.chargeTimer = 0; bestT.spd *= 0.45; bestT.hitFlash = 0.22;
+          const cnt = (bestT.partsBroken.legs ? 1 : 0) + (bestT.partsBroken.arms ? 1 : 0) + (bestT.partsBroken.eyes ? 1 : 0);
+          SFX.armorCrack(); SFX.hit(true, false, 3);
+          spawnSparks(hitPt, 0x38bdf8, 28, 15);
+          showHitmarker(true, false);
+          showToast(cnt === 3 ? '🔥 部位破壞 3/3【腳筋切斷】！現在直取後頸完成斬殺！！' : `🦶 部位破壞 ${cnt}/3【腳筋切斷】！移動大幅減慢並跪地！`, cnt === 3 ? '#facc15' : '#38bdf8');
+        } else {
+          const dLegs = scaleDmg(65);
+          bestT.hp = Math.max(0, bestT.hp - dLegs);
+          bestT.staggerTimer = 3.0; bestT.chargeTimer = 0; bestT.hitFlash = 0.14;
+          spawnDmgPopup(hitPt, dLegs, isHeatCrit, false);
+          spawnSparks(hitPt, 0x38bdf8, 14, 10);
+          showHitmarker(isHeatCrit, false); SFX.hit(isHeatCrit, false, isHeatCrit ? 3 : 1);
+          if (bestT.hp <= 0) executeTitanNape(bestT, hitPt);
+          else showToast(`🦶 斬斷腳筋 -${dLegs}${chargeTag}${critTag}${wearTag}！巨人跪地硬直 3 秒！`, '#38bdf8');
+        }
       } else if (bestMode === 'arms') {
-        const dArms = scaleDmg(75);
-        bestT.hp = Math.max(0, bestT.hp - dArms);
-        bestT.throwWindup = 0; bestT.smashWindup = 0;
-        bestT.smashCd = Math.max(bestT.smashCd, 3.4); bestT.throwCd = Math.max(bestT.throwCd, 4.6);
-        bestT.recoverTimer = Math.max(bestT.recoverTimer, 1.4); bestT.hitFlash = 0.14;
-        spawnDmgPopup(hitPt, dArms, isHeatCrit, false);
-        spawnSparks(hitPt, 0xfbbf24, 14, 10);
-        showHitmarker(isHeatCrit, false); SFX.hit(isHeatCrit, false, isHeatCrit ? 3 : 1);
-        if (bestT.hp <= 0) executeTitanNape(bestT, hitPt);
-        else showToast(`💪 削斷手臂關節 -${dArms}${chargeTag}${critTag}${wearTag}！成功打斷出招！`, '#fbbf24');
+        if (bestT.partMode && bestT.partsBroken && !bestT.partsBroken.arms) {
+          bestT.partsBroken.arms = true;
+          bestT.throwWindup = 0; bestT.smashWindup = 0;
+          bestT.smashCd = 99; bestT.throwCd = 99;
+          bestT.recoverTimer = Math.max(bestT.recoverTimer, 2.2); bestT.hitFlash = 0.22;
+          const cnt = (bestT.partsBroken.legs ? 1 : 0) + (bestT.partsBroken.arms ? 1 : 0) + (bestT.partsBroken.eyes ? 1 : 0);
+          SFX.armorCrack(); SFX.hit(true, false, 3);
+          spawnSparks(hitPt, 0xfbbf24, 28, 15);
+          showHitmarker(true, false);
+          showToast(cnt === 3 ? '🔥 部位破壞 3/3【雙臂廢除】！現在直取後頸完成斬殺！！' : `💪 部位破壞 ${cnt}/3【雙臂廢除】！已封印揮掌與投石！`, cnt === 3 ? '#facc15' : '#fbbf24');
+        } else {
+          const dArms = scaleDmg(75);
+          bestT.hp = Math.max(0, bestT.hp - dArms);
+          bestT.throwWindup = 0; bestT.smashWindup = 0;
+          bestT.smashCd = Math.max(bestT.smashCd, 3.4); bestT.throwCd = Math.max(bestT.throwCd, 4.6);
+          bestT.recoverTimer = Math.max(bestT.recoverTimer, 1.4); bestT.hitFlash = 0.14;
+          spawnDmgPopup(hitPt, dArms, isHeatCrit, false);
+          spawnSparks(hitPt, 0xfbbf24, 14, 10);
+          showHitmarker(isHeatCrit, false); SFX.hit(isHeatCrit, false, isHeatCrit ? 3 : 1);
+          if (bestT.hp <= 0) executeTitanNape(bestT, hitPt);
+          else showToast(`💪 削斷手臂關節 -${dArms}${chargeTag}${critTag}${wearTag}！成功打斷出招！`, '#fbbf24');
+        }
       } else {
         const dTorso = scaleDmg(55);
         bestT.hp = Math.max(0, bestT.hp - dTorso);
@@ -5788,6 +5959,7 @@ function fireFreezeRay(uw) {
   }
 }
 function useUtility() {
+  if (gameMode === 'titan') { fireThunderSpear(); return; }
   const uw = WEAPONS[loadout[3]]; if (!uw || player.utilQty <= 0 || player.fireCd > 0 || player.hp <= 0) return;
   player.utilQty--; player.fireCd = uw.cooldown; updateHudSlots(); updateAmmoHud();
   if (uw.id === 'medkit') {
@@ -7858,14 +8030,13 @@ function spawnTitanStage(stage, withCountdown = false) {
       if (newest) { newest.hp = 165; newest.maxHp = 165; }
     });
   } else {
-    // Stage 5: FINAL CLIMAX BOSS — Enraged Armored + Enraged Attack + Overclocked Colossal Titan BOSS!
-    spawnSingleTitan(1, new THREE.Vector3(-17, 0, -26));
-    spawnSingleTitan(2, new THREE.Vector3( 17, 0, -26));
-    spawnSingleTitan(3, new THREE.Vector3(  0, 0, -38));
+    // Stage 5: FINAL CLIMAX BOSS — Solo Overclocked Colossal Titan BOSS (Multi-Part Destruction!)
+    spawnSingleTitan(3, new THREE.Vector3(0, 0, -34));
     titans.forEach(t => {
       t.isFinalBoss = true;
-      if (t.kind === 'colossal') { t.hp = 520; t.maxHp = 520; t.steamCycle = 3.2; t.throwCd = 2.6; }
-      else { t.hp += 60; t.maxHp += 60; t.spd *= 1.12; t.chargeCd = 2.6; }
+      t.partMode = true;
+      t.partsBroken = { legs: false, arms: false, eyes: false };
+      t.hp = 999; t.maxHp = 999; t.steamCycle = 3.2; t.throwCd = 2.6;
     });
   }
   if (withCountdown) {
@@ -8238,15 +8409,29 @@ function traceManualOdmParabola() {
 
     if (titanHit && bestTDist <= wDist) {
       const pt = titanHit.point;
+      const tt = titanHit.titan;
       pts.push(pt);
       totalDist += bestTDist;
-      const minY = titanHit.titan.minHookY || 0;
+      const minY = tt.minHookY || 0;
       const tooLow = minY > 0 && player.pos.y < minY;
+      // v10.1 PRO: 4 Tactical Grapple Anchor Zones + Armored Front Bone-Plate Deflection!
+      const relH = (pt.y - tt.pos.y) / Math.max(0.5, tt.scale);
+      const tx = pt.x - tt.pos.x, tz = pt.z - tt.pos.z;
+      const tLen = Math.hypot(tx, tz) || 1;
+      const fDot = (tx / tLen) * (-Math.sin(tt.yaw)) + (tz / tLen) * (-Math.cos(tt.yaw));
+      const isArmorBounce = tt.kind === 'armored' && tt.armorIntact && fDot > 0.35 && relH >= 0.72 && relH <= 1.98;
+      let tZone = 'titan';
+      if (isArmorBounce) tZone = 'armor_bounce';
+      else if (relH >= 1.68 && fDot < 0.42) tZone = 'titan_nape';
+      else if (relH >= 1.32 && relH < 2.02) tZone = 'titan_shoulder';
+      else if (relH <= 0.88) tZone = 'titan_leg';
+      else tZone = 'titan_slip';
+      const validHook = !tooLow && !isArmorBounce && tZone !== 'titan_slip';
       hit = {
-        valid: !tooLow, tooLow, minY, kind: tooLow ? 'too_low' : 'titan',
-        isTitan: true, titanRef: titanHit.titan,
+        valid: validHook, tooLow, minY, kind: tooLow ? 'too_low' : tZone,
+        isTitan: true, titanRef: tt,
         anchor: pt.clone(),
-        titanOffset: pt.clone().sub(titanHit.titan.pos),
+        titanOffset: pt.clone().sub(tt.pos),
         targetPos: pt.clone(),
         roofY: -1, canClimb: false, dist: totalDist
       };
@@ -8342,6 +8527,19 @@ function releaseOdmAimAndLaunch() {
     showToast(`⬆️ ${hit.titanRef.name} 體型超高！請先「按空白鍵跳起」或「站上建築」再射鉤！`, '#f97316');
     return;
   }
+  if (hit && hit.kind === 'armor_bounce') {
+    odmAnchorRing.visible = false;
+    SFX.armorCrack();
+    spawnSparks(hit.anchor, 0xfef3c7, 14, 9);
+    showToast('🛡️ 正面骨甲彈開鉤爪！繞側面勾雙肩／後頸，或用屋頂「雷槍 (Q)」破甲！', '#f97316');
+    return;
+  }
+  if (hit && hit.kind === 'titan_slip') {
+    odmAnchorRing.visible = false;
+    SFX.empty();
+    showToast('⚠️ 非掛鉤區！請瞄準「後頸／雙肩／腳跟」發射鉤爪！', '#fbbf24');
+    return;
+  }
   if (!hit || !hit.valid) {
     odmAnchorRing.visible = false;
     SFX.empty();
@@ -8430,7 +8628,7 @@ function updateOdmHook(dt) {
     odmHook.aimDist = h ? Math.round(h.dist) : Math.round(res.totalDist);
     odmHook.aimKind = h ? h.kind : 'none';
     odmPreviewArc.visible = true;
-    const col = !h ? 0xf43f5e : h.tooLow ? 0xf97316 : h.isTitan ? 0xfacc15 : h.canClimb ? 0x4ade80 : 0x38bdf8;
+    const col = !h ? 0xf43f5e : (h.tooLow || h.kind === 'armor_bounce') ? 0xf97316 : h.kind === 'titan_slip' ? 0x94a3b8 : h.kind === 'titan_nape' ? 0xfacc15 : h.isTitan ? 0x38bdf8 : h.canClimb ? 0x4ade80 : 0x38bdf8;
     odmPreviewArc.material.color.setHex(col);
     odmAnchorRing.visible = true;
     odmAnchorRing.position.copy(h ? h.anchor : res.endPt);
@@ -8571,11 +8769,11 @@ function executeTitanNape(t, hitPt) {
     if (DOM.bulletTimeOverlay) DOM.bulletTimeOverlay.style.opacity = '0';
     if (DOM.bulletTimeTag) DOM.bulletTimeTag.textContent = '⏱️ 子彈時間 • 鎖定下一鉤／揮刀斬殺！';
     titanStageDelay = 2.0;
-    const nextCnt = titanStage === 1 ? 2 : titanStage === 2 ? 2 : titanStage === 3 ? 8 : 3;
+    const nextCnt = titanStage === 1 ? 2 : titanStage === 2 ? 2 : titanStage === 3 ? 8 : 1;
     const nextSub = titanStage === 3
       ? '⚠️ 警告！第 4 關將湧入「8 隻奇行種巨人潮」！'
       : titanStage === 4
-      ? '🔥 最終第 5 關！超大型巨人 BOSS ＋ 狂暴鎧／進擊夾擊！'
+      ? '🔥 最終第 5 關！單挑終極「超大型巨人 BOSS」（高溫蒸汽＋熔岩巨石）！'
       : `自動補給完成！準備倒數進入第 ${titanStage + 1} 關（${nextCnt} 隻巨人）…`;
     player.hp = player.maxHp; player.odmGas = 100; player.bladeDur = player.maxBladeDur;
     DOM._lastHpInt = -1; updateAmmoHud();
@@ -9120,7 +9318,8 @@ function updateAmmoHud() {
     const durRatio = player.bladeDur / Math.max(1, player.maxBladeDur);
     const wearTxt = durRatio <= 0.25 ? '崩刃-45%' : durRatio <= 0.55 ? '磨損-22%' : '銳利';
     const heatTxt = player.bladeHeat >= 60 ? '🔥 氣刃暴擊就緒!' : `氣刃 ${Math.round(player.bladeHeat)}%`;
-    document.getElementById('wLabel').textContent = `⚔️ 超硬質雙刀 [${wearTxt}] • ${heatTxt} • R換刀`;
+    const spearTxt = player.thunderSpears > 0 ? ` ｜ 🚀 雷槍:${player.thunderSpears} (Q)` : '';
+    document.getElementById('wLabel').textContent = `⚔️ 超硬質雙刀 [${wearTxt}] • ${heatTxt}${spearTxt} • R換刀`;
     if (player.bladeSwapTimer > 0) {
       ac.innerHTML = `換刀中 <span class="res">/ ${player.maxBladeDur}</span>`;
       ac.classList.remove('low');
@@ -9875,9 +10074,9 @@ function animate(now) {
     const sec = Math.ceil(countdownTimer);
     if (sec !== lastSecShown && sec > 0 && sec <= 5) {
       lastSecShown = sec; SFX.beep(sec === 1);
-      const stCnt = titanStage === 1 ? 1 : titanStage === 2 ? 2 : titanStage === 3 ? 2 : titanStage === 4 ? 8 : 3;
+      const stCnt = titanStage === 1 ? 1 : titanStage === 2 ? 2 : titanStage === 3 ? 2 : titanStage === 4 ? 8 : 1;
       const sub = gameMode === 'titan'
-        ? (titanStage === 4 ? '第 4 關 — 8 隻奇行種巨人潮來襲！' : titanStage === 5 ? '最終第 5 關 — 超大型 BOSS 終局決戰！' : `第 ${titanStage}/5 關（${stCnt} 隻巨人）— 準備出擊！`)
+        ? (titanStage === 4 ? '第 4 關 — 8 隻奇行種巨人潮來襲！' : titanStage === 5 ? '最終第 5 關 — 單挑超大型巨人（破壞 腳筋／手臂／雙眼 → 斬後頸）！' : `第 ${titanStage}/5 關（${stCnt} 隻巨人）— 準備出擊！`)
         : (gameMode === 'pvp' && !pointerLocked && !window.matchMedia('(pointer: coarse)').matches)
         ? '點擊畫面鎖定滑鼠瞄準' : `ROUND ${roundNum} — 準備開始`;
       showBanner(`${sec}`, sub, sec === 1 ? '#4ade80' : '#fbbf24', 0.95);
@@ -9896,6 +10095,7 @@ function animate(now) {
     updateFfaBots(dt, rawDt);
     updateTitans(dt);
     updatePowerCore(dt);
+    updateThunderSpearCrate(dt);
     if (gameMode === 'pvp' && net.isHost && net.connected && hostHeardGuestRound !== roundId && roundStartRetryTimer > 0) {
       roundStartRetryTimer -= rawDt;
       if (roundStartRetryTimer <= 0) {
@@ -9953,6 +10153,7 @@ function animate(now) {
     updateFfaBots(dt, rawDt);
     updateTitans(dt);
     updatePowerCore(dt);
+    updateThunderSpearCrate(dt);
     updateDeathCamera(rawDt);
     roundEndTimer -= rawDt;
     if (roundEndTimer <= 0) {
@@ -10372,8 +10573,12 @@ function animate(now) {
         const sideName = (_pickReadyHookSide()?.side === -1) ? '左鉤' : '右鉤';
         dashStr = odmHook.aimTooLow
           ? '⬆️ 跳起/上建物再鉤!'
+          : odmHook.aimKind === 'armor_bounce' ? '🛡️ 骨甲會彈開!'
+          : odmHook.aimKind === 'titan_slip' ? '⚠️ 瞄後頸/肩/腿'
           : !odmHook.aimValid ? `${sideName} ${chPct}% (${curR}m)`
-          : odmHook.aimKind === 'titan' ? `${sideName} ⚔️ 巨人 ${odmHook.aimDist}m`
+          : odmHook.aimKind === 'titan_nape' ? `${sideName} ⚔️ 後頸弱點 ${odmHook.aimDist}m`
+          : odmHook.aimKind === 'titan_shoulder' ? `${sideName} 🪝 雙肩跳板 ${odmHook.aimDist}m`
+          : odmHook.aimKind === 'titan_leg' ? `${sideName} 🦶 腳筋弱點 ${odmHook.aimDist}m`
           : odmHook.aimKind === 'climb' ? `${sideName} 🧗 屋頂 ${odmHook.aimDist}m`
           : `${sideName} 🧱 牆面 ${odmHook.aimDist}m`;
         hintStr = `🎯 ${sideName}蓄力 ${chPct}% (${curR}/${ODM_MAX_RANGE}m)｜左鍵/空白鍵取消`;
