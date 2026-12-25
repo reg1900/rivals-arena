@@ -3014,6 +3014,11 @@ function buildMap(mapId) {
     addTownHouse(-38,   0, 10, 9.4, 14, 0x7c2d12);
     addTownHouse( 38,   0, 10, 9.4, 14, 0x7c2d12);
 
+    // 4 Low-Tier Tactical Stepping Roofs / Market Sheds (3.8m–4.6m high) so players can vault up onto tall roofs or hook tall Titans!
+    addTownHouse(-13,  18, 6.5, 3.6, 6.5, 0x92400e);
+    addTownHouse( 13,  18, 6.5, 4.0, 6.5, 0x92400e);
+    addTownHouse(-13, -18, 6.5, 4.2, 6.5, 0x92400e);
+    addTownHouse( 13, -18, 6.5, 3.8, 6.5, 0x92400e);
     // 4 Tall Standable Wall-Guard Watchtowers (12.0m high, wide 9x9 deck) + Steam Jump Pads!
     [[-36, -36], [36, -36], [-36, 36], [36, 36]].forEach(([tx, tz]) => {
       addBlock(9, 12.0, 9, tx, 6.0, tz, 0xd6d3d1, { bg: '#d6d3d1', line: '#78716c' });
@@ -4294,7 +4299,7 @@ const player = {
   pos: new THREE.Vector3(0, 0, 29), vel: new THREE.Vector3(),
   yaw: 0, pitch: 0, grounded: true, coyote: 0, jumpBuf: 0,
   eyeH: 1.78, targetEyeH: 1.78, hp: MAX_PLAYER_HP, trailHp: MAX_PLAYER_HP, maxHp: MAX_PLAYER_HP,
-  sliding: false, slideTimer: 0, slideDir: new THREE.Vector3(), crouching: false,
+  sliding: false, slideTimer: 0, slideCd: 0, maxSlideCd: 2.4, slideDir: new THREE.Vector3(), crouching: false,
   airJumpsLeft: 0, bowCharging: false, bowCharge: 0, freezeTimer: 0, overchargeTimer: 0,
   odmGas: 100, bladeDur: 6, maxBladeDur: 6, bladeSwapTimer: 0,
   dashCd: 0, maxDashCd: 2.1, deflectTimer: 0, deflectCd: 0,
@@ -4466,6 +4471,7 @@ function clearDynamicFX() {
   while (projectiles.length) scene.remove(projectiles.pop().mesh);
   while (rockets.length) scene.remove(rockets.pop().mesh);
   while (arrows.length) scene.remove(arrows.pop().mesh);
+  if (typeof titanBoulders !== 'undefined') { while (titanBoulders.length) scene.remove(titanBoulders.pop().mesh); }
   while (smokes.length) disposeSmokeCloud(smokes.pop());
   while (fireZones.length) disposeFireZone(fireZones.pop());
   fxTimers.muzzle = fxTimers.dmgVig = fxTimers.heal = fxTimers.deflect = fxTimers.hitRing = fxTimers.sniperKick = fxTimers.killFlash = fxTimers.killBadge = fxTimers.comboDmg = fxTimers.hitConfirm = fxTimers.slash = fxTimers.jpCallout = fxTimers.slashFlash = 0;
@@ -4586,7 +4592,7 @@ function resetPositionsForRound() {
   const hpMaxEl = document.getElementById('hpMax'); if (hpMaxEl) hpMaxEl.textContent = `/ ${cls.hp} HP`;
   const cbEl = document.getElementById('classBadge'); if (cbEl) cbEl.textContent = `${cls.icon} ${cls.name}`;
   DOM._lastHpInt = -1;
-  player.sliding = false; player.slideTimer = 0; player.crouching = false; player.eyeH = player.targetEyeH = 1.78; player.spawnProt = 0;
+  player.sliding = false; player.slideTimer = 0; player.slideCd = 0; player.crouching = false; player.eyeH = player.targetEyeH = 1.78; player.spawnProt = 0;
   player.dashCd = 0; player.deflectTimer = 0; player.deflectCd = 0;
   player.reloading = false; player.ads = false; player.fireCd = 0; player.burstRem = 0;
   player.flashAlpha = 0; player.shakeAmt = 0; player.fanCount = 0; player.deadNotified = false;
@@ -5901,9 +5907,18 @@ function showSpeedLines(dur = 0.25) {
 }
 function startSlide() {
   if (player.sliding) return;
+  if (gameMode === 'titan' && player.slideCd > 0) {
+    SFX.empty();
+    showToast(`⏳ 滑鏟冷卻中… (${player.slideCd.toFixed(1)}s)`, '#fbbf24');
+    return;
+  }
   const mv = getMoveInputVector();
   if (mv.lengthSq() < 0.01 && Math.hypot(player.vel.x, player.vel.z) < 3) return;
   player.sliding = true; player.crouching = false; player.slideTimer = 0.56;
+  if (gameMode === 'titan') {
+    player.slideCd = player.maxSlideCd;
+    player.odmGas = Math.max(0, player.odmGas - 8);
+  }
   player.slideDir.copy(mv.lengthSq() > 0.01 ? mv : new THREE.Vector3(player.vel.x, 0, player.vel.z).normalize());
   const cMob = (getActiveClass().speedMult || 1.0);
   player.vel.x = player.slideDir.x * 16.5 * cMob; player.vel.z = player.slideDir.z * 16.5 * cMob;
@@ -6103,6 +6118,7 @@ function updatePlayer(dt) {
   }
 
   if (player.dashCd > 0) player.dashCd = Math.max(0, player.dashCd - dt);
+  if (player.slideCd > 0) player.slideCd = Math.max(0, player.slideCd - dt);
   if (gameMode === 'titan') {
     // ODM Gas Tank refills rapidly when standing on rooftops/ground, very slowly in mid-air (cannot spam endlessly!)
     if (!odmHook.active && player.odmGas < 100) {
@@ -7208,11 +7224,15 @@ function updateFfaBots(dt, rawDt) {
 // 16C. AUTHENTIC ATTACK ON TITAN MODE (Custom 3D Titans + ODM Gas + Blades + Boss Mechanics!)
 // ============================================================
 const TITAN_SPECS = [
-  { kind: 'pure',     name: '奇行種巨人', scale: 4.1, skin: 0xe6b595, muscle: 0xb91c1c, hair: 0x292524, eyeCol: 0xfef08a, spd: 5.0, turnSpd: 0.68, hp: 220, tier: 1 },
-  { kind: 'armored',  name: '鎧之巨人',   scale: 4.6, skin: 0x991b1b, armor: 0xf5ecd7, hair: 0xfde68a, eyeCol: 0xfacc15, spd: 4.9, turnSpd: 0.78, hp: 320, armored: true, tier: 2 },
-  { kind: 'attack',   name: '進擊巨人',   scale: 4.4, skin: 0xebb996, muscle: 0x991b1b, hair: 0x1c1917, eyeCol: 0x22c55e, spd: 5.9, turnSpd: 1.02, hp: 280, tier: 2 },
-  { kind: 'colossal', name: '超大型巨人', scale: 5.5, skin: 0xb91c1c, tendon: 0xfef2f2, eyeCol: 0xfef08a, spd: 3.1, turnSpd: 0.42, hp: 420, colossal: true, tier: 3 }
+  { kind: 'pure',     name: '奇行種巨人', scale: 4.1, skin: 0xe6b595, muscle: 0xb91c1c, hair: 0x292524, eyeCol: 0xfef08a, spd: 5.2, turnSpd: 0.72, hp: 220, tier: 1, minHookY: 0 },
+  { kind: 'armored',  name: '鎧之巨人',   scale: 4.6, skin: 0x991b1b, armor: 0xf5ecd7, hair: 0xfde68a, eyeCol: 0xfacc15, spd: 5.1, turnSpd: 0.82, hp: 320, armored: true, tier: 2, minHookY: 1.15 },
+  { kind: 'attack',   name: '進擊巨人',   scale: 4.4, skin: 0xebb996, muscle: 0x991b1b, hair: 0x1c1917, eyeCol: 0x22c55e, spd: 6.1, turnSpd: 1.05, hp: 280, tier: 2, minHookY: 1.15 },
+  { kind: 'colossal', name: '超大型巨人', scale: 5.5, skin: 0xb91c1c, tendon: 0xfef2f2, eyeCol: 0xfef08a, spd: 3.2, turnSpd: 0.45, hp: 420, colossal: true, tier: 3, minHookY: 3.6 }
 ];
+const titanBoulders = [];
+const TITAN_BOULDER_GEO = new THREE.DodecahedronGeometry(1.15, 0);
+const TITAN_BOULDER_MAT = new THREE.MeshStandardMaterial({ color: 0x78716c, roughness: 0.88, metalness: 0.08 });
+const TITAN_MAGMA_MAT   = new THREE.MeshStandardMaterial({ color: 0xb91c1c, emissive: 0xf97316, emissiveIntensity: 0.75, roughness: 0.55 });
 let _titanMuscleTex = null;
 function getTitanMuscleTex() {
   if (_titanMuscleTex) return _titanMuscleTex;
@@ -7366,6 +7386,7 @@ function createAuthenticTitanMesh(sp) {
   return root;
 }
 function clearTitans() {
+  while (titanBoulders.length) scene.remove(titanBoulders.pop().mesh);
   const sharedGeos = new Set(Object.values(AVATAR_GEOS));
   while (titans.length) {
     const t = titans.pop();
@@ -7395,11 +7416,12 @@ function spawnSingleTitan(specIdx, spawnPos) {
   const initYaw = (Math.random() - 0.5) * Math.PI * 1.4;
   titans.push({
     mesh: av, napeMat: ud.napeMat, napeRing: ud.napeRing, napeArmorMesh: ud.napeArmorMesh,
-    kind: sp.kind, name: sp.name, scale: sp.scale, color: sp.skin, tier: sp.tier || 1,
+    kind: sp.kind, name: sp.name, scale: sp.scale, color: sp.skin, tier: sp.tier || 1, minHookY: sp.minHookY || 0,
     pos: spawnPos.clone(), yaw: initYaw, hp: sp.hp, maxHp: sp.hp, spd: sp.spd, turnSpd: sp.turnSpd || 0.72,
     alive: true, deathAnim: 0, fallThudPlayed: false, hitFlash: 0, staggerTimer: 0, recoverTimer: 0,
     armorIntact: Boolean(sp.armored), swatCd: sp.tier >= 2 ? 1.5 : 2.4,
-    chargeTimer: 0, chargeCd: 4.5, chargeHit: false,
+    chargeTimer: 0, chargeCd: 3.5 + Math.random() * 2, chargeHit: false,
+    throwWindup: 0, throwCd: 3.0 + Math.random() * 2.5,
     steamCycle: sp.colossal ? 4.8 : 0, steamActive: false, steamTick: 0,
     smashCd: sp.tier >= 2 ? 2.0 : 3.0 + Math.random(), smashWindup: 0, stepTimer: 0.6,
     patrolPt: new THREE.Vector3((Math.random() - 0.5) * 44, 0, (Math.random() - 0.5) * 44),
@@ -7417,13 +7439,18 @@ function spawnTitans() {
   spots.forEach((p, idx) => spawnSingleTitan(idx, p));
   SFX.titanRoar();
 }
-// 100% Manual Parabolic ODM Grapple System (Hold RMB/E to Aim Curve -> Release to Launch -> Left-Click/Space/X to Cancel!)
-// Zero auto-lock, fixed 80m range, real 2.5s recharge cooldown, and realistic height-based rooftop mantling!
-const ODM_MAX_RANGE = 80;
+// 100% Manual Chargeable Parabolic ODM Grapple System (Hold RMB/E to Charge 12m->42m Curve -> Release to Launch -> LMB/Space/X to Cancel!)
+// Zero auto-lock, realistic shorter range, tall-Titan elevation gate (must jump or stand on rooftop!), 2.5s cooldown & height-based climbing!
+const ODM_MIN_RANGE = 12;
+const ODM_MAX_RANGE = 42;
+const ODM_CHARGE_TIME = 1.15;
 const ODM_SEGMENTS = 24;
 const odmHook = {
   aiming: false,
   active: false,
+  charge: 0,        // 0..1 as player holds RMB/E (stretches parabola from 12m -> 42m!)
+  curRange: 12,
+  chargeTier: 0,
   anchor: new THREE.Vector3(),
   targetPos: new THREE.Vector3(),
   titanOffset: new THREE.Vector3(),
@@ -7432,10 +7459,12 @@ const odmHook = {
   isTitan: false,
   titanRef: null,
   holdTimer: 0,
-  maxHold: 1.55,
+  maxHold: 1.45,
   aimValid: false,
+  aimTooLow: false,
+  aimMinY: 0,
   aimDist: -1,
-  aimKind: 'none',  // 'climb' | 'wall' | 'titan' | 'none'
+  aimKind: 'none',  // 'climb' | 'wall' | 'titan' | 'too_low' | 'none'
   aimHit: null
 };
 function _makeOdmLine(color, opacity) {
@@ -7486,7 +7515,10 @@ function releaseOdmHook() {
 function cancelOdmAim(silent = false) {
   if (!odmHook.aiming) return;
   odmHook.aiming = false;
+  odmHook.charge = 0;
+  odmHook.chargeTier = 0;
   odmHook.aimValid = false;
+  odmHook.aimTooLow = false;
   odmHook.aimHit = null;
   odmPreviewArc.visible = false;
   if (!odmHook.active) odmAnchorRing.visible = false;
@@ -7496,7 +7528,7 @@ function cancelOdmAim(silent = false) {
   }
 }
 
-// Pure manual ballistic parabola tracer (Zero auto-lock! Follows YOUR exact camera pitch, yaw & A/D lateral bend up to 80m!)
+// Pure manual chargeable ballistic parabola tracer (Starts short 12m, charges smoothly up to 42m as RMB/E is held!)
 function traceManualOdmParabola() {
   camera.updateMatrixWorld();
   const origin = new THREE.Vector3(0, -0.26, -0.45).applyMatrix4(camera.matrixWorld);
@@ -7504,11 +7536,16 @@ function traceManualOdmParabola() {
   const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion).normalize();
   const bendInput = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
 
-  // Real parabolic launch velocity controlled directly by camera pitch/yaw (fixed 80m arc limit!)
-  const v0 = forward.clone().multiplyScalar(46);
-  v0.y += 6.2; // Natural parabolic lift so player bends the arc smoothly with mouse pitch
-  const grav = 24.0;
-  const dtStep = 0.085;
+  const ch = Math.max(0, Math.min(1, odmHook.charge));
+  const curMaxRange = ODM_MIN_RANGE + ch * (ODM_MAX_RANGE - ODM_MIN_RANGE);
+  odmHook.curRange = curMaxRange;
+
+  // Launch speed & parabola stretch smoothly with charge!
+  const v0Mag = 22 + ch * 22;
+  const v0 = forward.clone().multiplyScalar(v0Mag);
+  v0.y += 4.2 + ch * 3.8;
+  const grav = 25.0;
+  const dtStep = 0.055 + ch * 0.025;
 
   const pts = [origin.clone()];
   let prev = origin.clone();
@@ -7518,22 +7555,22 @@ function traceManualOdmParabola() {
   for (let step = 1; step <= ODM_SEGMENTS; step++) {
     const t = step * dtStep;
     const next = new THREE.Vector3(
-      origin.x + v0.x * t + right.x * bendInput * (t * t * 4.2),
+      origin.x + v0.x * t + right.x * bendInput * (t * t * 3.8),
       origin.y + v0.y * t - 0.5 * grav * t * t,
-      origin.z + v0.z * t + right.z * bendInput * (t * t * 4.2)
+      origin.z + v0.z * t + right.z * bendInput * (t * t * 3.8)
     );
     const seg = next.clone().sub(prev);
     const segLen = seg.length();
     if (segLen < 0.001) { pts.push(next); prev = next; continue; }
-    if (totalDist + segLen > ODM_MAX_RANGE) {
-      const remain = Math.max(0, ODM_MAX_RANGE - totalDist);
+    if (totalDist + segLen > curMaxRange) {
+      const remain = Math.max(0, curMaxRange - totalDist);
       next.copy(prev).addScaledVector(seg, remain / segLen);
       seg.subVectors(next, prev);
     }
     const segDir = seg.clone().normalize();
     const curSegLen = seg.length();
 
-    // 1) Exact geometric check against Titans (NO auto-aim magnet!)
+    // 1) Exact geometric check against Titans (NO auto-aim! Plus Tall-Titan Elevation Gate!)
     let titanHit = null, bestTDist = curSegLen;
     for (let ti = 0; ti < titans.length; ti++) {
       const titan = titans[ti];
@@ -7560,8 +7597,11 @@ function traceManualOdmParabola() {
       const pt = titanHit.point;
       pts.push(pt);
       totalDist += bestTDist;
+      const minY = titanHit.titan.minHookY || 0;
+      const tooLow = minY > 0 && player.pos.y < minY;
       hit = {
-        valid: true, kind: 'titan', isTitan: true, titanRef: titanHit.titan,
+        valid: !tooLow, tooLow, minY, kind: tooLow ? 'too_low' : 'titan',
+        isTitan: true, titanRef: titanHit.titan,
         anchor: pt.clone(),
         titanOffset: pt.clone().sub(titanHit.titan.pos),
         targetPos: pt.clone(),
@@ -7572,8 +7612,6 @@ function traceManualOdmParabola() {
       const pt = wHit.point.clone();
       pts.push(pt);
       totalDist += wHit.distance;
-      // Height-based climbing rule: ONLY climb onto a rooftop if you aimed near/on top of the roof (within 2.6m of s.maxY)!
-      // If you hooked low on a tall wall, it pulls you toward the wall and you naturally fall back down!
       let roofY = -1, canClimb = false;
       const targetPos = pt.clone();
       for (let si = 0; si < solids.length; si++) {
@@ -7591,13 +7629,12 @@ function traceManualOdmParabola() {
         }
       }
       hit = {
-        valid: true, kind: canClimb ? 'climb' : 'wall', isTitan: false, titanRef: null,
+        valid: true, tooLow: false, minY: 0, kind: canClimb ? 'climb' : 'wall', isTitan: false, titanRef: null,
         anchor: pt, targetPos, roofY, canClimb, dist: totalDist
       };
       break;
     }
 
-    // Stop if parabola hits ground plane (y <= 0.05)
     if (next.y <= 0.05) {
       next.y = 0.05;
       pts.push(next);
@@ -7607,10 +7644,9 @@ function traceManualOdmParabola() {
     pts.push(next);
     totalDist += curSegLen;
     prev = next;
-    if (totalDist >= ODM_MAX_RANGE - 0.05) break;
+    if (totalDist >= curMaxRange - 0.05) break;
   }
 
-  // Write exact manual parabola vertices into odmPreviewArc
   const posAttr = odmPreviewArc.geometry.attributes.position;
   const lastPt = pts[pts.length - 1];
   for (let i = 0; i <= ODM_SEGMENTS; i++) {
@@ -7619,12 +7655,11 @@ function traceManualOdmParabola() {
   }
   posAttr.needsUpdate = true;
 
-  return { hit, endPt: lastPt, totalDist };
+  return { hit, endPt: lastPt, totalDist, curMaxRange };
 }
 
 function startOdmAim() {
   if (player.hp <= 0) return;
-  // Pressing RMB/E while mid-flight immediately cancels/detaches the active grapple!
   if (odmHook.active) {
     releaseOdmHook();
     showToast('✂️ 已中斷鋼索脫鉤！', '#38bdf8');
@@ -7642,18 +7677,30 @@ function startOdmAim() {
     return;
   }
   odmHook.aiming = true;
+  odmHook.charge = 0;
+  odmHook.chargeTier = 0;
 }
 
 function releaseOdmAimAndLaunch() {
   if (!odmHook.aiming) return;
   const res = traceManualOdmParabola();
   odmHook.aiming = false;
+  odmHook.charge = 0;
+  odmHook.chargeTier = 0;
   odmPreviewArc.visible = false;
   const hit = res.hit;
+  if (hit && hit.tooLow) {
+    odmAnchorRing.visible = false;
+    SFX.empty();
+    showToast(hit.minY >= 3.0
+      ? `🏰 ${hit.titanRef.name} 太高！地面勾不到，請先鉤上屋頂高台再攻擊！`
+      : `⬆️ ${hit.titanRef.name} 體型高大！請先「跳起」或「站上低矮建築」再鉤！`, '#f97316');
+    return;
+  }
   if (!hit || !hit.valid) {
     odmAnchorRing.visible = false;
     SFX.empty();
-    showToast(`📏 未勾中建築或巨人（${ODM_MAX_RANGE}m 內需瞄準目標）！`, '#94a3b8');
+    showToast(`📏 未勾中目標（長按右鍵蓄力可拉長至 ${ODM_MAX_RANGE}m）！`, '#94a3b8');
     return;
   }
   if (player.dashCd > 0 || player.odmGas < 20) {
@@ -7709,14 +7756,23 @@ function updateOdmHook(dt) {
 
   if (odmHook.aiming) {
     odmWireL.visible = false; odmWireR.visible = false;
+    // Smoothly charge grapple range from 12m -> 42m as RMB/E is held!
+    odmHook.charge = Math.min(1, odmHook.charge + dt / ODM_CHARGE_TIME);
+    const tier = odmHook.charge >= 0.99 ? 3 : odmHook.charge >= 0.66 ? 2 : odmHook.charge >= 0.33 ? 1 : 0;
+    if (tier > odmHook.chargeTier) {
+      odmHook.chargeTier = tier;
+      playTone(420 + tier * 240, 520 + tier * 260, 0.05, 'sine', 0.08);
+    }
     const res = traceManualOdmParabola();
     const h = res.hit;
     odmHook.aimHit = h;
     odmHook.aimValid = Boolean(h && h.valid);
+    odmHook.aimTooLow = Boolean(h && h.tooLow);
+    odmHook.aimMinY = h ? (h.minY || 0) : 0;
     odmHook.aimDist = h ? Math.round(h.dist) : Math.round(res.totalDist);
     odmHook.aimKind = h ? h.kind : 'none';
     odmPreviewArc.visible = true;
-    const col = !h ? 0xf43f5e : h.isTitan ? 0xfacc15 : h.canClimb ? 0x4ade80 : 0x38bdf8;
+    const col = !h ? 0xf43f5e : h.tooLow ? 0xf97316 : h.isTitan ? 0xfacc15 : h.canClimb ? 0x4ade80 : 0x38bdf8;
     odmPreviewArc.material.color.setHex(col);
     odmAnchorRing.visible = true;
     odmAnchorRing.position.copy(h ? h.anchor : res.endPt);
@@ -7835,8 +7891,79 @@ function executeTitanNape(t, hitPt) {
     showToast(nextIdx === 3 ? '🔥 警告！超大型巨人 BOSS 現身瑪利亞城牆！' : '⚠️ 新的高階巨人出現在城牆內！', '#fb7185');
   }
 }
+function spawnTitanBoulder(t, targetPos, spreadX = 0, spreadZ = 0) {
+  const isMolten = t.kind === 'colossal';
+  const m = new THREE.Mesh(TITAN_BOULDER_GEO, isMolten ? TITAN_MAGMA_MAT : TITAN_BOULDER_MAT);
+  const bScale = isMolten ? 1.55 : t.tier >= 2 ? 1.25 : 1.0;
+  m.scale.setScalar(bScale);
+  const origin = new THREE.Vector3(
+    t.pos.x - Math.sin(t.yaw) * (0.9 * t.scale) + Math.cos(t.yaw) * (0.7 * t.scale),
+    t.pos.y + 1.95 * t.scale,
+    t.pos.z - Math.cos(t.yaw) * (0.9 * t.scale) - Math.sin(t.yaw) * (0.7 * t.scale)
+  );
+  m.position.copy(origin);
+  m.castShadow = true;
+  scene.add(m);
+  const aim = targetPos.clone();
+  aim.x += spreadX; aim.z += spreadZ;
+  const horizDist = Math.max(4, Math.hypot(aim.x - origin.x, aim.z - origin.z));
+  const flightT = Math.max(0.55, Math.min(1.55, horizDist / (isMolten ? 28 : 31)));
+  const g = 24;
+  const vel = new THREE.Vector3(
+    (aim.x - origin.x) / flightT,
+    (aim.y - origin.y + 0.5 * g * flightT * flightT) / flightT,
+    (aim.z - origin.z) / flightT
+  );
+  titanBoulders.push({
+    mesh: m, pos: origin, vel, g, life: 4.0,
+    rad: isMolten ? 7.8 : t.tier >= 2 ? 6.4 : 5.4,
+    dmg: isMolten ? 40 : t.tier >= 2 ? 32 : 24,
+    molten: isMolten, ownerName: t.name
+  });
+}
+
+function updateTitanBoulders(dt) {
+  for (let i = titanBoulders.length - 1; i >= 0; i--) {
+    const b = titanBoulders[i];
+    b.life -= dt;
+    b.vel.y -= b.g * dt;
+    const prev = b.pos.clone();
+    b.pos.addScaledVector(b.vel, dt);
+    b.mesh.position.copy(b.pos);
+    b.mesh.rotation.x += dt * 5.2;
+    b.mesh.rotation.z += dt * 4.1;
+    if (b.molten && Math.random() < 0.5) spawnSparks(b.pos, 0xf97316, 1, 4.5);
+
+    const step = b.pos.clone().sub(prev);
+    const stepLen = step.length();
+    const hitWorld = stepLen > 0.01 ? raycastWorld(prev, step.clone().divideScalar(stepLen), stepLen) : null;
+    const hitGround = b.pos.y <= 0.7;
+    const pDist = b.pos.distanceTo(_scratchV6.set(player.pos.x, player.pos.y + 1.1, player.pos.z));
+    if (hitWorld || hitGround || pDist < 2.2 || b.life <= 0) {
+      const impactPt = hitWorld ? hitWorld.point.clone() : b.pos.clone();
+      if (impactPt.y < 0.25) impactPt.y = 0.25;
+      SFX.titanFallThud();
+      spawnImpactRing(impactPt, b.molten ? 0xf97316 : 0xd6d3d1, b.rad * 0.55);
+      spawnSparks(impactPt, b.molten ? 0xf97316 : 0xa8a29e, 24, 15);
+      const splashDist = impactPt.distanceTo(_scratchV6.set(player.pos.x, player.pos.y + 1.0, player.pos.z));
+      if (splashDist < b.rad) {
+        const falloff = Math.max(0.45, 1 - splashDist / b.rad);
+        const push = _scratchV5.set(player.pos.x - impactPt.x, 0.5, player.pos.z - impactPt.z).normalize();
+        player.vel.addScaledVector(push, 18 * falloff); player.grounded = false;
+        player.shakeAmt = Math.max(player.shakeAmt, 0.045 * falloff);
+        damagePlayer(Math.round(b.dmg * falloff), impactPt, `遭 ${b.ownerName} 投擲巨石砸中！`);
+      } else if (splashDist < b.rad * 2.2) {
+        player.shakeAmt = Math.max(player.shakeAmt, 0.022);
+      }
+      scene.remove(b.mesh);
+      titanBoulders.splice(i, 1);
+    }
+  }
+}
+
 function updateTitans(dt) {
   if (gameMode !== 'titan') return;
+  updateTitanBoulders(dt);
   for (let i = 0; i < titans.length; i++) {
     const t = titans[i];
     const ud = t.mesh.userData;
@@ -7875,10 +8002,17 @@ function updateTitans(dt) {
     const dist = Math.max(0.01, Math.hypot(dx, dz));
     const frontDot = (dx / dist) * (-Math.sin(t.yaw)) + (dz / dist) * (-Math.cos(t.yaw));
 
-    // Heavy Giant Patrol & Lumbering Momentum: Titans roam city streets and turn SLOWLY with real giant inertia,
-    // locking their facing during slam windups/recoveries so players genuinely see & flank their backs!
+    // Wide Sight-FOV Detection: if a Titan spots the player within 46m in front (~160 deg FOV), it cancels patrol and hunts/rushes/throws!
+    const eyesPos = _scratchV6.set(t.pos.x, t.pos.y + 2.1 * t.scale, t.pos.z);
+    const pTargetPos = new THREE.Vector3(player.pos.x, player.pos.y + 1.1, player.pos.z);
+    const canSeePlayer = dist < 46 && frontDot > 0.12 && !lineBlockedBySolidsOrSmoke(eyesPos, pTargetPos, false);
+
+    // Heavy Giant Patrol & Lumbering Momentum: Titans roam city streets, but once they SPOT you they aggressively engage!
     t.patrolTimer -= dt;
-    if (t.patrolTimer <= 0) {
+    if (canSeePlayer) {
+      t.isPatrolling = false;
+      t.patrolTimer = Math.max(t.patrolTimer, 3.0);
+    } else if (t.patrolTimer <= 0) {
       t.isPatrolling = dist > 20 || (Math.random() < 0.35 && frontDot < 0.2);
       t.patrolTimer = t.isPatrolling ? (3.5 + Math.random() * 3.0) : (4.5 + Math.random() * 3.0);
       t.patrolPt.set((Math.random() - 0.5) * 48, 0, (Math.random() - 0.5) * 48);
@@ -7889,31 +8023,57 @@ function updateTitans(dt) {
     const targetYaw = Math.atan2(-aimDx, -aimDz);
     let dy = targetYaw - t.yaw;
     while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
-    // Locked facing during slam windup, post-attack recovery, or ankle stagger!
     const lockedFacing = t.smashWindup > 0 || t.recoverTimer > 0 || t.staggerTimer > 0;
-    const baseTurn = t.turnSpd || (t.kind === 'colossal' ? 0.32 : 0.72);
+    const baseTurn = t.turnSpd || (t.kind === 'colossal' ? 0.45 : 0.72);
     const effTurn = lockedFacing ? 0.08 : (frontDot < -0.15 ? baseTurn * 0.78 : baseTurn);
     t.yaw += Math.max(-effTurn * dt, Math.min(effTurn * dt, dy));
 
-    // Move along the Titan's OWN lumbering forward direction (Armored Titan gets a devastating Shoulder Rush!)
+    // Sudden Sight-Triggered Bull Rush (Pure, Armored & Attack Titans all surge forward aggressively when spotting you!)
     if (t.chargeCd > 0) t.chargeCd = Math.max(0, t.chargeCd - dt);
-    if (t.kind === 'armored' && t.chargeTimer <= 0 && t.chargeCd <= 0 && t.recoverTimer <= 0 && t.staggerTimer <= 0 && frontDot > 0.55 && dist > 9.5 && dist < 26) {
-      t.chargeTimer = 1.45; t.chargeCd = 6.5; t.chargeHit = false;
+    if (t.throwCd > 0) t.throwCd = Math.max(0, t.throwCd - dt);
+    if (t.kind !== 'colossal' && canSeePlayer && t.chargeTimer <= 0 && t.chargeCd <= 0 && t.throwWindup <= 0 && t.recoverTimer <= 0 && t.staggerTimer <= 0 && frontDot > 0.48 && dist > 9.0 && dist < 30 && player.pos.y < 5.0) {
+      t.chargeTimer = t.kind === 'armored' ? 1.55 : 1.30;
+      t.chargeCd = t.tier >= 2 ? 5.2 : 7.0;
+      t.chargeHit = false;
       SFX.titanRoar();
-      showToast('⚡ 鎧之巨人發動裝甲衝鋒！快飛高或閃開正面！', '#f97316');
+      showToast(`⚡ ${t.name} 鎖定目標發動突衝！快閃開或飛上屋頂！`, '#f97316');
     }
     if (t.chargeTimer > 0) {
       t.chargeTimer -= dt;
-      if (!t.chargeHit && dist < 6.0 && player.pos.y < t.scale * 1.45) {
+      const rushRad = t.tier >= 2 ? 6.8 : 5.8;
+      if (!t.chargeHit && dist < rushRad && player.pos.y < t.scale * 1.55) {
         t.chargeHit = true;
         const knock = new THREE.Vector3(dx / dist, 0.45, dz / dist).normalize();
-        player.vel.x = knock.x * 28; player.vel.z = knock.z * 28; player.vel.y = 12; player.grounded = false;
-        damagePlayer(36, t.pos, '遭鎧之巨人裝甲衝鋒撞碎！');
+        player.vel.x = knock.x * 29; player.vel.z = knock.z * 29; player.vel.y = 12.5; player.grounded = false;
+        damagePlayer(t.tier >= 2 ? 38 : 28, t.pos, `遭 ${t.name} 高速突衝撞碎！`);
       }
-      if (t.chargeTimer <= 0) t.recoverTimer = 1.85; // Wide-open back recovery after armored charge!
+      if (t.chargeTimer <= 0) t.recoverTimer = 1.75; // Open-back recovery after rush!
     }
-    const baseSpd = t.chargeTimer > 0 ? 11.8 : t.spd;
-    const moveSpd = (t.staggerTimer > 0 ? baseSpd * 0.12 : t.recoverTimer > 0 ? baseSpd * 0.15 : baseSpd) * (t.smashWindup > 0 ? 0.12 : 1.0);
+
+    // Boulder / Debris Throw Attack: Punishes players camping on rooftops or standing at medium-long range in front!
+    if (t.throwWindup > 0) {
+      t.throwWindup -= dt;
+      if (ud.armR) ud.armR.rotation.x = -2.75;
+      if (t.throwWindup <= 0) {
+        SFX.titanRoar();
+        const leadTarget = pTargetPos.clone().addScaledVector(player.vel, 0.35);
+        leadTarget.y = Math.max(0.5, player.pos.y + 0.8);
+        spawnTitanBoulder(t, leadTarget, 0, 0);
+        if (t.kind === 'colossal') {
+          spawnTitanBoulder(t, leadTarget, -4.5, 2.2);
+          spawnTitanBoulder(t, leadTarget,  4.5, -2.2);
+        }
+        t.throwCd = t.kind === 'colossal' ? 4.8 : t.tier >= 2 ? 5.4 : 7.2;
+        t.recoverTimer = 1.25;
+      }
+    } else if (canSeePlayer && t.throwCd <= 0 && t.chargeTimer <= 0 && t.smashWindup <= 0 && t.recoverTimer <= 0 && t.staggerTimer <= 0 && frontDot > 0.28 && (dist > 14.5 || player.pos.y >= 3.2)) {
+      t.throwWindup = 0.88;
+      SFX.titanRoar();
+      showToast(`🪨 ${t.name} 抓起巨石準備投擲！快橫移或起跳閃避！`, '#fbbf24');
+    }
+
+    const baseSpd = t.chargeTimer > 0 ? (t.kind === 'armored' ? 12.4 : 11.2) : t.spd;
+    const moveSpd = (t.staggerTimer > 0 ? baseSpd * 0.12 : t.recoverTimer > 0 ? baseSpd * 0.15 : t.throwWindup > 0 ? baseSpd * 0.15 : baseSpd) * (t.smashWindup > 0 ? 0.12 : 1.0);
     const shouldWalk = usePatrol || dist > 4.2;
     if (shouldWalk && moveSpd > 0.1) {
       const fwdX = -Math.sin(t.yaw), fwdZ = -Math.cos(t.yaw);
@@ -7979,55 +8139,55 @@ function updateTitans(dt) {
       }
     }
 
-    // FRONTAL AERIAL SWAT: Stronger & wider anti-air reach for Elite Titans (Armored / Attack / Colossal)!
+    // FRONTAL AERIAL SWAT: Wider, deadlier anti-air reach!
     const isElite = (t.tier || 1) >= 2;
-    const swatCone = t.kind === 'colossal' ? 0.30 : isElite ? 0.38 : 0.62;
-    const swatRange = t.kind === 'colossal' ? 12.2 : isElite ? 10.4 : 7.6;
-    const swatDmg = t.kind === 'colossal' ? 38 : isElite ? 32 : 20;
-    if (t.swatCd <= 0 && t.staggerTimer <= 0 && t.recoverTimer <= 0 && frontDot > swatCone && dist < swatRange && player.pos.y >= 2.2 && player.pos.y <= t.scale * 2.55) {
-      t.swatCd = isElite ? 2.1 : 3.2;
-      t.recoverTimer = isElite ? 1.25 : 1.5;
+    const swatCone = t.kind === 'colossal' ? 0.26 : isElite ? 0.34 : 0.54;
+    const swatRange = t.kind === 'colossal' ? 13.4 : isElite ? 11.4 : 8.6;
+    const swatDmg = t.kind === 'colossal' ? 40 : isElite ? 34 : 24;
+    if (t.swatCd <= 0 && t.staggerTimer <= 0 && t.recoverTimer <= 0 && t.throwWindup <= 0 && frontDot > swatCone && dist < swatRange && player.pos.y >= 2.0 && player.pos.y <= t.scale * 2.65) {
+      t.swatCd = isElite ? 2.0 : 3.0;
+      t.recoverTimer = isElite ? 1.2 : 1.45;
       SFX.titanRoar();
       if (ud.armR) ud.armR.rotation.x = -2.4;
       const knock = new THREE.Vector3(dx / dist, 0.42, dz / dist).normalize();
-      player.vel.x = knock.x * (isElite ? 27 : 22); player.vel.z = knock.z * (isElite ? 27 : 22); player.vel.y = 11.5; player.grounded = false;
+      player.vel.x = knock.x * (isElite ? 28 : 23); player.vel.z = knock.z * (isElite ? 28 : 23); player.vel.y = 11.8; player.grounded = false;
       damagePlayer(swatDmg, t.pos, `遭 ${t.name} 空中巨掌拍碎！`);
-      showToast('⚠️ 高階巨人防空極強！善用右鍵／E 繞背後切後頸！', '#fb7185');
+      showToast('⚠️ 巨人防空範圍擴大！別從正面硬飛！', '#fb7185');
     }
 
     // Heavy earth-shaking Titan footsteps (slower lumbering cadence!)
     t.stepTimer -= dt;
     if (t.stepTimer <= 0 && shouldWalk && moveSpd > 0.5) {
-      t.stepTimer = t.kind === 'colossal' ? 1.55 : t.chargeTimer > 0 ? 0.45 : 1.15;
+      t.stepTimer = t.kind === 'colossal' ? 1.55 : t.chargeTimer > 0 ? 0.42 : 1.15;
       if (dist < 40) {
         const prox = 1 - dist / 40;
         SFX.titanStomp(0.48 * prox);
         if (player.grounded && dist < 24) player.shakeAmt = Math.max(player.shakeAmt, 0.016 * prox);
       }
     }
-    // Telegraphed Ground-Slam attack (Stronger radius & damage for Elite Titans, still leaves open-back recovery!)
+    // Telegraphed Ground-Slam attack (Expanded danger shockwave radius!)
     t.smashCd = Math.max(0, t.smashCd - dt);
     if (t.smashWindup > 0) {
       t.smashWindup -= dt;
       if (t.smashWindup <= 0) {
-        SFX.titanStomp(0.85);
-        const slamPt = new THREE.Vector3(t.pos.x - Math.sin(t.yaw) * 3.8, 0.3, t.pos.z - Math.cos(t.yaw) * 3.8);
-        const slamRad = t.kind === 'colossal' ? 10.6 : isElite ? 8.4 : 6.8;
-        const slamDmg = t.kind === 'colossal' ? 44 : isElite ? 36 : 28;
-        spawnImpactRing(slamPt, 0xf97316, slamRad * 0.45);
-        spawnSparks(slamPt, 0xd6d3d1, 24, 15);
+        SFX.titanStomp(0.88);
+        const slamPt = new THREE.Vector3(t.pos.x - Math.sin(t.yaw) * 4.0, 0.3, t.pos.z - Math.cos(t.yaw) * 4.0);
+        const slamRad = t.kind === 'colossal' ? 11.8 : isElite ? 9.6 : 7.8;
+        const slamDmg = t.kind === 'colossal' ? 46 : isElite ? 38 : 30;
+        spawnImpactRing(slamPt, 0xf97316, slamRad * 0.48);
+        spawnSparks(slamPt, 0xd6d3d1, 26, 16);
         const pDist = Math.hypot(player.pos.x - slamPt.x, player.pos.z - slamPt.z);
-        if (pDist < slamRad && player.pos.y < t.scale * (isElite ? 1.15 : 0.85)) {
+        if (pDist < slamRad && player.pos.y < t.scale * (isElite ? 1.25 : 0.95)) {
           damagePlayer(slamDmg, t.pos, `遭到 ${t.name} 毀滅重擊踩碎！`);
-          player.vel.y = 12.5; player.grounded = false;
+          player.vel.y = 13.0; player.grounded = false;
         }
-        t.smashCd = isElite ? 2.8 : 3.8;
-        t.recoverTimer = isElite ? 1.65 : 2.0; // Wide-open back recovery window after heavy slam!
+        t.smashCd = isElite ? 2.6 : 3.5;
+        t.recoverTimer = isElite ? 1.6 : 1.9;
       }
-    } else if (t.smashCd <= 0 && t.recoverTimer <= 0 && t.chargeTimer <= 0 && frontDot > (isElite ? 0.22 : 0.35) && dist < (isElite ? 10.8 : 8.6) && player.pos.y < t.scale * 1.25 && t.staggerTimer <= 0) {
-      t.smashWindup = t.kind === 'colossal' ? 1.05 : isElite ? 0.85 : 1.15;
+    } else if (t.smashCd <= 0 && t.recoverTimer <= 0 && t.chargeTimer <= 0 && t.throwWindup <= 0 && frontDot > (isElite ? 0.18 : 0.32) && dist < (isElite ? 11.6 : 9.4) && player.pos.y < t.scale * 1.3 && t.staggerTimer <= 0) {
+      t.smashWindup = t.kind === 'colossal' ? 1.0 : isElite ? 0.82 : 1.08;
       SFX.titanRoar();
-      showToast(`⚠️ ${t.name} 舉手蓄力重擊！快按右鍵／E 飛上背後切後頸！`, '#fbbf24');
+      showToast(`⚠️ ${t.name} 舉手蓄力重擊！快逃出衝擊範圍！`, '#fbbf24');
     }
     updateHpBarSprite(t.mesh, t.hp, t.maxHp, false, true);
   }
@@ -9305,20 +9465,31 @@ function animate(now) {
 
     if (gameMode === 'titan') {
       const gasPct = Math.max(0, Math.min(100, Math.round(player.odmGas)));
-      const cdFrac = player.dashCd > 0 ? Math.max(0, 1 - player.dashCd / player.maxDashCd) : (gasPct / 100);
-      DOM.dashFill.style.width = `${Math.round(cdFrac * 100)}%`;
-      DOM.dashFill.style.background = player.dashCd > 0 ? 'linear-gradient(90deg, #f59e0b, #fbbf24)' : gasPct < 25 ? 'linear-gradient(90deg, #ef4444, #f97316)' : 'linear-gradient(90deg, #38bdf8, #22d3ee)';
+      const barFrac = odmHook.aiming ? odmHook.charge : (player.dashCd > 0 ? Math.max(0, 1 - player.dashCd / player.maxDashCd) : (gasPct / 100));
+      DOM.dashFill.style.width = `${Math.round(barFrac * 100)}%`;
+      DOM.dashFill.style.background = odmHook.aiming
+        ? (odmHook.aimTooLow ? 'linear-gradient(90deg, #f97316, #ef4444)' : 'linear-gradient(90deg, #4ade80, #38bdf8)')
+        : player.dashCd > 0 ? 'linear-gradient(90deg, #f59e0b, #fbbf24)'
+        : gasPct < 25 ? 'linear-gradient(90deg, #ef4444, #f97316)' : 'linear-gradient(90deg, #38bdf8, #22d3ee)';
       let dashStr = `GAS ${gasPct}%`;
-      let hintStr = `⚡ ODM 氣瓶 ${gasPct}% (按住右鍵/E 手控拋物線｜放開射出)`;
+      const slideTag = player.slideCd > 0.05 ? `｜滑鏟 ${player.slideCd.toFixed(1)}s` : '';
+      let hintStr = `⚡ ODM ${gasPct}% (長按右鍵蓄力 12~42m)${slideTag}`;
       if (odmHook.aiming) {
-        dashStr = !odmHook.aimValid ? `未命中 (${ODM_MAX_RANGE}m)` : odmHook.aimKind === 'titan' ? `⚔️ 巨人 ${odmHook.aimDist}m` : odmHook.aimKind === 'climb' ? `🧗 屋頂可攀 ${odmHook.aimDist}m` : `🧱 牆面低處 ${odmHook.aimDist}m`;
-        hintStr = '🎯 放開射出鉤索｜左鍵 / 空白鍵 / X 立即取消';
+        const chPct = Math.round(odmHook.charge * 100);
+        const curR = Math.round(odmHook.curRange);
+        dashStr = odmHook.aimTooLow
+          ? (odmHook.aimMinY >= 3.0 ? '🏰 需上屋頂才能鉤!' : '⬆️ 跳起/上建物才能鉤!')
+          : !odmHook.aimValid ? `蓄力 ${chPct}% (${curR}m)`
+          : odmHook.aimKind === 'titan' ? `⚔️ 巨人 ${odmHook.aimDist}m`
+          : odmHook.aimKind === 'climb' ? `🧗 屋頂可攀 ${odmHook.aimDist}m`
+          : `🧱 牆面低處 ${odmHook.aimDist}m`;
+        hintStr = `🎯 蓄力 ${chPct}% (射程 ${curR}/${ODM_MAX_RANGE}m)｜左鍵/空白鍵 取消`;
       } else if (odmHook.active) {
         dashStr = '鉤索牽引中';
-        hintStr = '✂️ A/D 擺盪方向｜按 空白鍵 / 右鍵 隨時脫鉤取消';
+        hintStr = '✂️ A/D 擺盪｜按 空白鍵 / 右鍵 隨時中斷脫鉤';
       } else if (player.dashCd > 0.05) {
         dashStr = `補充 ${player.dashCd.toFixed(1)}s`;
-        hintStr = `⏳ 鉤索補充冷卻中 (無法連續使用) • GAS ${gasPct}%`;
+        hintStr = `⏳ 鉤索補充中 • GAS ${gasPct}%${slideTag}`;
       }
       if (dashStr !== DOM._lastDashStr) { DOM._lastDashStr = dashStr; DOM.dashLabel.textContent = dashStr; }
       if (hintStr !== DOM._lastDashHint && DOM.dashHint) { DOM._lastDashHint = hintStr; DOM.dashHint.textContent = hintStr; }
