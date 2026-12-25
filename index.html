@@ -2,8 +2,11 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>RIVALS ARENA v9.1 PRO — 正統進擊巨人・高難度立體機動・純兵種鎖定武裝</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>RIVALS ARENA v9.4 PRO — 正統進擊巨人・手控蓄力拋物線・手機橫向全螢幕</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -577,37 +580,47 @@
   #reloadTrack { margin-top: 6px; height: 4px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; opacity: 0; transition: opacity 0.12s; }
   #reloadFill { height: 100%; width: 0%; background: var(--gold); }
 
-  /* ── Touch Controls (Mobile / Tablet — Pro Dual-Thumb + Drag-to-Aim!) ── */
+  /* ── Touch Controls (Mobile / Tablet — Zero-Overlap Ergonomic Landscape & Portrait!) ── */
   #touchControls { display: none; position: fixed; inset: 0; pointer-events: none; z-index: 9; touch-action: none; }
   @media (pointer: coarse) { #touchControls.active { display: block; } }
   #touchControls.active.touch-on { display: block; }
   #tLookZone { display: none; }
   .tBtn {
     position: absolute; pointer-events: auto; z-index: 2; border-radius: 50%; touch-action: none;
-    background: rgba(15, 23, 42, 0.56); border: 1.5px solid rgba(255,255,255,0.38);
+    background: rgba(15, 23, 42, 0.56); border: 1.5px solid rgba(255,255,255,0.40);
     color: #fff; font-weight: 900; font-size: 12px; display: flex; align-items: center; justify-content: center;
+    text-align: center; line-height: 1.08;
     box-shadow: 0 4px 12px rgba(2,6,23,0.45); backdrop-filter: blur(4px);
   }
   .tBtn:active, .tBtn.on { transform: scale(0.92); filter: brightness(1.22); }
-  #tFire { right: 18px; bottom: 92px; width: 72px; height: 72px; font-size: 14px; background: rgba(244,63,94,0.72); border-color: #fda4af; }
-  #tAds { right: 24px; bottom: 174px; width: 52px; height: 52px; background: rgba(30,41,59,0.72); }
-  #tJump { right: 98px; bottom: 86px; width: 52px; height: 52px; }
-  #tSlide { right: 98px; bottom: 146px; width: 50px; height: 50px; }
-  #tDash { right: 156px; bottom: 102px; width: 50px; height: 50px; background: rgba(14,165,233,0.68); border-color: #7dd3fc; }
-  #tMelee { right: 156px; bottom: 160px; width: 48px; height: 48px; background: rgba(245,158,11,0.64); border-color: #fde047; }
-  #tReload { right: 92px; bottom: 204px; width: 44px; height: 44px; font-size: 11px; }
-  #tCrouch { left: 138px; bottom: 88px; width: 46px; height: 46px; }
-  #tCrouch.on { background: rgba(34,197,94,0.72); border-color: #86efac; }
-  #tUtil { left: 138px; bottom: 144px; width: 46px; height: 46px; background: rgba(168,85,247,0.62); border-color: #d8b4fe; }
+  /* Default Landscape Mobile / Tablet Ergonomic COD-Mobile Layout (Zero Overlap!) */
   #tPad {
-    position: absolute; left: 18px; bottom: 84px; width: 110px; height: 110px; z-index: 2;
-    border-radius: 50%; background: rgba(15, 23, 42, 0.36); border: 1.5px solid rgba(255,255,255,0.32);
+    position: absolute; left: calc(20px + env(safe-area-inset-left, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    width: 108px; height: 108px; z-index: 2;
+    border-radius: 50%; background: rgba(15, 23, 42, 0.36); border: 1.5px solid rgba(255,255,255,0.34);
     pointer-events: auto; touch-action: none;
   }
   #tKnob {
-    position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px;
-    border-radius: 50%; background: rgba(56, 189, 248, 0.72); border: 1.5px solid #fff;
+    position: absolute; left: 50%; top: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px;
+    border-radius: 50%; background: rgba(56, 189, 248, 0.74); border: 1.5px solid #fff;
   }
+  #tUtil   { left: calc(140px + env(safe-area-inset-left, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; font-size: 11px; background: rgba(168,85,247,0.62); border-color: #d8b4fe; }
+  #tCrouch { left: calc(140px + env(safe-area-inset-left, 0px)); bottom: calc(70px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; font-size: 12px; }
+  #tCrouch.on { background: rgba(34,197,94,0.74); border-color: #86efac; }
+
+  #tFire   { right: calc(20px + env(safe-area-inset-right, 0px));  bottom: calc(22px + env(safe-area-inset-bottom, 0px));  width: 72px; height: 72px; font-size: 14px; background: rgba(244,63,94,0.74); border-color: #fda4af; }
+  #tJump   { right: calc(104px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px));  width: 50px; height: 50px; font-size: 12px; }
+  #tSlide  { right: calc(164px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px));  width: 46px; height: 46px; font-size: 12px; }
+  #tAds    { right: calc(102px + env(safe-area-inset-right, 0px)); bottom: calc(80px + env(safe-area-inset-bottom, 0px));  width: 52px; height: 52px; font-size: 12px; background: rgba(14,165,233,0.68); border-color: #7dd3fc; }
+  #tDash   { right: calc(162px + env(safe-area-inset-right, 0px)); bottom: calc(76px + env(safe-area-inset-bottom, 0px));  width: 46px; height: 46px; font-size: 11px; background: rgba(14,165,233,0.58); border-color: #7dd3fc; }
+  #tMelee  { right: calc(22px + env(safe-area-inset-right, 0px));  bottom: calc(106px + env(safe-area-inset-bottom, 0px)); width: 46px; height: 46px; font-size: 12px; background: rgba(245,158,11,0.66); border-color: #fde047; }
+  #tReload { right: calc(80px + env(safe-area-inset-right, 0px));  bottom: calc(140px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; font-size: 11px; }
+
+  /* Titan Mode Mobile Declutter: hide unused gun/utility buttons & slot bar so 5 core AoT buttons have tons of space! */
+  body.titan-touch #tDash, body.titan-touch #tMelee, body.titan-touch #tUtil, body.titan-touch #tCrouch, body.titan-touch #slotBar { display: none !important; }
+  body.titan-touch #tAds { width: 62px; height: 62px; font-size: 12px; background: rgba(14,165,233,0.78); border-color: #38bdf8; }
+  body.titan-touch #tFire { background: rgba(245,158,11,0.82); border-color: #fde047; }
+  body.titan-touch #tReload { right: calc(26px + env(safe-area-inset-right, 0px)); bottom: calc(108px + env(safe-area-inset-bottom, 0px)); width: 48px; height: 48px; }
 
   /* ── Overlays (Menu, Pause, Loadout, Settings, End) ── */
   .overlay {
@@ -763,21 +776,50 @@
     .hintText { font-size: 11px !important; margin-top: 8px !important; }
     .statGrid { grid-template-columns: repeat(2, 1fr); }
     #topLeft, #radarWrap, #radarTag { display: none; }
-    #topBar { top: 6px; padding: 4px 10px; gap: 8px; transform: translateX(-50%) scale(0.86); transform-origin: top center; }
-    #topRight { top: 8px; right: 8px; gap: 4px; }
+    #topBar { top: 6px; padding: 4px 10px; gap: 8px; transform: translateX(-50%) scale(0.84); transform-origin: top center; }
+    #topRight { top: 6px; right: calc(8px + env(safe-area-inset-right, 0px)); gap: 4px; }
     .miniPill { padding: 5px 8px; font-size: 12px; }
-    .slot { width: 52px; height: 48px; border-radius: 9px; }
-    .slot .sIcon { font-size: 17px; }
-    .slot .sName { font-size: 9px; }
-    #slotBar { bottom: 8px; gap: 5px; }
-    #hpPanel { width: 134px; left: 8px; bottom: 8px; padding: 7px 9px; }
-    #hpNum { font-size: 20px; }
-    #hpMax { font-size: 10px; }
+    /* Move HP & Ammo Panels to TOP corners on mobile so they NEVER overlap Joystick, Action Buttons, or SlotBar! */
+    #hpPanel {
+      width: 152px; left: calc(8px + env(safe-area-inset-left, 0px)); top: 8px; bottom: auto;
+      padding: 6px 8px; border-radius: 10px;
+    }
+    #hpNum { font-size: 18px; }
+    #hpMax { font-size: 9px; }
+    #dashTrack { margin-top: 5px; height: 4px; }
     #dashText { font-size: 8px; }
-    #ammoPanel { min-width: 96px; right: 8px; bottom: 8px; padding: 7px 9px; }
-    #wLabel { font-size: 9px; }
-    #ammoCount { font-size: 22px; }
-    #ammoCount span.res { font-size: 12px; }
+    #dashHint { display: none; }
+    #ammoPanel {
+      min-width: 96px; right: calc(8px + env(safe-area-inset-right, 0px)); top: 42px; bottom: auto;
+      padding: 5px 8px; border-radius: 10px;
+    }
+    #wLabel { font-size: 8.5px; }
+    #ammoCount { font-size: 20px; }
+    #ammoCount span.res { font-size: 11px; }
+    #slotBar { bottom: calc(6px + env(safe-area-inset-bottom, 0px)); gap: 4px; }
+    .slot { width: 46px; height: 42px; border-radius: 8px; }
+    .slot .sKey { display: none; }
+    .slot .sIcon { font-size: 16px; }
+    .slot .sName { font-size: 8.5px; }
+    #killFeed { top: 86px; right: 8px; font-size: 10px; max-width: 160px; }
+  }
+  /* Dedicated Portrait Mobile Layout (Zero Overlap even on 360px narrow vertical screens!) */
+  @media (max-width: 640px) and (orientation: portrait) {
+    #hpPanel { top: 54px; width: 146px; }
+    #ammoPanel { top: 54px; min-width: 92px; }
+    #tPad { left: 10px; bottom: calc(58px + env(safe-area-inset-bottom, 0px)); width: 92px; height: 92px; }
+    #tKnob { width: 38px; height: 38px; margin: -19px 0 0 -19px; }
+    #tCrouch { left: 12px; bottom: calc(160px + env(safe-area-inset-bottom, 0px)); width: 40px; height: 40px; font-size: 11px; }
+    #tUtil   { left: 58px; bottom: calc(160px + env(safe-area-inset-bottom, 0px)); width: 40px; height: 40px; font-size: 10px; }
+    #tFire   { right: 10px;  bottom: calc(60px + env(safe-area-inset-bottom, 0px));  width: 64px; height: 64px; font-size: 13px; }
+    #tJump   { right: 82px;  bottom: calc(60px + env(safe-area-inset-bottom, 0px));  width: 46px; height: 46px; font-size: 11px; }
+    #tAds    { right: 12px;  bottom: calc(132px + env(safe-area-inset-bottom, 0px)); width: 50px; height: 50px; font-size: 11px; }
+    #tSlide  { right: 70px;  bottom: calc(116px + env(safe-area-inset-bottom, 0px)); width: 44px; height: 44px; font-size: 11px; }
+    #tDash   { right: 120px; bottom: calc(116px + env(safe-area-inset-bottom, 0px)); width: 42px; height: 42px; font-size: 10px; }
+    #tMelee  { right: 14px;  bottom: calc(190px + env(safe-area-inset-bottom, 0px)); width: 42px; height: 42px; font-size: 11px; }
+    #tReload { right: 64px;  bottom: calc(170px + env(safe-area-inset-bottom, 0px)); width: 42px; height: 42px; font-size: 10px; }
+    body.titan-touch #tReload { right: 14px; bottom: calc(194px + env(safe-area-inset-bottom, 0px)); width: 46px; height: 46px; }
+  }
   }
   body.mobile-compact #menuLoadout.m-collapsed { display: none; }
 </style>
@@ -910,6 +952,7 @@
   <div id="killFeed"></div>
 
   <div id="topRight">
+    <button class="miniPill" id="fsHudBtn" title="全螢幕／橫向">⛶</button>
     <button class="miniPill" id="hudLoadoutBtn" title="切換配裝 (B)">🎒 配裝</button>
     <button class="miniPill" id="muteBtn" title="靜音 (M)">🔊</button>
     <button class="miniPill" id="pauseBtn" title="暫停 (ESC)">⏸</button>
@@ -1057,6 +1100,7 @@
 
     <div class="ctaRow">
       <button class="cta" id="playBtn">開始對決</button>
+      <button class="cta alt" id="fsLobbyBtn">⛶ 全螢幕橫向</button>
       <button class="cta alt" id="openSetBtn">⚙ 設定</button>
     </div>
     <div class="hintText" id="lobbyHintText" style="font-size:14px; opacity:0.86; margin-top:12px;">
@@ -4663,6 +4707,7 @@ function startMatch() {
   } else if (gameMode === 'titan') {
     roundTimer = 180; startRound(false, 2.5);
   } else startRound();
+  syncMobileTouchLabels();
   requestLock();
 }
 
@@ -8547,12 +8592,55 @@ function renderLoadoutGrid(cid) {
 // 17. INPUT, POINTER LOCK & TOUCH CONTROLS
 // ============================================================
 const isTouchDevice = () => Boolean(window.matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window && navigator.maxTouchPoints > 0));
+function syncMobileTouchLabels() {
+  const isTitanTouch = isTouchDevice() && gameMode === 'titan';
+  document.body.classList.toggle('titan-touch', isTitanTouch);
+  const f = document.getElementById('tFire');
+  const a = document.getElementById('tAds');
+  const j = document.getElementById('tJump');
+  const r = document.getElementById('tReload');
+  if (f) f.textContent = isTitanTouch ? '斬擊' : '射擊';
+  if (a) a.textContent = isTitanTouch ? '蓄力鉤' : '鏡';
+  if (j) j.textContent = isTitanTouch ? '跳/脫' : '跳';
+  if (r) r.textContent = isTitanTouch ? '換刀' : '換彈';
+}
+async function toggleFullscreenLandscape() {
+  const docEl = document.documentElement;
+  const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+  if (fsEl) {
+    try {
+      if (document.exitFullscreen) await document.exitFullscreen();
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+    } catch (e) {}
+    return;
+  }
+  const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen || docEl.msRequestFullscreen;
+  if (!req || isIOS) {
+    const msg = '📱 iPhone Safari 限制網頁全螢幕：請直接將手機「橫放」，或點瀏覽器下方「分享 ➔ 加入主畫面」開啟即可真正無邊框全螢幕！';
+    showToast(msg, '#38bdf8');
+    const ht = document.getElementById('lobbyHintText');
+    if (ht) { ht.textContent = msg; ht.style.color = '#7dd3fc'; }
+    return;
+  }
+  try {
+    await req.call(docEl, { navigationUI: 'hide' });
+    if (isTouchDevice() && screen.orientation && screen.orientation.lock) {
+      try { await screen.orientation.lock('landscape'); } catch (e) {}
+    }
+    showToast('⛶ 已切換全螢幕模式！', '#4ade80');
+  } catch (e) {
+    showToast('📱 請直接將手機橫放以獲得最佳視野！', '#38bdf8');
+  }
+}
 function applyMobileLayoutMode() {
   const touch = isTouchDevice();
   const compact = touch || window.innerWidth <= 820 || window.innerHeight <= 540;
   document.body.classList.toggle('mobile-compact', compact);
   const tc = document.getElementById('touchControls');
   if (tc) tc.classList.toggle('touch-on', touch);
+  syncMobileTouchLabels();
   const tog = document.getElementById('mobileLoadoutToggle');
   const ml = document.getElementById('menuLoadout');
   if (tog && ml) {
@@ -8566,7 +8654,7 @@ function applyMobileLayoutMode() {
   }
   const ht = document.getElementById('lobbyHintText');
   if (ht && touch) {
-    ht.textContent = '📱 手機操作：左搖桿移動｜拖曳空白畫面轉視角｜按住射擊也可拖曳瞄準｜點下方格子切換武器';
+    ht.textContent = '📱 建議「橫放手機」或點上方「⛶ 全螢幕橫向」！左搖桿移動｜拖曳空白畫面轉視角｜按住射擊也可拖曳瞄準';
   }
 }
 function hideAllOverlays() {
@@ -8679,6 +8767,18 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
   applyMobileLayoutMode();
 });
+window.addEventListener('orientationchange', () => {
+  setTimeout(() => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    applyMobileLayoutMode();
+  }, 160);
+});
+const _fsLobbyBtn = document.getElementById('fsLobbyBtn');
+if (_fsLobbyBtn) _fsLobbyBtn.addEventListener('click', toggleFullscreenLandscape);
+const _fsHudBtn = document.getElementById('fsHudBtn');
+if (_fsHudBtn) _fsHudBtn.addEventListener('click', toggleFullscreenLandscape);
 
 // Pro Multi-Touch Controls (Dual-Thumb Move + Full-Screen Drag Look + Fire-Drag Aim + Tap Slots!)
 {
