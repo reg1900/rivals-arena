@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>RIVALS ARENA v9.6 PRO — 左右雙鉤連射・過關3-2-1倒數・滑鏟雙腳・腰際立體機動</title>
+<title>RIVALS ARENA v9.7 PRO — 5關巨人討伐・8隻奇行種潮・子彈時間雙鉤・原作替刃雙刀</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -376,6 +376,34 @@
       linear-gradient(-32deg, transparent 47.5%, rgba(254, 240, 138, 0.95) 49.5%, rgba(255, 255, 255, 1) 50%, rgba(244, 63, 94, 0.9) 50.8%, transparent 52.8%),
       radial-gradient(circle at center, rgba(255, 255, 255, 0.12) 0%, rgba(225, 29, 72, 0.42) 100%);
     transition: opacity 0.22s ease-out;
+  }
+  /* High-Pressure ODM Waist Gas Jet Visual Overlay */
+  #jetStreamOverlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 8; opacity: 0;
+    background:
+      radial-gradient(ellipse 32% 65% at 0% 82%, rgba(240, 249, 255, 0.72), rgba(56, 189, 248, 0.36) 45%, transparent 78%),
+      radial-gradient(ellipse 32% 65% at 100% 82%, rgba(240, 249, 255, 0.72), rgba(56, 189, 248, 0.36) 45%, transparent 78%),
+      repeating-conic-gradient(from 0deg at 50% 50%, rgba(224, 242, 254, 0.14) 0deg 2deg, transparent 2deg 11deg);
+    transition: opacity 0.16s ease-out;
+  }
+  /* Refined Low-Profile FPS Slide Motion Overlay */
+  #slideBlurOverlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 7; opacity: 0;
+    background: linear-gradient(0deg, rgba(15, 23, 42, 0.42) 0%, rgba(56, 189, 248, 0.14) 18%, transparent 45%);
+    transition: opacity 0.14s ease-out;
+  }
+  /* Grapple-Approach Tactical Bullet-Time Vignette */
+  #bulletTimeOverlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 8; opacity: 0;
+    box-shadow: inset 0 0 95px rgba(56, 189, 248, 0.58), inset 0 0 32px rgba(250, 204, 21, 0.42);
+    background: radial-gradient(circle at center, transparent 58%, rgba(14, 165, 233, 0.18) 100%);
+    transition: opacity 0.14s ease-out;
+  }
+  #bulletTimeTag {
+    position: fixed; left: 50%; top: 18%; transform: translateX(-50%);
+    padding: 4px 14px; border-radius: 999px; font-size: 12px; font-weight: 900; letter-spacing: 1.4px;
+    background: rgba(15, 23, 42, 0.82); border: 1.5px solid #38bdf8; color: #7dd3fc;
+    text-shadow: 0 0 10px rgba(56, 189, 248, 0.85); pointer-events: none;
   }
 
   /* Minimap Radar (Top-right) */
@@ -904,6 +932,9 @@
   <div class="jpSub" id="titanJpSub">斬撃準備 • 左鍵揮刀！</div>
 </div>
 <div id="titanSlashFlash"></div>
+<div id="jetStreamOverlay"></div>
+<div id="slideBlurOverlay"></div>
+<div id="bulletTimeOverlay"><div id="bulletTimeTag">⏱️ 子彈時間 • 鎖定下一鉤／揮刀斬殺！</div></div>
 
 <div id="dmgArcWrap">
   <div class="dmgArcItem"></div>
@@ -1033,7 +1064,7 @@
 <div id="menuOverlay" class="overlay show">
   <div class="card">
     <div class="brandTitle">RIVALS ARENA</div>
-    <div class="brandSub">Three.js PBR Pro • v9.6 PRO • 左右雙鉤連射・滑鏟見雙腳・三關3-2-1倒數・移速跳躍1.2x</div>
+    <div class="brandSub">Three.js PBR Pro • v9.7 PRO • 5關巨人討伐(第4關8隻潮)・子彈時間雙鉤・原作替刃雙刀・走梯</div>
     <div id="careerBanner"></div>
 
     <div class="rowGroup">
@@ -1438,7 +1469,7 @@ const FFA_BOT_PROFILES = [
 const ffaBots = [];
 let ffaPlayerScore = 0, ffaPlayerRespawn = 0, ffaWinnerName = '', ffaWinnerScore = 0, ffaLastKillerIdx = -1;
 const titans = [];
-const TITAN_WIN_KILLS = 6; // Stage 1 (1) + Stage 2 (2) + Stage 3 (3) = 6 Titans!
+const TITAN_WIN_KILLS = 16; // Stage 1 (1) + Stage 2 (2) + Stage 3 (2) + Stage 4 (8!) + Stage 5 Boss (3) = 16!
 let titanKills = 0, titanWaveSpawned = 0, titanStage = 1, titanStageDelay = 0;
 let pvpFormat = '3v3'; // '3v3' | '2v2_mix' | '2v2_coop' | '1v1'
 let sim3v3Active = false;
@@ -2115,6 +2146,21 @@ const SFX = {
     playTone(95, 42, 0.72, 'triangle', 0.28, 0.04);
     playNoise(0.55, 420, 'bandpass', 0.28, 1.4, 0.05);
   },
+  odmJet() {
+    ensureAudio();
+    // Pure high-pressure compressed ODM gas thruster blast (ZERO jump chirp!)
+    playNoise(0.46, 2600, 'bandpass', 0.52, 0.75);
+    playNoise(0.36, 4600, 'highpass', 0.36, 0.9, 0.02);
+    playTone(165, 42, 0.22, 'sine', 0.42);
+    playTone(680, 1280, 0.18, 'sawtooth', 0.08, 0.03);
+  },
+  bulletTime() {
+    ensureAudio();
+    // Dramatic anime slow-mo time-warp drop!
+    playTone(280, 62, 0.36, 'sine', 0.34);
+    playTone(540, 130, 0.28, 'triangle', 0.14, 0.02);
+    playNoise(0.24, 900, 'lowpass', 0.22);
+  },
   titanHookLock() {
     ensureAudio();
     // Sharp metallic ODM steel anchor CLANG + rising anime lock-on chime!
@@ -2727,6 +2773,36 @@ function addRamp(w, h, d, x, z, axis, slopeDir, colorHex = 0xe2e8f0, baseY = 0) 
   raycastMeshes.push(m);
   return m;
 }
+function addWoodStairs(w, h, d, x, z, axis, slopeDir, baseY = 0, stepCol = 0xb45309) {
+  // Smooth walkable collision ramp + visible Roblox-style 3D wooden steps & side handrails!
+  addRamp(w, h, d, x, z, axis, slopeDir, stepCol, baseY);
+  const steps = Math.max(4, Math.round(h * 2.2));
+  const stepMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.78, metalness: 0.05 });
+  const railMat = new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.72, metalness: 0.08 });
+  for (let i = 0; i < steps; i++) {
+    const frac = (i + 0.5) / steps;
+    const sy = baseY + frac * h;
+    const tPos = slopeDir > 0 ? (-0.5 + frac) : (0.5 - frac);
+    const sx = axis === 'x' ? x + tPos * w : x;
+    const sz = axis === 'z' ? z + tPos * d : z;
+    const sw = axis === 'x' ? (w / steps) * 1.05 : w + 0.08;
+    const sd = axis === 'z' ? (d / steps) * 1.05 : d + 0.08;
+    const tread = new THREE.Mesh(new THREE.BoxGeometry(sw, 0.14, sd), stepMat);
+    tread.position.set(sx, sy, sz); tread.castShadow = tread.receiveShadow = true;
+    mapGroup.add(tread);
+  }
+  for (const sgn of [-1, 1]) {
+    for (let k = 0; k <= 2; k++) {
+      const f = k / 2;
+      const py = baseY + f * h + 0.55;
+      const tp = slopeDir > 0 ? (-0.45 + f * 0.9) : (0.45 - f * 0.9);
+      const px = axis === 'x' ? x + tp * w : x + sgn * (w * 0.48);
+      const pz = axis === 'z' ? z + tp * d : z + sgn * (d * 0.48);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.0, 0.16), railMat);
+      post.position.set(px, py, pz); mapGroup.add(post);
+    }
+  }
+}
 function addJumpPad(x, y, z, power = 19.5) {
   const base = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.75, 0.22, 18), new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.32, metalness: 0.25 }));
   base.position.set(x, y + 0.11, z);
@@ -3031,9 +3107,11 @@ function buildMap(mapId) {
     // Cobblestone wide central avenue & cross street
     addBlock(14, 0.04, ARENA_D * 2 - 4, 0, 0.02, 0, 0x94a3b8, { solid: false, noTex: true, cast: false });
     addBlock(ARENA_W * 2 - 4, 0.04, 14, 0, 0.02, 0, 0x94a3b8, { solid: false, noTex: true, cast: false });
-    // Central Scout Regiment Monument Fountain Base
+    // Central Scout Regiment Monument Fountain Base + 2 selective stone staircases to walk up!
     addBlock(8, 2.4, 8, 0, 1.2, 0, 0xcbd5e1, { bg: '#cbd5e1', line: '#64748b' });
     addBlock(8.4, 0.25, 8.4, 0, 2.45, 0, 0x38bdf8, { solid: false, noTex: true });
+    addWoodStairs(3.8, 2.4, 4.8, 0,  6.4, 'z', -1, 0, 0x94a3b8);
+    addWoodStairs(3.8, 2.4, 4.8, 0, -6.4, 'z',  1, 0, 0x94a3b8);
     addJumpPad(0, 2.4, 0, 28); // Center fountain super steam launch pad!
 
     // Helper for Medieval European Houses with 100% FLAT, FLUSH, STANDABLE Rooftop Terraces (zero blocking overhangs!)
@@ -3058,9 +3136,11 @@ function buildMap(mapId) {
     addTownHouse(-38,   0, 10, 9.4, 14, 0x7c2d12);
     addTownHouse( 38,   0, 10, 9.4, 14, 0x7c2d12);
 
-    // 4 Low-Tier Tactical Stepping Roofs / Market Sheds (3.8m–4.6m high) so players can vault up onto tall roofs or hook tall Titans!
+    // 4 Low-Tier Tactical Stepping Roofs / Market Sheds (3.8m–4.6m high) + 2 selective walkable wooden staircases on the front two!
     addTownHouse(-13,  18, 6.5, 3.6, 6.5, 0x92400e);
+    addWoodStairs(3.0, 4.2, 6.8, -13, 24.6, 'z', -1, 0, 0xb45309);
     addTownHouse( 13,  18, 6.5, 4.0, 6.5, 0x92400e);
+    addWoodStairs(3.0, 4.6, 7.2,  13, 24.8, 'z', -1, 0, 0xb45309);
     addTownHouse(-13, -18, 6.5, 4.2, 6.5, 0x92400e);
     addTownHouse( 13, -18, 6.5, 3.8, 6.5, 0x92400e);
     // 4 Tall Standable Wall-Guard Watchtowers (12.0m high, wide 9x9 deck) + Steam Jump Pads!
@@ -4380,7 +4460,7 @@ let hitmarkerTimer = 0, keys = {}, mouseDownL = false, mouseDownR = false, point
 const viewKickSpring = { p: 0, pv: 0, y: 0, yv: 0 };
 const gunKickSpring  = { z: 0, zv: 0, p: 0, pv: 0 };
 let chBloom = 0;
-const fxTimers = { muzzle: 0, dmgVig: 0, heal: 0, deflect: 0, hitRing: 0, sniperKick: 0, scopeScan: 0, killFlash: 0, killBadge: 0, comboDmg: 0, hitConfirm: 0, slash: 0, autoUnscope: 0, jpCallout: 0, slashFlash: 0 };
+const fxTimers = { muzzle: 0, dmgVig: 0, heal: 0, deflect: 0, hitRing: 0, sniperKick: 0, scopeScan: 0, killFlash: 0, killBadge: 0, comboDmg: 0, hitConfirm: 0, slash: 0, autoUnscope: 0, jpCallout: 0, slashFlash: 0, jetStream: 0 };
 function triggerTitanJpCallout(mainJp, subTxt, isKill = false, dur = 1.05) {
   if (!DOM.titanJpCallout) return;
   if (DOM.titanJpMain) DOM.titanJpMain.textContent = mainJp;
@@ -4518,7 +4598,7 @@ function clearDynamicFX() {
   if (typeof titanBoulders !== 'undefined') { while (titanBoulders.length) scene.remove(titanBoulders.pop().mesh); }
   while (smokes.length) disposeSmokeCloud(smokes.pop());
   while (fireZones.length) disposeFireZone(fireZones.pop());
-  fxTimers.muzzle = fxTimers.dmgVig = fxTimers.heal = fxTimers.deflect = fxTimers.hitRing = fxTimers.sniperKick = fxTimers.killFlash = fxTimers.killBadge = fxTimers.comboDmg = fxTimers.hitConfirm = fxTimers.slash = fxTimers.jpCallout = fxTimers.slashFlash = 0;
+  fxTimers.muzzle = fxTimers.dmgVig = fxTimers.heal = fxTimers.deflect = fxTimers.hitRing = fxTimers.sniperKick = fxTimers.killFlash = fxTimers.killBadge = fxTimers.comboDmg = fxTimers.hitConfirm = fxTimers.slash = fxTimers.jpCallout = fxTimers.slashFlash = fxTimers.jetStream = 0;
   hitComboCount = 0; hitComboDmg = 0;
   meleeSlashMesh.visible = false;
   if (DOM.killFlash) DOM.killFlash.style.opacity = '0';
@@ -4673,10 +4753,10 @@ function resetPositionsForRound() {
   else if (gameMode === 'titan') {
     enemy.alive = false; enemy.mesh.visible = false; clearTrainingTargets(); clearFfaBots();
     spawnTitans();
-    // Auto-equip Melee blade (Katana/Scythe/Knife) & Dual ODM Hook Recharge (2.6s per hook)
+    // Auto-equip Melee blade & Dual ODM Hook Recharge (Left Hook first -> Right Hook second!)
     equipSlot(2, true);
     player.maxDashCd = 2.6; player.dashCd = 0;
-    odmHook.charges[0] = 0; odmHook.charges[1] = 0; odmHook.nextSide = 1;
+    odmHook.charges[0] = 0; odmHook.charges[1] = 0; odmHook.nextSide = -1;
     releaseOdmHook(); odmHook.aiming = false; odmPreviewArc.visible = false; odmAnchorRing.visible = false;
     updateAmmoHud();
   }
@@ -5178,7 +5258,12 @@ function swapTitanBlades() {
   player.bladeSwapTimer = 0.62;
   player.vmEquip = 1.0;
   SFX.bladeSwap();
-  showToast('⚔️ 甩斷舊刃 → 裝填全新超硬質雙刀！', '#38bdf8');
+  // Eject snapped worn steel blade fragments forward from both hands!
+  camera.updateMatrixWorld();
+  spawnSparks(new THREE.Vector3(-0.34, -0.22, -0.75).applyMatrix4(camera.matrixWorld), 0xe2e8f0, 8, 6.5);
+  spawnSparks(new THREE.Vector3( 0.34, -0.22, -0.75).applyMatrix4(camera.matrixWorld), 0xe2e8f0, 8, 6.5);
+  showToast('⚔️ 甩斷舊刃 → 裝填全新超硬質替刃雙刀！', '#38bdf8');
+  updateAmmoHud();
 }
 function startReload() {
   if (gameMode === 'titan') { swapTitanBlades(); return; }
@@ -5288,6 +5373,8 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null) {
       showHitmarker(isBack || bestFfaHit.head, !fb.alive); SFX.hit(isBack || bestFfaHit.head, !fb.alive, hitComboCount);
     }
   } else if (gameMode === 'titan') {
+    // End approach bullet-time smoothly the moment player commits to a manual dual-blade slash!
+    if (odmHook.inBulletTime) endOdmBulletTime();
     // Canon Attack on Titan 5-Zone Limb Combat: Nape (Lethal) / Eyes (Blind) / Legs (Kneel) / Arms (Interrupt) / Torso (Chip)!
     if (player.bladeSwapTimer > 0) return;
     if (player.bladeDur <= 0) {
@@ -5360,6 +5447,16 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null) {
           showHitmarker(true, false);
           player.vel.y = Math.max(player.vel.y, 12.5);
           showToast('💥 鎧之巨人後頸破甲！再從背後補一刀斬殺！', '#facc15');
+        } else if (bestT.isFinalBoss && bestT.kind === 'colossal' && bestT.hp > 270) {
+          // Final Stage 5 Colossal BOSS withstands 1st nape strike -> massive 260 DMG wound!
+          bestT.hp = Math.max(200, bestT.hp - 260);
+          bestT.staggerTimer = 2.0; bestT.hitFlash = 0.20;
+          SFX.armorCrack(); SFX.titanRoar();
+          spawnDmgPopup(hitPt, 260, true, false);
+          spawnSparks(hitPt, 0xf97316, 28, 16);
+          showHitmarker(true, false);
+          player.vel.y = Math.max(player.vel.y, 13.5);
+          showToast('🔥 斬裂終極超大型巨人後頸 (-260)！再補最後一擊完全驅逐！', '#f97316');
         } else {
           const spd3D = Math.hypot(player.vel.x, player.vel.y, player.vel.z);
           if (spd3D >= 9.0 || !player.grounded || bestT.hp <= 185) {
@@ -6023,7 +6120,7 @@ function tryJumpInput() {
       showToast('✂️ 已中斷鋼索脫鉤！', '#38bdf8');
       return;
     }
-    // Double-Tap Spacebar (or 2nd Spacebar in mid-air!) -> ODM Waist Gas Jet Forward Boost!
+    // Double-Tap Spacebar (or 2nd Spacebar in mid-air!) -> PURE ODM Waist Gas Jet Boost (NO jump sound!)
     const isDoubleTap = (nowMs - (player.lastSpaceTime || 0)) < 460 || !player.grounded;
     if (isDoubleTap && !player.grounded) {
       if (player.jetCd > 0) {
@@ -6040,17 +6137,20 @@ function tryJumpInput() {
       player.odmGas = Math.max(0, player.odmGas - 18);
       player.lastSpaceTime = 0;
       const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
-      player.vel.x = fwd.x * 29.5;
-      player.vel.z = fwd.z * 29.5;
+      player.vel.x = fwd.x * 30.5;
+      player.vel.z = fwd.z * 30.5;
       player.vel.y = Math.max(4.8, fwd.y * 18 + 5.2);
       player.grounded = false;
-      odmHook.recoilL = 0.9; odmHook.recoilR = 0.9;
+      odmHook.recoilL = 1.0; odmHook.recoilR = 1.0;
+      if (odmHook.inBulletTime) endOdmBulletTime();
       camera.updateMatrixWorld();
-      spawnSparks(new THREE.Vector3(-0.44, -0.42, -0.45).applyMatrix4(camera.matrixWorld), 0xf8fafc, 10, 7);
-      spawnSparks(new THREE.Vector3( 0.44, -0.42, -0.45).applyMatrix4(camera.matrixWorld), 0x38bdf8, 10, 7);
-      fovPunch = Math.max(fovPunch, 9.0);
-      SFX.odm(); showSpeedLines(0.45);
-      showToast('💨 ODM 噴氣前衝！', '#38bdf8');
+      // Dramatic visible pressurized white-cyan gas jet stream erupting from BOTH waist thrusters!
+      spawnSparks(new THREE.Vector3(-0.44, -0.42, -0.45).applyMatrix4(camera.matrixWorld), 0xf8fafc, 16, 9.5);
+      spawnSparks(new THREE.Vector3( 0.44, -0.42, -0.45).applyMatrix4(camera.matrixWorld), 0x38bdf8, 16, 9.5);
+      if (DOM.jetStreamOverlay) { DOM.jetStreamOverlay.style.opacity = '0.96'; fxTimers.jetStream = 0.38; }
+      fovPunch = Math.max(fovPunch, 9.5);
+      SFX.odmJet(); showSpeedLines(0.48);
+      showToast('💨 高壓氣體噴射前衝！', '#38bdf8');
       return;
     }
     player.lastSpaceTime = nowMs;
@@ -6657,7 +6757,7 @@ function cacheDomRefs() {
     'scopeOverlay', 'scopeReticle', 'scopeDist', 'scopeAmmo', 'scopeBreath', 'scopeBoltTrack', 'scopeBoltFill', 'sniperShock',
     'arSightOverlay', 'arSightFrame', 'ffaBoard', 'ffaBoardRows', 'ffaRespawnOverlay', 'ffaRespawnCd',
     'killFlash', 'comboDmg', 'killBadge',
-    'crosshair', 's2Cd', 'enemyTag', 'enemyNameText', 'enemyHpFill', 'titanNapeMarker', 'titanNapeText', 'titanJpCallout', 'titanJpMain', 'titanJpSub', 'titanSlashFlash',
+    'crosshair', 's2Cd', 'enemyTag', 'enemyNameText', 'enemyHpFill', 'titanNapeMarker', 'titanNapeText', 'titanJpCallout', 'titanJpMain', 'titanJpSub', 'titanSlashFlash', 'jetStreamOverlay', 'slideBlurOverlay', 'bulletTimeOverlay',
     'hitmarker', 'hitRing', 'bowChargeWrap', 'bowChargeFill', 'dmgVignette', 'healOverlay', 'deflectOverlay',
     'chDot', 'chT', 'chB', 'chL', 'chR', 'teamAliveBar', 'taBlueTxt', 'taRedTxt'
   ];
@@ -7556,22 +7656,44 @@ function spawnTitanStage(stage, withCountdown = false) {
   titanStage = stage;
   titanStageDelay = 0;
   if (stage === 1) {
+    // Stage 1: 1 Pure Titan
     spawnSingleTitan(0, new THREE.Vector3(0, 0, -24));
-    if (!withCountdown) showBanner('第 1 關 — 奇行種出沒', '單挑 1 隻巨人！右鍵依序發射右／左雙鉤！', '#38bdf8', 2.0);
+    if (!withCountdown) showBanner('第 1 關 — 奇行種出沒', '單挑 1 隻巨人！右鍵依序射出左／右雙鉤！', '#38bdf8', 2.0);
   } else if (stage === 2) {
-    spawnSingleTitan(1, new THREE.Vector3(-14, 0, -28));
-    spawnSingleTitan(2, new THREE.Vector3( 14, 0, -26));
+    // Stage 2: 2 Titans (Pure + Attack)
+    spawnSingleTitan(0, new THREE.Vector3(-14, 0, -26));
+    spawnSingleTitan(2, new THREE.Vector3( 14, 0, -28));
+  } else if (stage === 3) {
+    // Stage 3: 2 Elite Titans (Armored + Attack)
+    spawnSingleTitan(1, new THREE.Vector3(-15, 0, -28));
+    spawnSingleTitan(2, new THREE.Vector3( 15, 0, -28));
+  } else if (stage === 4) {
+    // Stage 4: HORDE WAVE — 8 Pure/Abnormal Titans Flooding Shiganshina!
+    const hordeSpots = [
+      [-28, -32], [-10, -36], [10, -36], [28, -32],
+      [-32, -10], [ 32, -10], [-20, 12], [20,  12]
+    ];
+    hordeSpots.forEach(([hx, hz]) => {
+      spawnSingleTitan(0, new THREE.Vector3(hx, 0, hz));
+      const newest = titans[titans.length - 1];
+      if (newest) { newest.hp = 165; newest.maxHp = 165; }
+    });
   } else {
-    spawnSingleTitan(1, new THREE.Vector3(-16, 0, -28));
-    spawnSingleTitan(2, new THREE.Vector3( 16, 0, -28));
+    // Stage 5: FINAL CLIMAX BOSS — Enraged Armored + Enraged Attack + Overclocked Colossal Titan BOSS!
+    spawnSingleTitan(1, new THREE.Vector3(-17, 0, -26));
+    spawnSingleTitan(2, new THREE.Vector3( 17, 0, -26));
     spawnSingleTitan(3, new THREE.Vector3(  0, 0, -38));
+    titans.forEach(t => {
+      t.isFinalBoss = true;
+      if (t.kind === 'colossal') { t.hp = 520; t.maxHp = 520; t.steamCycle = 3.2; t.throwCd = 2.6; }
+      else { t.hp += 60; t.maxHp += 60; t.spd *= 1.12; t.chargeCd = 2.6; }
+    });
   }
   if (withCountdown) {
-    // Formal 3-2-1 stage countdown + full tactical refill & reposition!
     player.pos.copy(playerSpawn); player.vel.set(0, 0, 0); player.yaw = 0; player.pitch = 0;
     player.hp = player.maxHp; player.odmGas = 100; player.bladeDur = player.maxBladeDur;
-    player.slideCd = 0; odmHook.charges[0] = 0; odmHook.charges[1] = 0; odmHook.nextSide = 1;
-    releaseOdmHook(); cancelOdmAim(true);
+    player.slideCd = 0; player.jetCd = 0; odmHook.charges[0] = 0; odmHook.charges[1] = 0; odmHook.nextSide = -1;
+    releaseOdmHook(); cancelOdmAim(true); endOdmBulletTime();
     DOM._lastHpInt = -1; updateAmmoHud();
     appState = 'countdown'; countdownTimer = 3.0; lastSecShown = -1;
   }
@@ -7614,31 +7736,47 @@ const fpLegsGroup = (() => {
 
 const fpOdmGroup = (() => {
   const g = new THREE.Group();
-  const gripMat  = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.65 });
-  const bladeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.16, metalness: 0.92 });
-  const trigMat  = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.45, roughness: 0.25 });
+  const gripMat  = new THREE.MeshStandardMaterial({ color: 0x27272a, roughness: 0.36, metalness: 0.68 });
+  const guardMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.24, metalness: 0.88 });
+  const bladeMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.12, metalness: 0.96, envMapIntensity: 1.4 });
+  const edgeMat  = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0x38bdf8, emissiveIntensity: 0.22, roughness: 0.08, metalness: 0.98 });
+  const scoreMat = new THREE.MeshBasicMaterial({ color: 0x1e293b });
+  const trigMat  = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.22, metalness: 0.9 });
   const nozMat   = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.28, metalness: 0.85 });
-  const flashMatL = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.9 });
-  const flashMatR = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.9 });
+  const flashMatL = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92 });
+  const flashMatR = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.92 });
+  const arcMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false });
 
+  // Authentic Attack on Titan Ultrahard Steel Snap-Blade (超硬質スチール替刃式雙刀 + 雙扳機護手!)
   const mkScoutBlade = (side) => {
     const h = new THREE.Group();
-    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.15, 0.06), gripMat);
-    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.025, 0.10), nozMat);
-    guard.position.set(0, 0.08, -0.02);
-    const trig = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.06, 0.05), trigMat);
-    trig.position.set(0, -0.02, -0.045);
-    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.055, 0.82), bladeMat);
-    blade.position.set(0, 0.10, -0.44);
-    // Segmented AoT snap-blade score notches
-    for (let s = 1; s <= 4; s++) {
-      const notch = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.058, 0.008), gripMat);
-      notch.position.set(0, 0.10, -0.14 * s - 0.05);
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.165, 0.056), gripMat);
+    const guardFront = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.15, 0.022), guardMat);
+    guardFront.position.set(0, -0.005, -0.068);
+    const guardTop = new THREE.Mesh(new THREE.BoxGeometry(0.068, 0.030, 0.12), guardMat);
+    guardTop.position.set(0, 0.085, -0.032);
+    // Iconic bicycle-brake-style dual ODM triggers (wire trigger + gas lever)
+    const trig1 = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.075, 0.026), trigMat);
+    trig1.position.set(0, 0.015, -0.046); trig1.rotation.x = 0.25;
+    const trig2 = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.055, 0.022), trigMat);
+    trig2.position.set(0, -0.04, -0.044); trig2.rotation.x = 0.35;
+    // Wide, gleaming box-cutter snap-blade + bright honed cutting edge + slanted chisel tip
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.072, 0.94), bladeMat);
+    blade.position.set(0, 0.105, -0.52);
+    const edge = new THREE.Mesh(new THREE.BoxGeometry(0.005, 0.016, 0.95), edgeMat);
+    edge.position.set(0, 0.140, -0.52);
+    const tip = new THREE.Mesh(new THREE.BoxGeometry(0.010, 0.052, 0.11), bladeMat);
+    tip.position.set(0, 0.114, -1.01); tip.rotation.x = 0.42;
+    // 6 Authentic diagonal snap-off score lines across the steel blade!
+    for (let s = 1; s <= 6; s++) {
+      const notch = new THREE.Mesh(new THREE.BoxGeometry(0.013, 0.074, 0.006), scoreMat);
+      notch.position.set(0, 0.105, -0.125 * s - 0.06);
+      notch.rotation.x = 0.35;
       h.add(notch);
     }
-    h.add(grip, guard, trig, blade);
-    h.position.set(side * 0.36, -0.26, -0.46);
-    h.rotation.set(0.14, -side * 0.18, -side * 0.16);
+    h.add(grip, guardFront, guardTop, trig1, trig2, blade, edge, tip);
+    h.position.set(side * 0.38, -0.25, -0.44);
+    h.rotation.set(0.12, -side * 0.16, -side * 0.14);
     return h;
   };
   const mkWaistNozzle = (side, fMat) => {
@@ -7647,9 +7785,9 @@ const fpOdmGroup = (() => {
     const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.032, 0.18, 8), nozMat);
     barrel.rotation.x = Math.PI / 2;
     barrel.position.set(0, 0.01, -0.16);
-    const flash = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.24, 8), fMat);
+    const flash = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.28, 8), fMat);
     flash.rotation.x = -Math.PI / 2;
-    flash.position.set(0, 0.01, -0.32);
+    flash.position.set(0, 0.01, -0.34);
     flash.visible = false;
     n.add(box, barrel, flash);
     n.position.set(side * 0.44, -0.42, -0.34);
@@ -7661,28 +7799,25 @@ const fpOdmGroup = (() => {
   const bladeR = mkScoutBlade(1);
   const nozL = mkWaistNozzle(-1, flashMatL);
   const nozR = mkWaistNozzle(1, flashMatR);
-  g.add(bladeL, bladeR, nozL, nozR);
-  g.userData = { bladeL, bladeR, nozL, nozR };
+  const slashArcL = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.48, 16, 1, -0.8, 1.8), arcMat);
+  slashArcL.position.set(0, -0.05, -0.78); slashArcL.rotation.z = 0.65; slashArcL.visible = false;
+  const slashArcR = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.48, 16, 1, -0.8, 1.8), arcMat);
+  slashArcR.position.set(0, -0.05, -0.78); slashArcR.rotation.z = -0.65; slashArcR.visible = false;
+  g.add(bladeL, bladeR, nozL, nozR, slashArcL, slashArcR);
+  g.userData = { bladeL, bladeR, nozL, nozR, slashArcL, slashArcR };
   g.visible = false;
   camera.add(g);
   return g;
 })();
 
 function updateFirstPersonBodyAndOdm(dt, showScope) {
-  // 1) First-Person Sliding Legs (visible across all modes when sliding!)
-  const legUd = fpLegsGroup.userData;
-  const wantLegs = appState === 'playing' && player.hp > 0 && player.sliding && !showScope;
-  legUd.blend += ((wantLegs ? 1 : 0) - legUd.blend) * Math.min(1, dt * 16);
-  fpLegsGroup.visible = legUd.blend > 0.03;
-  if (fpLegsGroup.visible) {
-    fpLegsGroup.position.set(0, -0.42 * (1 - legUd.blend), 0.35 * (1 - legUd.blend));
-    fpLegsGroup.rotation.z = -player.rollTilt * 0.85;
-    const kick = Math.sin(worldTime * 18) * 0.018;
-    legUd.legL.position.y = -0.54 + kick;
-    legUd.legR.position.y = -0.58 - kick;
+  // 1) Refined Pro FPS Slide Visuals (Clean low-profile motion vignette + ground sparks, NO awkward blocky legs!)
+  fpLegsGroup.visible = false;
+  if (DOM.slideBlurOverlay) {
+    DOM.slideBlurOverlay.style.opacity = (appState === 'playing' && player.hp > 0 && player.sliding && !showScope) ? '0.92' : '0';
   }
 
-  // 2) Authentic First-Person Waist-Fired Dual ODM Rig (Titan Mode!)
+  // 2) Authentic First-Person Waist-Fired Dual ODM & Snap-Blade Rig (Titan Mode!)
   const showOdm = appState === 'playing' && gameMode === 'titan' && player.hp > 0;
   fpOdmGroup.visible = showOdm;
   if (!showOdm) return;
@@ -7690,25 +7825,28 @@ function updateFirstPersonBodyAndOdm(dt, showScope) {
   odmHook.recoilR = Math.max(0, (odmHook.recoilR || 0) - dt * 4.2);
   odmHook.recoilL = Math.max(0, (odmHook.recoilL || 0) - dt * 4.2);
   const sw = player.vmSwing > 0 ? Math.sin(player.vmSwing * Math.PI) : 0;
-  const swapDrop = player.bladeSwapTimer > 0 ? Math.sin((player.bladeSwapTimer / 0.62) * Math.PI) * 0.38 : 0;
+  const swapDrop = player.bladeSwapTimer > 0 ? Math.sin((player.bladeSwapTimer / 0.62) * Math.PI) * 0.42 : 0;
   const aimRaise = odmHook.aiming ? 0.05 : 0;
   const bob = Math.sin(player.vmWalkPhase * 1.6) * 0.012;
 
-  // Dual Scout blades: cross-slash on Left-Click, individual trigger recoil on Right/Left Hook fire!
-  ud.bladeR.position.set(0.36 - sw * 0.24, -0.26 + bob - swapDrop + aimRaise + odmHook.recoilR * 0.04, -0.46 - sw * 0.18 + odmHook.recoilR * 0.12);
-  ud.bladeR.rotation.set(0.14 - sw * 1.15 + odmHook.recoilR * 0.38, -0.18 + sw * 0.95, -0.16 + sw * 0.85);
-  ud.bladeL.position.set(-0.36 + sw * 0.24, -0.26 - bob - swapDrop + aimRaise + odmHook.recoilL * 0.04, -0.46 - sw * 0.18 + odmHook.recoilL * 0.12);
-  ud.bladeL.rotation.set(0.14 - sw * 1.15 + odmHook.recoilL * 0.38,  0.18 - sw * 0.95,  0.16 - sw * 0.85);
+  ud.bladeR.position.set(0.38 - sw * 0.30, -0.25 + bob - swapDrop + aimRaise + odmHook.recoilR * 0.04, -0.44 - sw * 0.22 + odmHook.recoilR * 0.12);
+  ud.bladeR.rotation.set(0.12 - sw * 1.25 + odmHook.recoilR * 0.38, -0.16 + sw * 1.15, -0.14 + sw * 0.95);
+  ud.bladeL.position.set(-0.38 + sw * 0.30, -0.25 - bob - swapDrop + aimRaise + odmHook.recoilL * 0.04, -0.44 - sw * 0.22 + odmHook.recoilL * 0.12);
+  ud.bladeL.rotation.set(0.12 - sw * 1.25 + odmHook.recoilL * 0.38,  0.16 - sw * 1.15,  0.14 - sw * 0.95);
+  ud.slashArcL.visible = sw > 0.22;
+  ud.slashArcR.visible = sw > 0.22;
+  if (sw > 0.22) {
+    ud.slashArcL.scale.setScalar(0.8 + sw * 0.55);
+    ud.slashArcR.scale.setScalar(0.8 + sw * 0.55);
+  }
 
-  // Waist-side ODM cable launchers recoil & flash on firing!
   ud.nozR.position.set(0.44, -0.42 + odmHook.recoilR * 0.05, -0.34 + odmHook.recoilR * 0.10);
   ud.nozL.position.set(-0.44, -0.42 + odmHook.recoilL * 0.05, -0.34 + odmHook.recoilL * 0.10);
-  ud.nozR.userData.flash.visible = odmHook.recoilR > 0.35;
-  ud.nozL.userData.flash.visible = odmHook.recoilL > 0.35;
+  ud.nozR.userData.flash.visible = odmHook.recoilR > 0.30;
+  ud.nozL.userData.flash.visible = odmHook.recoilL > 0.30;
 }
 
-// 100% Manual Chargeable Dual-Hook Parabolic ODM System (Sequential Right -> Left Hooks, 2 Charges!)
-// Zero auto-lock, 12m->42m charge, Colossal jump/rooftop elevation gate, 2.6s recharge per hook & height-based climbing!
+// 100% Manual Chargeable Single-Shot Dual ODM Hooks (Left Hook First -> Right Hook Second!) + Approach Bullet-Time!
 const ODM_MIN_RANGE = 12;
 const ODM_MAX_RANGE = 42;
 const ODM_CHARGE_TIME = 1.15;
@@ -7716,9 +7854,11 @@ const ODM_SEGMENTS = 24;
 const odmHook = {
   aiming: false,
   active: false,
-  charges: [0, 0],   // [0] = Right Hook CD, [1] = Left Hook CD (2 independent hooks!)
-  nextSide: 1,       // 1 = Right Hook first, -1 = Left Hook second!
-  activeSide: 1,     // Side currently firing / pulling
+  charges: [0, 0],     // [0] = Left Hook CD, [1] = Right Hook CD (2 independent single-hook charges!)
+  nextSide: -1,        // -1 = Left Hook first, +1 = Right Hook second!
+  activeSide: -1,
+  btTriggered: false,
+  inBulletTime: false,
   recoilR: 0,
   recoilL: 0,
   rollKick: 0,
@@ -7741,6 +7881,14 @@ const odmHook = {
   aimKind: 'none',
   aimHit: null
 };
+function endOdmBulletTime() {
+  if (!odmHook.inBulletTime) return;
+  odmHook.inBulletTime = false;
+  if (appState === 'playing' && slowMoTimer <= 1.05) {
+    timeScale = 1.0; slowMoTimer = 0;
+  }
+  if (DOM.bulletTimeOverlay) DOM.bulletTimeOverlay.style.opacity = '0';
+}
 function _makeOdmLine(color, opacity) {
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((ODM_SEGMENTS + 1) * 3), 3));
@@ -7803,11 +7951,11 @@ function cancelOdmAim(silent = false) {
 }
 
 function _pickReadyHookSide() {
-  // Sequential Right (idx 0, side +1) -> Left (idx 1, side -1), falling back to whichever hook is ready!
-  const prefIdx = odmHook.nextSide === 1 ? 0 : 1;
+  // Sequential Left (idx 0, side -1) -> Right (idx 1, side +1), falling back to whichever hook is ready!
+  const prefIdx = odmHook.nextSide === -1 ? 0 : 1;
   const altIdx = 1 - prefIdx;
-  if (odmHook.charges[prefIdx] <= 0) return { idx: prefIdx, side: prefIdx === 0 ? 1 : -1 };
-  if (odmHook.charges[altIdx] <= 0) return { idx: altIdx, side: altIdx === 0 ? 1 : -1 };
+  if (odmHook.charges[prefIdx] <= 0) return { idx: prefIdx, side: prefIdx === 0 ? -1 : 1 };
+  if (odmHook.charges[altIdx] <= 0) return { idx: altIdx, side: altIdx === 0 ? -1 : 1 };
   return null;
 }
 
@@ -7995,10 +8143,12 @@ function releaseOdmAimAndLaunch() {
     odmAnchorRing.visible = false;
     return;
   }
-  // Consume ONLY the fired side's charge (Right Hook first, then Left Hook!), allowing immediate 2-hook combos!
+  // Consume ONLY the fired side's single hook (Left Hook first -> Right Hook second!) & exit previous bullet-time!
+  endOdmBulletTime();
   odmHook.charges[pick.idx] = player.maxDashCd;
   odmHook.activeSide = pick.side;
-  odmHook.nextSide = -pick.side; // Alternate Right -> Left -> Right -> Left!
+  odmHook.nextSide = -pick.side;
+  odmHook.btTriggered = false;
   if (pick.side === 1) { odmHook.recoilR = 1.0; odmHook.rollKick = -0.095; }
   else { odmHook.recoilL = 1.0; odmHook.rollKick = 0.095; }
   player.odmGas = Math.max(0, player.odmGas - 24);
@@ -8126,7 +8276,17 @@ function updateOdmHook(dt) {
       player.grounded = false;
     }
 
-    // Case A: Hooked high near rooftop AND reached near roof height -> cleanly mantle/climb onto roof!
+    // Approach Tactical Bullet-Time: slows time when nearing destination so you can pick your NEXT hook path or line up a nape slash!
+    if (!odmHook.btTriggered && dist < 10.5 && odmHook.holdTimer > 0.14 && appState === 'playing') {
+      odmHook.btTriggered = true;
+      odmHook.inBulletTime = true;
+      timeScale = 0.28;
+      slowMoTimer = 0.95;
+      SFX.bulletTime();
+      if (DOM.bulletTimeOverlay) DOM.bulletTimeOverlay.style.opacity = '1';
+    }
+
+    // Smooth Rooftop Arrival (Case A: aimed near rooftop -> climb onto roof!)
     if (odmHook.canClimb && odmHook.roofY > 0 && hDist < 2.8 && player.pos.y >= odmHook.roofY - 1.6) {
       player.pos.y = Math.max(player.pos.y, odmHook.roofY + 0.05);
       player.vel.x *= 0.35; player.vel.z *= 0.35; player.vel.y = Math.min(player.vel.y, 1.5);
@@ -8181,19 +8341,26 @@ function executeTitanNape(t, hitPt) {
   player.odmGas = Math.min(100, player.odmGas + 38); // stylish aerial gas momentum reward!
   pushKillFeed(`⚔️ YOU 討伐成功 — ${t.name} (${titanKills}/${TITAN_WIN_KILLS})`, 'head');
   updateScoreHud();
-  if (titanKills >= TITAN_WIN_KILLS || (titanStage >= 3 && titans.every(tt => !tt.alive))) {
+  if (titanKills >= TITAN_WIN_KILLS || (titanStage >= 5 && titans.every(tt => !tt.alive))) {
+    endOdmBulletTime();
     timeScale = 0.36; slowMoTimer = 1.4;
     document.getElementById('slowMoBorder').style.opacity = '1';
     SFX.roundWin();
-    showBanner('VICTORY!', `三關全部 ${TITAN_WIN_KILLS} 隻巨人駆逐完了！`, '#fbbf24', 1.9);
-    appState = 'roundEnd'; roundEndTimer = 1.95;
-  } else if (titans.every(tt => !tt.alive) && titanStage < 3) {
-    // Stage Clear! Refill HP, ODM Gas & Blades and transition smoothly to next stage!
-    titanStageDelay = 2.2;
+    showBanner('VICTORY!', `五關全部 ${TITAN_WIN_KILLS} 隻巨人駆逐完了！`, '#fbbf24', 2.0);
+    appState = 'roundEnd'; roundEndTimer = 2.05;
+  } else if (titans.every(tt => !tt.alive) && titanStage < 5) {
+    endOdmBulletTime();
+    titanStageDelay = 2.0;
+    const nextCnt = titanStage === 1 ? 2 : titanStage === 2 ? 2 : titanStage === 3 ? 8 : 3;
+    const nextSub = titanStage === 3
+      ? '⚠️ 警告！第 4 關將湧入「8 隻奇行種巨人潮」！'
+      : titanStage === 4
+      ? '🔥 最終第 5 關！超大型巨人 BOSS ＋ 狂暴鎧／進擊夾擊！'
+      : `自動補給完成！準備倒數進入第 ${titanStage + 1} 關（${nextCnt} 隻巨人）…`;
     player.hp = player.maxHp; player.odmGas = 100; player.bladeDur = player.maxBladeDur;
     DOM._lastHpInt = -1; updateAmmoHud();
     SFX.powerCore();
-    showBanner(`第 ${titanStage} 關過關！`, `自動補給完成！即將進入第 ${titanStage + 1} 關（${titanStage + 1} 隻巨人）…`, '#4ade80', 2.0);
+    showBanner(`第 ${titanStage} 關過關！`, nextSub, '#4ade80', 1.9);
   }
 }
 function spawnTitanBoulder(t, targetPos, spreadX = 0, spreadZ = 0) {
@@ -8271,7 +8438,7 @@ function updateTitans(dt) {
   updateTitanBoulders(dt);
   if (titanStageDelay > 0) {
     titanStageDelay -= dt;
-    if (titanStageDelay <= 0 && titanStage < 3) spawnTitanStage(titanStage + 1, true);
+    if (titanStageDelay <= 0 && titanStage < 5) spawnTitanStage(titanStage + 1, true);
   }
   for (let i = 0; i < titans.length; i++) {
     const t = titans[i];
@@ -8393,7 +8560,7 @@ function updateTitans(dt) {
         spawnTitanBoulder(t, leadTarget, 0, 0);
         spawnTitanBoulder(t, leadTarget, -4.5, 2.2);
         spawnTitanBoulder(t, leadTarget,  4.5, -2.2);
-        t.throwCd = 4.8;
+        t.throwCd = t.isFinalBoss ? 3.8 : 4.8;
         t.recoverTimer = 1.35;
       }
     } else if (t.kind === 'colossal' && canSeePlayer && t.throwCd <= 0 && t.chargeTimer <= 0 && t.smashWindup <= 0 && t.recoverTimer <= 0 && t.staggerTimer <= 0 && frontDot > 0.25 && (dist > 13.5 || player.pos.y >= 3.0)) {
@@ -8682,7 +8849,7 @@ function updateScoreHud() {
     document.getElementById('pipsRed').innerHTML = '';
     document.getElementById('scoreBlue').textContent = titanKills;
     document.getElementById('scoreRed').textContent = titans.filter(t => t.alive).length;
-    document.getElementById('roundLabel').textContent = `⚔️ 第 ${titanStage}/3 關 • 討伐 ${titanKills}/${TITAN_WIN_KILLS}`;
+    document.getElementById('roundLabel').textContent = `⚔️ 第 ${titanStage}/5 關 • 討伐 ${titanKills}/${TITAN_WIN_KILLS}`;
     return;
   }
   if (gameMode === 'ffa') {
@@ -8730,7 +8897,7 @@ function updateAmmoHud() {
   const w = getActiveWeapon();
   const ac = document.getElementById('ammoCount');
   if (gameMode === 'titan') {
-    document.getElementById('wLabel').textContent = 'ODM 雙刀刃 • 按 R 換刀片';
+    document.getElementById('wLabel').textContent = '⚔️ 超硬質替刃雙刀 • 按 R 換刀片';
     if (player.bladeSwapTimer > 0) {
       ac.innerHTML = `換刀中 <span class="res">/ ${player.maxBladeDur}</span>`;
       ac.classList.remove('low');
@@ -9429,7 +9596,7 @@ function animate(now) {
   fpsFrames++; fpsAccum += rawDt;
   if (fpsAccum >= 0.4) { const fe = document.getElementById('fpsBadge'); if (fe) fe.textContent = `${Math.round(fpsFrames / fpsAccum)} FPS`; fpsFrames = 0; fpsAccum = 0; }
   if (hitstopTimer > 0) { hitstopTimer = Math.max(0, hitstopTimer - rawDt); }
-  if (slowMoTimer > 0) { slowMoTimer -= rawDt; if (slowMoTimer <= 0) { timeScale = 1.0; document.getElementById('slowMoBorder').style.opacity = '0'; } }
+  if (slowMoTimer > 0) { slowMoTimer -= rawDt; if (slowMoTimer <= 0) { timeScale = 1.0; odmHook.inBulletTime = false; document.getElementById('slowMoBorder').style.opacity = '0'; if (DOM.bulletTimeOverlay) DOM.bulletTimeOverlay.style.opacity = '0'; } }
   fovPunch *= Math.pow(0.0008, rawDt);
   if (Math.abs(fovPunch) < 0.05) fovPunch = 0;
   const dt = hitstopTimer > 0 ? 0 : rawDt * timeScale;
@@ -9454,6 +9621,9 @@ function animate(now) {
     if (DOM.titanNapeMarker) DOM.titanNapeMarker.style.display = 'none';
     if (DOM.titanJpCallout) DOM.titanJpCallout.classList.remove('show');
     if (DOM.titanSlashFlash) DOM.titanSlashFlash.style.opacity = '0';
+    if (DOM.jetStreamOverlay) DOM.jetStreamOverlay.style.opacity = '0';
+    if (DOM.slideBlurOverlay) DOM.slideBlurOverlay.style.opacity = '0';
+    if (DOM.bulletTimeOverlay) DOM.bulletTimeOverlay.style.opacity = '0';
     renderer.render(scene, camera); return;
   }
 
@@ -9462,8 +9632,9 @@ function animate(now) {
     const sec = Math.ceil(countdownTimer);
     if (sec !== lastSecShown && sec > 0 && sec <= 5) {
       lastSecShown = sec; SFX.beep(sec === 1);
+      const stCnt = titanStage === 1 ? 1 : titanStage === 2 ? 2 : titanStage === 3 ? 2 : titanStage === 4 ? 8 : 3;
       const sub = gameMode === 'titan'
-        ? `第 ${titanStage} 關（${titanStage} 隻巨人）— 準備出擊！`
+        ? (titanStage === 4 ? '第 4 關 — 8 隻奇行種巨人潮來襲！' : titanStage === 5 ? '最終第 5 關 — 超大型 BOSS 終局決戰！' : `第 ${titanStage}/5 關（${stCnt} 隻巨人）— 準備出擊！`)
         : (gameMode === 'pvp' && !pointerLocked && !window.matchMedia('(pointer: coarse)').matches)
         ? '點擊畫面鎖定滑鼠瞄準' : `ROUND ${roundNum} — 準備開始`;
       showBanner(`${sec}`, sub, sec === 1 ? '#4ade80' : '#fbbf24', 0.95);
@@ -9473,7 +9644,7 @@ function animate(now) {
     if (countdownTimer <= 0) {
       appState = 'playing'; SFX.beep(true);
       if (gameMode === 'titan') titanStartTime = performance.now();
-      showBanner('FIGHT!', gameMode === 'titan' ? `第 ${titanStage} 關開戰！右鍵依序發射右／左雙鉤！` : '率先擊敗對手', '#22c55e', 0.9);
+      showBanner('FIGHT!', gameMode === 'titan' ? `第 ${titanStage}/5 關開戰！左鉤➔右鉤連發＋子彈時間！` : '率先擊敗對手', '#22c55e', 0.9);
     }
   } else if (appState === 'playing') {
     if (player.hp <= 0) updateDeathCamera(rawDt); else updatePlayer(dt);
@@ -9822,6 +9993,7 @@ function animate(now) {
   if (fxTimers.killBadge > 0) { fxTimers.killBadge -= rawDt; if (fxTimers.killBadge <= 0 && DOM.killBadge) DOM.killBadge.classList.remove('show'); }
   if (fxTimers.jpCallout > 0) { fxTimers.jpCallout -= rawDt; if (fxTimers.jpCallout <= 0 && DOM.titanJpCallout) DOM.titanJpCallout.classList.remove('show'); }
   if (fxTimers.slashFlash > 0) { fxTimers.slashFlash -= rawDt; if (fxTimers.slashFlash <= 0 && DOM.titanSlashFlash) DOM.titanSlashFlash.style.opacity = '0'; }
+  if (fxTimers.jetStream > 0) { fxTimers.jetStream -= rawDt; if (fxTimers.jetStream <= 0 && DOM.jetStreamOverlay) DOM.jetStreamOverlay.style.opacity = '0'; }
   if (multiKillTimer > 0) { multiKillTimer -= rawDt; if (multiKillTimer <= 0) multiKillCount = 0; }
   if (fxTimers.comboDmg > 0) {
     fxTimers.comboDmg -= rawDt;
@@ -9863,8 +10035,8 @@ function animate(now) {
 
     if (gameMode === 'titan') {
       const gasPct = Math.max(0, Math.min(100, Math.round(player.odmGas)));
-      const rReady = odmHook.charges[0] <= 0.05, lReady = odmHook.charges[1] <= 0.05;
-      const readyCnt = (rReady ? 1 : 0) + (lReady ? 1 : 0);
+      const lReady = odmHook.charges[0] <= 0.05, rReady = odmHook.charges[1] <= 0.05;
+      const readyCnt = (lReady ? 1 : 0) + (rReady ? 1 : 0);
       const minCd = Math.min(odmHook.charges[0], odmHook.charges[1]);
       const barFrac = odmHook.aiming ? odmHook.charge : (readyCnt === 0 ? Math.max(0, 1 - minCd / player.maxDashCd) : (gasPct / 100));
       DOM.dashFill.style.width = `${Math.round(barFrac * 100)}%`;
@@ -9872,15 +10044,15 @@ function animate(now) {
         ? (odmHook.aimTooLow ? 'linear-gradient(90deg, #f97316, #ef4444)' : 'linear-gradient(90deg, #4ade80, #38bdf8)')
         : readyCnt === 0 ? 'linear-gradient(90deg, #f59e0b, #fbbf24)'
         : gasPct < 25 ? 'linear-gradient(90deg, #ef4444, #f97316)' : 'linear-gradient(90deg, #38bdf8, #22d3ee)';
-      const rTxt = rReady ? '右鉤●' : `右${odmHook.charges[0].toFixed(1)}s`;
-      const lTxt = lReady ? '左鉤●' : `左${odmHook.charges[1].toFixed(1)}s`;
-      let dashStr = `${rTxt} ${lTxt}`;
+      const lTxt = lReady ? '左鉤●' : `左${odmHook.charges[0].toFixed(1)}s`;
+      const rTxt = rReady ? '右鉤●' : `右${odmHook.charges[1].toFixed(1)}s`;
+      let dashStr = `${lTxt} ${rTxt}`;
       const slideTag = player.slideCd > 0.05 ? `｜滑鏟 ${player.slideCd.toFixed(1)}s` : '';
-      let hintStr = `⚡ 氣瓶 ${gasPct}%｜${rTxt} ${lTxt}${slideTag}`;
+      let hintStr = `⚡ 氣瓶 ${gasPct}%｜${lTxt} ${rTxt}${slideTag}`;
       if (odmHook.aiming) {
         const chPct = Math.round(odmHook.charge * 100);
         const curR = Math.round(odmHook.curRange);
-        const sideName = (_pickReadyHookSide()?.side === 1) ? '右鉤' : '左鉤';
+        const sideName = (_pickReadyHookSide()?.side === -1) ? '左鉤' : '右鉤';
         dashStr = odmHook.aimTooLow
           ? '⬆️ 跳起/上建物再鉤!'
           : !odmHook.aimValid ? `${sideName} ${chPct}% (${curR}m)`
@@ -9889,8 +10061,8 @@ function animate(now) {
           : `${sideName} 🧱 牆面 ${odmHook.aimDist}m`;
         hintStr = `🎯 ${sideName}蓄力 ${chPct}% (${curR}/${ODM_MAX_RANGE}m)｜左鍵/空白鍵取消`;
       } else if (odmHook.active) {
-        dashStr = odmHook.activeSide === 1 ? '右鉤牽引中' : '左鉤牽引中';
-        hintStr = readyCnt > 0 ? '🪝 可再按右鍵接第二鉤！｜空白鍵脫鉤' : '✂️ A/D 擺盪｜按 空白鍵 脫鉤';
+        dashStr = odmHook.activeSide === -1 ? '左鉤牽引中' : '右鉤牽引中';
+        hintStr = readyCnt > 0 ? '🪝 接近子彈時間可接第二鉤！｜空白鍵脫鉤' : '✂️ A/D 擺盪｜按 空白鍵 脫鉤';
       } else if (readyCnt === 0) {
         dashStr = `雙鉤補充 ${minCd.toFixed(1)}s`;
       }
