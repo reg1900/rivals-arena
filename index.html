@@ -317,6 +317,34 @@
     height: 100%; width: 100%; background: linear-gradient(90deg, #f43f5e, #fb7185);
     transition: width 0.08s linear;
   }
+  /* Dynamic 3D Titan Nape Guide Marker */
+  #titanNapeMarker {
+    position: fixed; pointer-events: none; z-index: 6; display: none;
+    transform: translate(-50%, -50%); text-align: center;
+  }
+  #titanNapeMarker .tnDiamond {
+    width: 24px; height: 24px; margin: 0 auto 4px;
+    border: 2.5px solid #fbbf24; border-radius: 4px;
+    transform: rotate(45deg);
+    box-shadow: 0 0 12px rgba(251, 191, 36, 0.85), inset 0 0 8px rgba(251, 191, 36, 0.45);
+    transition: border-color 0.12s, box-shadow 0.12s;
+  }
+  #titanNapeMarker.ready .tnDiamond {
+    border-color: #4ade80;
+    box-shadow: 0 0 16px rgba(74, 222, 128, 0.95), inset 0 0 10px rgba(74, 222, 128, 0.55);
+  }
+  #titanNapeMarker.flank .tnDiamond {
+    border-color: #38bdf8;
+    box-shadow: 0 0 12px rgba(56, 189, 248, 0.85);
+  }
+  #titanNapeMarker .tnLabel {
+    padding: 2px 7px; border-radius: 999px; font-size: 10px; font-weight: 900;
+    letter-spacing: 0.5px; color: #fff; white-space: nowrap;
+    background: rgba(15, 23, 42, 0.82); border: 1px solid rgba(251, 191, 36, 0.75);
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  }
+  #titanNapeMarker.ready .tnLabel { border-color: #4ade80; color: #bbf7d0; }
+  #titanNapeMarker.flank .tnLabel { border-color: #38bdf8; color: #bae6fd; }
 
   /* Minimap Radar (Top-right) */
   #radarWrap {
@@ -793,6 +821,11 @@
 <div id="enemyTag">
   <div class="ename" id="enemyNameText">RIVAL</div>
   <div class="ehpBg"><div class="ehpFill" id="enemyHpFill"></div></div>
+</div>
+
+<div id="titanNapeMarker">
+  <div class="tnDiamond"></div>
+  <div class="tnLabel" id="titanNapeText">🎯 後頸弱點</div>
 </div>
 
 <div id="dmgArcWrap">
@@ -5137,25 +5170,25 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null) {
       swapTitanBlades();
       return;
     }
-    const slashReach = 7.4;
+    const slashReach = 8.2;
     let bestT = null, bestMode = null, bestD = slashReach, hitPt = null;
     for (let ti = 0; ti < titans.length; ti++) {
       const t = titans[ti];
       if (!t.alive) continue;
       const napePos = new THREE.Vector3(
-        t.pos.x + Math.sin(t.yaw) * (0.30 * t.scale),
+        t.pos.x + Math.sin(t.yaw) * (0.34 * t.scale),
         t.pos.y + 2.08 * t.scale,
-        t.pos.z + Math.cos(t.yaw) * (0.30 * t.scale)
+        t.pos.z + Math.cos(t.yaw) * (0.34 * t.scale)
       );
       const dNape = camera.position.distanceTo(napePos);
       const toNape = napePos.clone().sub(camera.position).normalize();
-      const playerHigh = player.pos.y >= t.pos.y + 1.05 * t.scale;
-      // Check if player is actually BEHIND the Titan (facing vector is (-sin(yaw), -cos(yaw)))!
+      const playerHigh = player.pos.y >= t.pos.y + 0.95 * t.scale;
+      // Check if player is BEHIND or on the rear flank (facing vector is (-sin(yaw), -cos(yaw)))!
       const px = player.pos.x - t.pos.x, pz = player.pos.z - t.pos.z;
       const pLen = Math.hypot(px, pz) || 1;
       const frontDot = (px / pLen) * (-Math.sin(t.yaw)) + (pz / pLen) * (-Math.cos(t.yaw));
-      const isBehind = frontDot < 0.25;
-      if (dNape < slashReach && (toNape.dot(forward) > 0.20 || dNape < 4.4) && (playerHigh || dNape < 4.8)) {
+      const isBehind = frontDot < 0.38;
+      if (dNape < slashReach && (toNape.dot(forward) > 0.16 || dNape < 5.0) && (playerHigh || dNape < 5.2)) {
         if (dNape < bestD) { bestD = dNape; bestT = t; bestMode = isBehind ? 'nape' : 'front_neck'; hitPt = napePos; }
       } else {
         const bodyCenter = new THREE.Vector3(t.pos.x, t.pos.y + 0.9 * t.scale, t.pos.z);
@@ -6399,7 +6432,7 @@ function cacheDomRefs() {
     'scopeOverlay', 'scopeReticle', 'scopeDist', 'scopeAmmo', 'scopeBreath', 'scopeBoltTrack', 'scopeBoltFill', 'sniperShock',
     'arSightOverlay', 'arSightFrame', 'ffaBoard', 'ffaBoardRows', 'ffaRespawnOverlay', 'ffaRespawnCd',
     'killFlash', 'comboDmg', 'killBadge',
-    'crosshair', 's2Cd', 'enemyTag', 'enemyNameText', 'enemyHpFill',
+    'crosshair', 's2Cd', 'enemyTag', 'enemyNameText', 'enemyHpFill', 'titanNapeMarker', 'titanNapeText',
     'hitmarker', 'hitRing', 'bowChargeWrap', 'bowChargeFill', 'dmgVignette', 'healOverlay', 'deflectOverlay',
     'chDot', 'chT', 'chB', 'chL', 'chR', 'teamAliveBar', 'taBlueTxt', 'taRedTxt'
   ];
@@ -7088,10 +7121,10 @@ function updateFfaBots(dt, rawDt) {
 // 16C. AUTHENTIC ATTACK ON TITAN MODE (Custom 3D Titans + ODM Gas + Blades + Boss Mechanics!)
 // ============================================================
 const TITAN_SPECS = [
-  { kind: 'pure',     name: '奇行種巨人', scale: 4.1, skin: 0xe6b595, muscle: 0xb91c1c, hair: 0x292524, eyeCol: 0xfef08a, spd: 7.4, hp: 220 },
-  { kind: 'armored',  name: '鎧之巨人',   scale: 4.6, skin: 0x991b1b, armor: 0xf5ecd7, hair: 0xfde68a, eyeCol: 0xfacc15, spd: 6.2, hp: 320, armored: true },
-  { kind: 'attack',   name: '進擊巨人',   scale: 4.4, skin: 0xebb996, muscle: 0x991b1b, hair: 0x1c1917, eyeCol: 0x22c55e, spd: 7.6, hp: 280 },
-  { kind: 'colossal', name: '超大型巨人', scale: 5.5, skin: 0xb91c1c, tendon: 0xfef2f2, eyeCol: 0xfef08a, spd: 4.8, hp: 420, colossal: true }
+  { kind: 'pure',     name: '奇行種巨人', scale: 4.1, skin: 0xe6b595, muscle: 0xb91c1c, hair: 0x292524, eyeCol: 0xfef08a, spd: 5.0, turnSpd: 0.72, hp: 220 },
+  { kind: 'armored',  name: '鎧之巨人',   scale: 4.6, skin: 0x991b1b, armor: 0xf5ecd7, hair: 0xfde68a, eyeCol: 0xfacc15, spd: 4.3, turnSpd: 0.56, hp: 320, armored: true },
+  { kind: 'attack',   name: '進擊巨人',   scale: 4.4, skin: 0xebb996, muscle: 0x991b1b, hair: 0x1c1917, eyeCol: 0x22c55e, spd: 5.2, turnSpd: 0.78, hp: 280 },
+  { kind: 'colossal', name: '超大型巨人', scale: 5.5, skin: 0xb91c1c, tendon: 0xfef2f2, eyeCol: 0xfef08a, spd: 2.8, turnSpd: 0.32, hp: 420, colossal: true }
 ];
 let _titanMuscleTex = null;
 function getTitanMuscleTex() {
@@ -7272,14 +7305,17 @@ function spawnSingleTitan(specIdx, spawnPos) {
   av.scale.setScalar(sp.scale);
   av.position.copy(spawnPos);
   scene.add(av);
+  const initYaw = (Math.random() - 0.5) * Math.PI * 1.4;
   titans.push({
     mesh: av, napeMat: ud.napeMat, napeRing: ud.napeRing, napeArmorMesh: ud.napeArmorMesh,
     kind: sp.kind, name: sp.name, scale: sp.scale, color: sp.skin,
-    pos: spawnPos.clone(), yaw: 0, hp: sp.hp, maxHp: sp.hp, spd: sp.spd,
-    alive: true, deathAnim: 0, hitFlash: 0, staggerTimer: 0,
-    armorIntact: Boolean(sp.armored), swatCd: 1.5,
-    steamCycle: sp.colossal ? 4.5 : 0, steamActive: false, steamTick: 0,
-    smashCd: 2.0 + Math.random(), smashWindup: 0, stepTimer: 0.4
+    pos: spawnPos.clone(), yaw: initYaw, hp: sp.hp, maxHp: sp.hp, spd: sp.spd, turnSpd: sp.turnSpd || 0.72,
+    alive: true, deathAnim: 0, hitFlash: 0, staggerTimer: 0, recoverTimer: 0,
+    armorIntact: Boolean(sp.armored), swatCd: 2.2,
+    steamCycle: sp.colossal ? 5.2 : 0, steamActive: false, steamTick: 0,
+    smashCd: 2.8 + Math.random(), smashWindup: 0, stepTimer: 0.6,
+    patrolPt: new THREE.Vector3((Math.random() - 0.5) * 44, 0, (Math.random() - 0.5) * 44),
+    patrolTimer: 3.5 + Math.random() * 3.5, isPatrolling: Math.random() < 0.55
   });
 }
 function spawnTitans() {
@@ -7306,34 +7342,69 @@ function fireOdmGrapple() {
   const wHit = raycastWorld(camera.position, forward, 78);
   let anchor = wHit ? wHit.point.clone() : null;
   let hookedTitan = false;
-  // Auto-assist hooking onto Titan's shoulders/back (NOT blindly pulling you into its face!)
-  let bestTScore = 0.86;
+  let hookedTargetT = null;
+  let hookedFlankSpot = null;
+  // Smart Levi-style ODM Hook: if behind Titan, pull right onto nape; if in front, arc AROUND/OVER its shoulder to its back!
+  let bestTScore = 0.80;
   for (let ti = 0; ti < titans.length; ti++) {
     const t = titans[ti];
     if (!t.alive) continue;
     const nape = new THREE.Vector3(
       t.pos.x + Math.sin(t.yaw) * (0.55 * t.scale),
-      t.pos.y + 2.15 * t.scale,
+      t.pos.y + 2.18 * t.scale,
       t.pos.z + Math.cos(t.yaw) * (0.55 * t.scale)
     );
-    const d = camera.position.distanceTo(nape);
-    if (d < 68 && d > 3.5) {
+    const bodyAim = new THREE.Vector3(t.pos.x, t.pos.y + 1.55 * t.scale, t.pos.z);
+    const d = camera.position.distanceTo(bodyAim);
+    if (d < 72 && d > 3.5) {
       const toN = nape.clone().sub(camera.position).normalize();
-      const dot = toN.dot(forward);
-      if (dot > bestTScore) { bestTScore = dot; anchor = nape; hookedTitan = true; }
+      const toB = bodyAim.clone().sub(camera.position).normalize();
+      const dot = Math.max(toN.dot(forward), toB.dot(forward));
+      if (dot > bestTScore) {
+        bestTScore = dot;
+        hookedTitan = true;
+        hookedTargetT = t;
+        anchor = nape;
+        const px = player.pos.x - t.pos.x, pz = player.pos.z - t.pos.z;
+        const pLen = Math.hypot(px, pz) || 1;
+        const frontDot = (px / pLen) * (-Math.sin(t.yaw)) + (pz / pLen) * (-Math.cos(t.yaw));
+        if (frontDot >= 0.30) {
+          // Player is in front of the Titan: sling cleanly around its shoulder/flank toward its back!
+          const rightX = Math.cos(t.yaw), rightZ = -Math.sin(t.yaw);
+          const sideSign = keys.KeyD ? 1 : keys.KeyA ? -1 : ((px * rightX + pz * rightZ) >= 0 ? 1 : -1);
+          const shoulderAnchor = new THREE.Vector3(
+            t.pos.x + rightX * sideSign * (1.25 * t.scale) + Math.sin(t.yaw) * (0.85 * t.scale),
+            t.pos.y + 2.55 * t.scale,
+            t.pos.z + rightZ * sideSign * (1.25 * t.scale) + Math.cos(t.yaw) * (0.85 * t.scale)
+          );
+          anchor = shoulderAnchor;
+          hookedFlankSpot = new THREE.Vector3(
+            t.pos.x + Math.sin(t.yaw) * (1.65 * t.scale) + rightX * sideSign * (0.8 * t.scale),
+            t.pos.y + 2.65 * t.scale,
+            t.pos.z + Math.cos(t.yaw) * (1.65 * t.scale) + rightZ * sideSign * (0.8 * t.scale)
+          );
+        } else {
+          hookedFlankSpot = null;
+        }
+      }
     }
   }
   const hipL = new THREE.Vector3(-0.32, -0.35, -0.3).applyMatrix4(camera.matrixWorld);
   const hipR = new THREE.Vector3( 0.32, -0.35, -0.3).applyMatrix4(camera.matrixWorld);
   if (anchor) {
-    spawnTracer(hipL, anchor, 0xf8fafc, 0.026, 0.34);
-    spawnTracer(hipR, anchor, 0x38bdf8, 0.024, 0.34);
+    spawnTracer(hipL, anchor, 0xf8fafc, 0.026, 0.36);
+    spawnTracer(hipR, anchor, 0x38bdf8, 0.024, 0.36);
     spawnSparks(anchor, hookedTitan ? 0xfacc15 : 0xe2e8f0, 10, 8);
-    const pull = anchor.clone().sub(camera.position).normalize();
-    const power = hookedTitan ? 29 : 27;
+    const aimPt = hookedFlankSpot || anchor;
+    const pull = aimPt.clone().sub(camera.position).normalize();
+    const power = hookedTitan ? (hookedFlankSpot ? 31 : 28) : 27;
     player.vel.x = pull.x * power;
     player.vel.z = pull.z * power;
-    player.vel.y = Math.max(13.2, pull.y * power + 7.2);
+    player.vel.y = Math.max(hookedFlankSpot ? 15.2 : 13.4, pull.y * power + (hookedFlankSpot ? 8.4 : 7.0));
+    if (hookedFlankSpot && hookedTargetT) {
+      // Brief slow turning window when player vaults cleanly past the Titan's shoulder!
+      hookedTargetT.recoverTimer = Math.max(hookedTargetT.recoverTimer || 0, 1.15);
+    }
   } else {
     player.vel.x = forward.x * 23;
     player.vel.z = forward.z * 23;
@@ -7396,25 +7467,46 @@ function updateTitans(dt) {
     if (t.hitFlash > 0) { t.hitFlash -= dt; setAvatarFlash(t.mesh, true, false); }
     else setAvatarFlash(t.mesh, false, false);
     if (t.staggerTimer > 0) t.staggerTimer = Math.max(0, t.staggerTimer - dt);
+    if (t.recoverTimer > 0) t.recoverTimer = Math.max(0, t.recoverTimer - dt);
     if (t.swatCd > 0) t.swatCd = Math.max(0, t.swatCd - dt);
 
     const dx = player.pos.x - t.pos.x, dz = player.pos.z - t.pos.z;
     const dist = Math.max(0.01, Math.hypot(dx, dz));
-    const targetYaw = Math.atan2(-dx, -dz);
+    const frontDot = (dx / dist) * (-Math.sin(t.yaw)) + (dz / dist) * (-Math.cos(t.yaw));
+
+    // Heavy Giant Patrol & Lumbering Momentum: Titans roam city streets and turn SLOWLY with real giant inertia,
+    // locking their facing during slam windups/recoveries so players genuinely see & flank their backs!
+    t.patrolTimer -= dt;
+    if (t.patrolTimer <= 0) {
+      t.isPatrolling = dist > 20 || (Math.random() < 0.35 && frontDot < 0.2);
+      t.patrolTimer = t.isPatrolling ? (3.5 + Math.random() * 3.0) : (4.5 + Math.random() * 3.0);
+      t.patrolPt.set((Math.random() - 0.5) * 48, 0, (Math.random() - 0.5) * 48);
+    }
+    const usePatrol = t.isPatrolling && dist > 13.5 && t.hitFlash <= 0 && t.staggerTimer <= 0;
+    const aimDx = usePatrol ? (t.patrolPt.x - t.pos.x) : dx;
+    const aimDz = usePatrol ? (t.patrolPt.z - t.pos.z) : dz;
+    const targetYaw = Math.atan2(-aimDx, -aimDz);
     let dy = targetYaw - t.yaw;
     while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
-    t.yaw += dy * Math.min(1, dt * (t.staggerTimer > 0 ? 1.1 : t.kind === 'colossal' ? 1.8 : 2.9));
+    // Locked facing during slam windup, post-attack recovery, or ankle stagger!
+    const lockedFacing = t.smashWindup > 0 || t.recoverTimer > 0 || t.staggerTimer > 0;
+    const baseTurn = t.turnSpd || (t.kind === 'colossal' ? 0.32 : 0.72);
+    const effTurn = lockedFacing ? 0.08 : (frontDot < -0.15 ? baseTurn * 0.78 : baseTurn);
+    t.yaw += Math.max(-effTurn * dt, Math.min(effTurn * dt, dy));
 
-    const moveSpd = (t.staggerTimer > 0 ? t.spd * 0.25 : t.spd) * (t.smashWindup > 0 ? 0.2 : 1.0);
-    if (dist > 3.6) {
-      const fwdX = dx / dist, fwdZ = dz / dist;
+    // Move along the Titan's OWN lumbering forward direction (no instant sideways turret tracking!)
+    const moveSpd = (t.staggerTimer > 0 ? t.spd * 0.12 : t.recoverTimer > 0 ? t.spd * 0.15 : t.spd) * (t.smashWindup > 0 ? 0.12 : 1.0);
+    const shouldWalk = usePatrol || dist > 4.2;
+    if (shouldWalk && moveSpd > 0.1) {
+      const fwdX = -Math.sin(t.yaw), fwdZ = -Math.cos(t.yaw);
       _scratchV4.set(t.pos.x, 3.2, t.pos.z);
       _scratchV5.set(fwdX, 0, fwdZ);
-      const wallAhead = Boolean(raycastWorld(_scratchV4, _scratchV5, 3.4));
+      const wallAhead = Boolean(raycastWorld(_scratchV4, _scratchV5, 3.8));
       if (wallAhead) {
         t._steerDir = t._steerDir || (i % 2 === 0 ? 1 : -1);
-        t.pos.x += (-fwdZ * t._steerDir * 0.85 + fwdX * 0.35) * moveSpd * dt;
-        t.pos.z += ( fwdX * t._steerDir * 0.85 + fwdZ * 0.35) * moveSpd * dt;
+        t.yaw += t._steerDir * 0.65 * dt;
+        t.pos.x += (-fwdZ * t._steerDir * 0.75 + fwdX * 0.25) * moveSpd * dt;
+        t.pos.z += ( fwdX * t._steerDir * 0.75 + fwdZ * 0.25) * moveSpd * dt;
       } else {
         t.pos.x += fwdX * moveSpd * dt;
         t.pos.z += fwdZ * moveSpd * dt;
@@ -7423,14 +7515,23 @@ function updateTitans(dt) {
     resolveHorizontal(t.pos, 1.35 * (t.scale / 4.2), 0, 2.5 * t.scale);
     t.mesh.position.copy(t.pos);
     t.mesh.rotation.set(0, t.yaw, 0);
-    animateFighterRig(t.mesh, { speed: dist > 3.6 ? moveSpd * 0.65 : 0, grounded: true, sliding: false }, dt);
-    // Eccentric Pure Titan flailing arm run pose!
+    // Heavy slow-motion giant stride animation!
+    animateFighterRig(t.mesh, { speed: shouldWalk ? moveSpd * 0.36 : 0, grounded: true, sliding: false }, dt);
+    // Eccentric Pure Titan lumbering arm sway!
     if (t.kind === 'pure' && ud.armL && ud.armR && t.smashWindup <= 0) {
-      ud.armL.rotation.z = 0.55 + Math.sin(worldTime * 8 + i) * 0.25;
-      ud.armR.rotation.z = -0.55 - Math.sin(worldTime * 8 + i) * 0.25;
+      ud.armL.rotation.z = 0.55 + Math.sin(worldTime * 3.8 + i) * 0.22;
+      ud.armR.rotation.z = -0.55 - Math.sin(worldTime * 3.8 + i) * 0.22;
     }
     if (t.smashWindup > 0 && ud.armL && ud.armR) {
       ud.armL.rotation.x = -2.2; ud.armR.rotation.x = -2.2;
+    }
+    // Subtle rising nape steam so its exposed back glows cleanly in sight!
+    if (!t.armorIntact && Math.random() < 0.14) {
+      spawnSparks(new THREE.Vector3(
+        t.pos.x + Math.sin(t.yaw) * (0.42 * t.scale),
+        t.pos.y + 2.10 * t.scale,
+        t.pos.z + Math.cos(t.yaw) * (0.42 * t.scale)
+      ), 0xfef3c7, 1, 2.4);
     }
 
     // Colossal Titan BOSS: Periodic High-Temperature Steam Shockwave!
@@ -7438,7 +7539,7 @@ function updateTitans(dt) {
       t.steamCycle -= dt;
       if (t.steamCycle <= 0) {
         t.steamActive = !t.steamActive;
-        t.steamCycle = t.steamActive ? 3.2 : 4.8;
+        t.steamCycle = t.steamActive ? 3.0 : 5.5;
         if (t.steamActive) {
           SFX.steamBurst();
           showToast('🔥 超大型巨人噴發高溫蒸氣！暫時拉開距離！', '#f97316');
@@ -7451,38 +7552,38 @@ function updateTitans(dt) {
         if (Math.random() < 0.45) {
           spawnSparks(new THREE.Vector3(t.pos.x + (Math.random()-0.5)*5, t.pos.y + 4 + Math.random()*7, t.pos.z + (Math.random()-0.5)*5), 0xf8fafc, 2, 7.5);
         }
-        if (t.steamTick <= 0 && dist < 13.5) {
-          t.steamTick = 0.45;
+        if (t.steamTick <= 0 && dist < 13.0) {
+          t.steamTick = 0.50;
           const push = new THREE.Vector3(dx / dist, 0.35, dz / dist).normalize();
           player.vel.addScaledVector(push, 18); player.grounded = false;
-          damagePlayer(14, t.pos, '遭超大型巨人高溫蒸氣灼傷！');
+          damagePlayer(12, t.pos, '遭超大型巨人高溫蒸氣灼傷！');
         }
       }
     }
 
-    // FRONTAL AERIAL SWAT: Punishes flying blindly straight at a Titan's face!
-    const frontDot = (dx / dist) * (-Math.sin(t.yaw)) + (dz / dist) * (-Math.cos(t.yaw));
-    if (t.swatCd <= 0 && t.staggerTimer <= 0 && frontDot > 0.42 && dist < 9.2 && player.pos.y >= 3.2 && player.pos.y <= t.scale * 2.5) {
-      t.swatCd = 2.4;
+    // FRONTAL AERIAL SWAT: Punishes hovering straight in front of a Titan's nose (leaving a 1.5s recovery window after swat!)
+    if (t.swatCd <= 0 && t.staggerTimer <= 0 && t.recoverTimer <= 0 && frontDot > 0.62 && dist < 7.6 && player.pos.y >= 3.2 && player.pos.y <= t.scale * 2.35) {
+      t.swatCd = 3.2;
+      t.recoverTimer = 1.5;
       SFX.titanRoar();
       if (ud.armR) ud.armR.rotation.x = -2.4;
       const knock = new THREE.Vector3(dx / dist, 0.4, dz / dist).normalize();
-      player.vel.x = knock.x * 24; player.vel.z = knock.z * 24; player.vel.y = 10; player.grounded = false;
-      damagePlayer(26, t.pos, `遭 ${t.name} 空中巨掌拍碎！`);
-      showToast('⚠️ 別從正面硬飛！用鉤索繞到「背後」切後頸！', '#fb7185');
+      player.vel.x = knock.x * 22; player.vel.z = knock.z * 22; player.vel.y = 10; player.grounded = false;
+      damagePlayer(22, t.pos, `遭 ${t.name} 空中巨掌拍飛！`);
+      showToast('⚠️ 巨人正面拍擊有硬直！趁現在按 E 繞背斬殺！', '#fb7185');
     }
 
-    // Earth-shaking Titan footsteps!
+    // Heavy earth-shaking Titan footsteps (slower lumbering cadence!)
     t.stepTimer -= dt;
-    if (t.stepTimer <= 0 && dist > 3.6) {
-      t.stepTimer = 0.72;
-      if (dist < 38) {
-        const prox = 1 - dist / 38;
-        SFX.titanStomp(0.45 * prox);
-        if (player.grounded && dist < 24) player.shakeAmt = Math.max(player.shakeAmt, 0.015 * prox);
+    if (t.stepTimer <= 0 && shouldWalk && moveSpd > 0.5) {
+      t.stepTimer = t.kind === 'colossal' ? 1.55 : 1.15;
+      if (dist < 40) {
+        const prox = 1 - dist / 40;
+        SFX.titanStomp(0.48 * prox);
+        if (player.grounded && dist < 24) player.shakeAmt = Math.max(player.shakeAmt, 0.016 * prox);
       }
     }
-    // Ground-Slam attack
+    // Slow telegraphed Ground-Slam attack (locks facing + leaves 2.0s open-back recovery!)
     t.smashCd = Math.max(0, t.smashCd - dt);
     if (t.smashWindup > 0) {
       t.smashWindup -= dt;
@@ -7492,16 +7593,17 @@ function updateTitans(dt) {
         spawnImpactRing(slamPt, 0xf97316);
         spawnSparks(slamPt, 0xd6d3d1, 22, 14);
         const pDist = Math.hypot(player.pos.x - slamPt.x, player.pos.z - slamPt.z);
-        if (pDist < 7.2 && player.pos.y < t.scale * 0.85) {
-          damagePlayer(34, t.pos, `遭到 ${t.name} 重擊踩碎！`);
+        if (pDist < 6.8 && player.pos.y < t.scale * 0.85) {
+          damagePlayer(30, t.pos, `遭到 ${t.name} 重擊踩碎！`);
           player.vel.y = 11; player.grounded = false;
         }
-        t.smashCd = 2.6;
+        t.smashCd = 3.8;
+        t.recoverTimer = 2.0; // Wide-open back recovery window after heavy slam!
       }
-    } else if (t.smashCd <= 0 && dist < 8.5 && player.pos.y < t.scale * 1.1 && t.staggerTimer <= 0) {
-      t.smashWindup = 0.65;
+    } else if (t.smashCd <= 0 && t.recoverTimer <= 0 && frontDot > 0.35 && dist < 8.6 && player.pos.y < t.scale * 1.1 && t.staggerTimer <= 0) {
+      t.smashWindup = 1.15; // Slower heavy windup so player can easily vault behind its back!
       SFX.titanRoar();
-      showToast(`⚠️ ${t.name} 準備重擊！快按 E 鉤索飛高閃避！`, '#fb7185');
+      showToast(`⚠️ ${t.name} 舉手蓄力重擊！快按 E 繞到背後切後頸！`, '#fbbf24');
     }
     updateHpBarSprite(t.mesh, t.hp, t.maxHp, false, true);
   }
@@ -7580,14 +7682,28 @@ function drawRadar() {
       }
     }
   }
-  // Attack on Titan giant crimson markers on radar!
+  // Attack on Titan giant markers on radar: red frontal cone + bright gold exposed BACK dot!
   if (gameMode === 'titan') {
     for (let i = 0; i < titans.length; i++) {
       const t = titans[i];
       if (!t.alive) continue;
+      const tx = (t.pos.x - player.pos.x) * scale, tz = (t.pos.z - player.pos.z) * scale;
+      // Front-facing danger wedge (Titan faces (-sin(yaw), -cos(yaw)))
+      const faceAng = Math.atan2(-Math.cos(t.yaw), -Math.sin(t.yaw));
+      radarCtx.fillStyle = 'rgba(239, 68, 68, 0.32)';
+      radarCtx.beginPath();
+      radarCtx.moveTo(tx, tz);
+      radarCtx.arc(tx, tz, 15, faceAng - 0.65, faceAng + 0.65);
+      radarCtx.closePath();
+      radarCtx.fill();
+      // Titan body
       radarCtx.fillStyle = '#ef4444';
-      radarCtx.beginPath(); radarCtx.arc((t.pos.x - player.pos.x) * scale, (t.pos.z - player.pos.z) * scale, 6.2, 0, Math.PI * 2); radarCtx.fill();
-      radarCtx.strokeStyle = '#facc15'; radarCtx.lineWidth = 1.5; radarCtx.stroke();
+      radarCtx.beginPath(); radarCtx.arc(tx, tz, 5.8, 0, Math.PI * 2); radarCtx.fill();
+      radarCtx.strokeStyle = '#ffffff'; radarCtx.lineWidth = 1.2; radarCtx.stroke();
+      // Exposed BACK/NAPE golden beacon dot!
+      const bx = tx + Math.sin(t.yaw) * 7.2, bz = tz + Math.cos(t.yaw) * 7.2;
+      radarCtx.fillStyle = t.armorIntact ? '#38bdf8' : '#facc15';
+      radarCtx.beginPath(); radarCtx.arc(bx, bz, 3.2, 0, Math.PI * 2); radarCtx.fill();
     }
   }
   radarCtx.restore();
@@ -7741,15 +7857,62 @@ function showToast(msg, color = '#fbbf24') {
 }
 function updateEnemyNameplate() {
   const tag = document.getElementById('enemyTag');
-  if (gameMode !== 'duel' || !enemy.alive || appState === 'menu' || appState === 'ended') { tag.style.display = 'none'; return; }
-  const top = enemy.pos.clone().add(new THREE.Vector3(0, 2.95, 0));
-  if (lineBlockedBySolidsOrSmoke(camera.position, top, true)) { tag.style.display = 'none'; return; }
-  top.project(camera); if (top.z > 1 || top.z < -1) { tag.style.display = 'none'; return; }
-  tag.style.display = 'block';
-  tag.style.left = ((top.x * 0.5 + 0.5) * window.innerWidth) + 'px';
-  tag.style.top = ((-top.y * 0.5 + 0.5) * window.innerHeight) + 'px';
-  document.getElementById('enemyNameText').textContent = (enemy.freezeTimer || 0) > 0 ? '❄️ FROZEN' : enemy.stunTimer > 0 ? '⚡ STUNNED' : `RIVAL • ${enemy.weapon.toUpperCase()}`;
-  document.getElementById('enemyHpFill').style.width = `${Math.max(0, (enemy.hp / enemy.maxHp) * 100)}%`;
+  if (gameMode !== 'duel' || !enemy.alive || appState === 'menu' || appState === 'ended') { tag.style.display = 'none'; }
+  else {
+    const top = enemy.pos.clone().add(new THREE.Vector3(0, 2.95, 0));
+    if (lineBlockedBySolidsOrSmoke(camera.position, top, true)) { tag.style.display = 'none'; }
+    else {
+      top.project(camera);
+      if (top.z > 1 || top.z < -1) { tag.style.display = 'none'; }
+      else {
+        tag.style.display = 'block';
+        tag.style.left = ((top.x * 0.5 + 0.5) * window.innerWidth) + 'px';
+        tag.style.top = ((-top.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+        document.getElementById('enemyNameText').textContent = (enemy.freezeTimer || 0) > 0 ? '❄️ FROZEN' : enemy.stunTimer > 0 ? '⚡ STUNNED' : `RIVAL • ${enemy.weapon.toUpperCase()}`;
+        document.getElementById('enemyHpFill').style.width = `${Math.max(0, (enemy.hp / enemy.maxHp) * 100)}%`;
+      }
+    }
+  }
+  // Dynamic 3D Titan Nape Guide Marker
+  const nm = DOM.titanNapeMarker;
+  if (!nm) return;
+  if (gameMode !== 'titan' || appState === 'menu' || appState === 'ended') { nm.style.display = 'none'; return; }
+  let bestT = null, bestScore = 1e9;
+  for (let i = 0; i < titans.length; i++) {
+    const t = titans[i];
+    if (!t.alive) continue;
+    const d = Math.hypot(t.pos.x - player.pos.x, t.pos.z - player.pos.z);
+    if (d < bestScore) { bestScore = d; bestT = t; }
+  }
+  if (!bestT) { nm.style.display = 'none'; return; }
+  const napeWorld = _scratchV6.set(
+    bestT.pos.x + Math.sin(bestT.yaw) * (0.48 * bestT.scale),
+    bestT.pos.y + 2.15 * bestT.scale,
+    bestT.pos.z + Math.cos(bestT.yaw) * (0.48 * bestT.scale)
+  );
+  const distM = Math.round(camera.position.distanceTo(napeWorld));
+  const px = player.pos.x - bestT.pos.x, pz = player.pos.z - bestT.pos.z;
+  const pLen = Math.hypot(px, pz) || 1;
+  const frontDot = (px / pLen) * (-Math.sin(bestT.yaw)) + (pz / pLen) * (-Math.cos(bestT.yaw));
+  const isBehind = frontDot < 0.38;
+  napeWorld.project(camera);
+  if (napeWorld.z > 1 || napeWorld.z < -1) { nm.style.display = 'none'; return; }
+  const sx = Math.max(54, Math.min(window.innerWidth - 54, (napeWorld.x * 0.5 + 0.5) * window.innerWidth));
+  const sy = Math.max(64, Math.min(window.innerHeight - 90, (-napeWorld.y * 0.5 + 0.5) * window.innerHeight));
+  nm.style.display = 'block';
+  nm.style.left = sx + 'px';
+  nm.style.top = sy + 'px';
+  nm.classList.toggle('ready', isBehind && !bestT.armorIntact);
+  nm.classList.toggle('flank', !isBehind);
+  if (DOM.titanNapeText) {
+    if (isBehind) {
+      DOM.titanNapeText.textContent = bestT.armorIntact
+        ? `💥 背後破甲點！ ${distM}m`
+        : `🎯 後頸暴露！揮刀斬殺 ${distM}m`;
+    } else {
+      DOM.titanNapeText.textContent = `↪ 按 E 繞背切後頸 ${distM}m`;
+    }
+  }
 }
 
 function renderCareerBanner() {
@@ -8295,6 +8458,7 @@ function animate(now) {
     menuCamAngle += rawDt * 0.18;
     camera.position.set(Math.sin(menuCamAngle) * 35, 13.8, Math.cos(menuCamAngle) * 35);
     camera.lookAt(0, 2.2, 0); vmRoot.visible = false; powerCoreMesh.visible = false;
+    if (DOM.titanNapeMarker) DOM.titanNapeMarker.style.display = 'none';
     renderer.render(scene, camera); return;
   }
 
