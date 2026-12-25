@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>RIVALS ARENA v9.0 PRO — 四大平衡兵種・八大立體場景・極致 PBR 美工</title>
+<title>RIVALS ARENA v9.1 PRO — 正統進擊巨人・高難度立體機動・純兵種鎖定武裝</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -611,6 +611,14 @@
   .classCard .cTag { font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 999px; background: rgba(255,255,255,0.12); color: #7dd3fc; }
   .classCard .cBars { font-size: 11px; color: #cbd5e1; line-height: 1.45; }
   .classCard .cPerk { font-size: 11px; color: #fde047; font-weight: 800; margin-top: 4px; }
+  .classCard .cKit {
+    display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; padding-top: 6px;
+    border-top: 1px solid rgba(255,255,255,0.12);
+  }
+  .classCard .cKit span {
+    font-size: 10.5px; font-weight: 800; padding: 2px 6px; border-radius: 6px;
+    background: rgba(15,23,42,0.72); color: #e2e8f0; border: 1px solid rgba(255,255,255,0.14);
+  }
   #bowChargeWrap {
     position: fixed; left: 50%; top: calc(50% + 26px); transform: translateX(-50%);
     width: 76px; height: 6px; border-radius: 999px; background: rgba(15,23,42,0.72);
@@ -878,7 +886,7 @@
       <div id="hpFill"></div>
     </div>
     <div id="dashTrack"><div id="dashFill"></div></div>
-    <div id="dashText"><span>E 衝刺 / C 滑鏟 / X 蹲下</span><span id="dashLabel">READY</span></div>
+    <div id="dashText"><span id="dashHint">E 衝刺 / C 滑鏟 / X 蹲下</span><span id="dashLabel">READY</span></div>
   </div>
 
   <div id="slotBar">
@@ -914,7 +922,7 @@
 <div id="menuOverlay" class="overlay show">
   <div class="card">
     <div class="brandTitle">RIVALS ARENA</div>
-    <div class="brandSub">Three.js PBR Pro • v9.0 4 Balanced Classes • 8 Atmospheric Maps • Tactile FPS</div>
+    <div class="brandSub">Three.js PBR Pro • v9.1 Authentic Titans • Locked 4-Class Kits • High-Ground Power Core</div>
     <div id="careerBanner"></div>
 
     <div class="rowGroup">
@@ -978,12 +986,9 @@
     </div>
 
     <div class="classGrid" id="menuClassGrid"></div>
-    <button class="pillBtn" id="mobileLoadoutToggle" style="display:none; margin-top:8px; width:100%;">🎒 自訂詳細武器配裝（點擊展開）</button>
-    <div class="loadoutGrid" id="menuLoadout"></div>
 
     <div class="ctaRow">
       <button class="cta" id="playBtn">開始對決</button>
-      <button class="cta alt" id="randLoadoutBtn">🎲 隨機配裝</button>
       <button class="cta alt" id="openSetBtn">⚙ 設定</button>
     </div>
     <div class="hintText" id="lobbyHintText" style="font-size:14px; opacity:0.86; margin-top:12px;">
@@ -1007,16 +1012,14 @@
   </div>
 </div>
 
-<!-- Mid-match Loadout Switcher -->
+<!-- Mid-match Class Switcher -->
 <div id="loadoutOverlay" class="overlay">
   <div class="card">
-    <div class="brandTitle" style="font-size:32px">配裝選擇</div>
-    <div class="brandSub">更換後立即於訓練場生效／對決中於下回合生效</div>
+    <div class="brandTitle" style="font-size:32px">切換兵種</div>
+    <div class="brandSub">每個兵種鎖定專屬平衡武裝｜訓練場即時生效，對決中下回合生效</div>
     <div class="classGrid" id="modalClassGrid"></div>
-    <div class="loadoutGrid" id="modalLoadout"></div>
     <div class="ctaRow">
       <button class="cta" id="closeLoadoutBtn">確認並返回</button>
-      <button class="cta alt" id="modalRandBtn">🎲 隨機配裝</button>
     </div>
   </div>
 </div>
@@ -2007,6 +2010,30 @@ const SFX = {
     playTone(3600, 5200, 0.18, 'triangle', 0.20, 0.05);
     playTone(130, 28, 0.35, 'sine', 0.55, 0.02);
     playNoise(0.55, 2200, 'highpass', 0.32, 1.0, 0.06); // Titan steam burst!
+  },
+  bladeSwap() {
+    ensureAudio();
+    // Snap dull blades off -> CLACK -> SHING fresh Scout steel blades!
+    playNoise(0.06, 3800, 'highpass', 0.24);
+    playTone(1200, 640, 0.06, 'square', 0.12);
+    playNoise(0.09, 4400, 'bandpass', 0.24, 3.0, 0.14);
+    playTone(2400, 4200, 0.16, 'sine', 0.20, 0.15);
+    playTone(3200, 4800, 0.14, 'triangle', 0.14, 0.20);
+  },
+  armorCrack() {
+    ensureAudio();
+    playTone(260, 80, 0.18, 'sawtooth', 0.36);
+    playNoise(0.22, 1900, 'bandpass', 0.42, 1.4);
+    playTone(1800, 920, 0.12, 'square', 0.18, 0.03);
+  },
+  steamBurst() {
+    ensureAudio();
+    playTone(110, 42, 0.48, 'sine', 0.40);
+    playNoise(0.85, 1600, 'bandpass', 0.45, 0.7, 0.02);
+  },
+  powerCore() {
+    ensureAudio();
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => playTone(f, f * 1.04, 0.20, 'sine', 0.20, i * 0.055));
   },
   step(vol = 0.075, alt = 0) {
     const p = alt ? 1.09 : 0.93;
@@ -4170,7 +4197,8 @@ const player = {
   yaw: 0, pitch: 0, grounded: true, coyote: 0, jumpBuf: 0,
   eyeH: 1.78, targetEyeH: 1.78, hp: MAX_PLAYER_HP, trailHp: MAX_PLAYER_HP, maxHp: MAX_PLAYER_HP,
   sliding: false, slideTimer: 0, slideDir: new THREE.Vector3(), crouching: false,
-  airJumpsLeft: 0, bowCharging: false, bowCharge: 0, freezeTimer: 0,
+  airJumpsLeft: 0, bowCharging: false, bowCharge: 0, freezeTimer: 0, overchargeTimer: 0,
+  odmGas: 100, bladeDur: 6, maxBladeDur: 6, bladeSwapTimer: 0,
   dashCd: 0, maxDashCd: 2.1, deflectTimer: 0, deflectCd: 0,
   activeSlot: 0, ammo: {}, reserve: {}, utilQty: 2,
   fireCd: 0, fanCount: 0, burstRem: 0, burstTimer: 0,
@@ -4348,6 +4376,88 @@ function clearDynamicFX() {
   sniperLaser.visible = false;
 }
 
+const powerCore = { active: false, enabled: false, timer: 10, pos: new THREE.Vector3(0, 3.8, 0), phase: 0 };
+const powerCoreMesh = (() => {
+  const g = new THREE.Group();
+  const crystal = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.55, 0),
+    new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 0.95, roughness: 0.15, metalness: 0.75 })
+  );
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.92, 0.06, 8, 24),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.85 })
+  );
+  ring.rotation.x = Math.PI * 0.42;
+  const beacon = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.08, 0.42, 4.5, 10, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
+  );
+  beacon.position.y = 1.6;
+  g.add(crystal, ring, beacon);
+  g.userData.crystal = crystal;
+  g.userData.ring = ring;
+  g.visible = false;
+  scene.add(g);
+  return g;
+})();
+
+function resetPowerCoreForRound() {
+  powerCore.enabled = (gameMode === 'duel' || gameMode === 'ffa' || gameMode === 'pvp' || sim3v3Active);
+  powerCore.active = false;
+  powerCore.timer = 10.0;
+  powerCore.phase = 0;
+  powerCoreMesh.visible = false;
+  if (!powerCore.enabled) return;
+  let best = (mapWaypoints && mapWaypoints.length > 0) ? mapWaypoints[0] : new THREE.Vector3(0, 2.4, 0);
+  if (mapWaypoints && mapWaypoints.length > 1) {
+    for (let i = 1; i < mapWaypoints.length; i++) {
+      const w = mapWaypoints[i];
+      if (w.y > best.y + 0.1 || (Math.abs(w.y - best.y) <= 0.1 && Math.hypot(w.x, w.z) < Math.hypot(best.x, best.z))) best = w;
+    }
+  }
+  powerCore.pos.set(best.x, best.y + 1.45, best.z);
+  powerCoreMesh.position.copy(powerCore.pos);
+}
+
+function updatePowerCore(dt) {
+  if (!powerCore.enabled) { powerCoreMesh.visible = false; return; }
+  if (!powerCore.active) {
+    powerCore.timer -= dt;
+    if (powerCore.timer <= 0) {
+      powerCore.active = true;
+      powerCoreMesh.visible = true;
+      powerCoreMesh.position.copy(powerCore.pos);
+      spawnImpactRing(powerCore.pos.clone(), 0xfbbf24, 1.9);
+      showToast('⚡ 中央高地已刷新「補給核心」(+50 HP & 加速)！', '#fbbf24');
+    }
+    return;
+  }
+  powerCore.phase += dt * 2.8;
+  powerCoreMesh.position.set(powerCore.pos.x, powerCore.pos.y + Math.sin(powerCore.phase) * 0.24, powerCore.pos.z);
+  powerCoreMesh.userData.crystal.rotation.y += dt * 2.2;
+  powerCoreMesh.userData.crystal.rotation.x = Math.sin(powerCore.phase * 0.6) * 0.35;
+  powerCoreMesh.userData.ring.rotation.z -= dt * 3.1;
+  if (player.hp > 0) {
+    const dx = player.pos.x - powerCore.pos.x;
+    const dy = (player.pos.y + 1.1) - powerCore.pos.y;
+    const dz = player.pos.z - powerCore.pos.z;
+    if (dx * dx + dy * dy + dz * dz < 2.55 * 2.55) {
+      powerCore.active = false;
+      powerCore.timer = 22.0;
+      powerCoreMesh.visible = false;
+      player.hp = Math.min(player.maxHp, player.hp + 50);
+      player.overchargeTimer = 8.0;
+      player.dashCd = 0;
+      DOM._lastHpInt = -1;
+      SFX.powerCore();
+      spawnSparks(powerCore.pos, 0xfbbf24, 18, 8);
+      spawnImpactRing(powerCore.pos, 0x38bdf8, 2.2);
+      if (DOM.healOverlay) { DOM.healOverlay.style.opacity = '0.85'; fxTimers.heal = 0.45; }
+      showToast('⚡ 搶下高地補給核心！+50 HP & 8秒超頻加速！', '#fbbf24');
+    }
+  }
+}
+
 function resetPositionsForRound() {
   clearDynamicFX();
   timeScale = 1.0; slowMoTimer = 0; hitstopTimer = 0; fovPunch = 0; enemy.knockTimer = 0;
@@ -4364,7 +4474,8 @@ function resetPositionsForRound() {
   const cls = getActiveClass();
   player.maxHp = cls.hp; player.hp = cls.hp; player.trailHp = cls.hp;
   player.airJumpsLeft = cls.canDoubleJump ? 1 : 0;
-  player.bowCharging = false; player.bowCharge = 0; player.freezeTimer = 0;
+  player.bowCharging = false; player.bowCharge = 0; player.freezeTimer = 0; player.overchargeTimer = 0;
+  player.odmGas = 100; player.bladeDur = player.maxBladeDur; player.bladeSwapTimer = 0;
   player.breathFuel = cls.breathMax || 3.5;
   const hpMaxEl = document.getElementById('hpMax'); if (hpMaxEl) hpMaxEl.textContent = `/ ${cls.hp} HP`;
   const cbEl = document.getElementById('classBadge'); if (cbEl) cbEl.textContent = `${cls.icon} ${cls.name}`;
@@ -4373,7 +4484,8 @@ function resetPositionsForRound() {
   player.dashCd = 0; player.deflectTimer = 0; player.deflectCd = 0;
   player.reloading = false; player.ads = false; player.fireCd = 0; player.burstRem = 0;
   player.flashAlpha = 0; player.shakeAmt = 0; player.fanCount = 0; player.deadNotified = false;
-  loadout = [...pendingLoadout];
+  loadout = [...getActiveClass().defaultLoadout];
+  pendingLoadout = [...loadout];
   resetWeaponAmmo(); equipSlot(0, true);
 
   const wPool = aiDiff === 'hard' ? ['ar', 'sniper', 'shotgun', 'ar'] : aiDiff === 'normal' ? ['ar', 'shotgun', 'sniper'] : ['ar'];
@@ -4408,8 +4520,10 @@ function resetPositionsForRound() {
     // Auto-equip Melee blade (Katana/Scythe/Knife) & fast ODM cooldown!
     equipSlot(2, true);
     player.maxDashCd = 0.78; player.dashCd = 0;
+    updateAmmoHud();
   }
   else { clearTrainingTargets(); clearFfaBots(); clearTitans(); player.maxDashCd = 2.1; }
+  resetPowerCoreForRound();
 }
 
 function startMatch() {
@@ -4900,7 +5014,15 @@ function damageEnemy(dmg, isHead, hitPt, labelType = null, isMelee = false) {
   }
 }
 
+function swapTitanBlades() {
+  if (gameMode !== 'titan' || player.bladeSwapTimer > 0 || player.bladeDur >= player.maxBladeDur) return;
+  player.bladeSwapTimer = 0.62;
+  player.vmEquip = 1.0;
+  SFX.bladeSwap();
+  showToast('⚔️ 甩斷舊刃 → 裝填全新超硬質雙刀！', '#38bdf8');
+}
 function startReload() {
+  if (gameMode === 'titan') { swapTitanBlades(); return; }
   const w = getActiveWeapon();
   if (!w.mag || player.reloading || player.ammo[w.id] >= w.mag || player.reserve[w.id] <= 0) return;
   const rMult = (getActiveClass().reloadMult || 1.0);
@@ -5007,22 +5129,34 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null) {
       showHitmarker(isBack || bestFfaHit.head, !fb.alive); SFX.hit(isBack || bestFfaHit.head, !fb.alive, hitComboCount);
     }
   } else if (gameMode === 'titan') {
-    // Generous aerial ODM blade-slash targeting Titan Napes (後頸弱點)!
-    const slashReach = 7.6;
+    // High-Challenge Attack on Titan Combat: Blade Durability + Rear-Only Nape + Momentum + Armor Crack!
+    if (player.bladeSwapTimer > 0) return;
+    if (player.bladeDur <= 0) {
+      SFX.empty();
+      showToast('⚠️ 刀刃已鈍！按 R 甩斷更換新刀片！', '#fbbf24');
+      swapTitanBlades();
+      return;
+    }
+    const slashReach = 7.4;
     let bestT = null, bestMode = null, bestD = slashReach, hitPt = null;
     for (let ti = 0; ti < titans.length; ti++) {
       const t = titans[ti];
       if (!t.alive) continue;
       const napePos = new THREE.Vector3(
-        t.pos.x + Math.sin(t.yaw) * (0.28 * t.scale),
+        t.pos.x + Math.sin(t.yaw) * (0.30 * t.scale),
         t.pos.y + 2.08 * t.scale,
-        t.pos.z + Math.cos(t.yaw) * (0.28 * t.scale)
+        t.pos.z + Math.cos(t.yaw) * (0.30 * t.scale)
       );
       const dNape = camera.position.distanceTo(napePos);
       const toNape = napePos.clone().sub(camera.position).normalize();
       const playerHigh = player.pos.y >= t.pos.y + 1.05 * t.scale;
-      if (dNape < slashReach && (toNape.dot(forward) > 0.22 || dNape < 4.6) && (playerHigh || dNape < 5.0)) {
-        if (dNape < bestD) { bestD = dNape; bestT = t; bestMode = 'nape'; hitPt = napePos; }
+      // Check if player is actually BEHIND the Titan (facing vector is (-sin(yaw), -cos(yaw)))!
+      const px = player.pos.x - t.pos.x, pz = player.pos.z - t.pos.z;
+      const pLen = Math.hypot(px, pz) || 1;
+      const frontDot = (px / pLen) * (-Math.sin(t.yaw)) + (pz / pLen) * (-Math.cos(t.yaw));
+      const isBehind = frontDot < 0.25;
+      if (dNape < slashReach && (toNape.dot(forward) > 0.20 || dNape < 4.4) && (playerHigh || dNape < 4.8)) {
+        if (dNape < bestD) { bestD = dNape; bestT = t; bestMode = isBehind ? 'nape' : 'front_neck'; hitPt = napePos; }
       } else {
         const bodyCenter = new THREE.Vector3(t.pos.x, t.pos.y + 0.9 * t.scale, t.pos.z);
         const dBody = Math.hypot(player.pos.x - t.pos.x, player.pos.z - t.pos.z);
@@ -5032,16 +5166,52 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null) {
       }
     }
     if (bestT) {
+      player.bladeDur = Math.max(0, player.bladeDur - 1);
+      updateAmmoHud();
       if (bestMode === 'nape') {
-        executeTitanNape(bestT, hitPt);
+        if (bestT.armorIntact) {
+          // Armored Titan bone plate absorbs first rear strike and SHATTERS!
+          bestT.armorIntact = false;
+          if (bestT.napeArmorMesh) bestT.napeArmorMesh.visible = false;
+          bestT.staggerTimer = 2.0; bestT.hitFlash = 0.16;
+          player.bladeDur = Math.max(0, player.bladeDur - 1); updateAmmoHud();
+          SFX.armorCrack();
+          spawnSparks(hitPt, 0xfef3c7, 24, 14);
+          spawnDmgPopup(hitPt, 120, true, false);
+          showHitmarker(true, false);
+          player.vel.y = Math.max(player.vel.y, 12.5);
+          showToast('💥 鎧之巨人後頸破甲！再從背後補一刀斬殺！', '#facc15');
+        } else {
+          const spd3D = Math.hypot(player.vel.x, player.vel.y, player.vel.z);
+          if (spd3D >= 9.5 || !player.grounded || bestT.hp <= 170) {
+            executeTitanNape(bestT, hitPt);
+          } else {
+            bestT.hp = Math.max(10, bestT.hp - 165);
+            bestT.hitFlash = 0.14; bestT.staggerTimer = 1.2;
+            spawnDmgPopup(hitPt, 165, true, false);
+            spawnSparks(hitPt, 0xfacc15, 16, 11);
+            showHitmarker(true, false); SFX.hit(true, false, 2);
+            showToast('⚔️ 後頸重創！搭配鉤索高速衝刺即可一刀斬殺！', '#fbbf24');
+          }
+        }
+      } else if (bestMode === 'front_neck') {
+        // Slashed from the FRONT — bounced off jaw/collarbone!
+        bestT.hp = Math.max(30, bestT.hp - 40);
+        bestT.hitFlash = 0.10;
+        spawnDmgPopup(hitPt, 40, false, false);
+        spawnSparks(hitPt, 0xe2e8f0, 10, 8);
+        showHitmarker(false, false); SFX.deflect();
+        showToast('🛡️ 正面無法斬殺！請用鉤索繞到「背後」切後頸！', '#fb7185');
       } else {
         bestT.hp = Math.max(20, bestT.hp - 45);
-        bestT.staggerTimer = 1.8; bestT.hitFlash = 0.14;
+        bestT.staggerTimer = 2.2; bestT.hitFlash = 0.14;
+        if (bestT.armorIntact) showToast('🦶 砍傷腳踝令鎧之巨人停步！快繞背破甲！', '#38bdf8');
+        else showToast('🦶 斬傷腳踝！巨人失衡，快按 E 繞背飛上後頸斬殺！', '#38bdf8');
         spawnDmgPopup(hitPt, 45, false, false);
         spawnSparks(hitPt, 0x38bdf8, 12, 9);
         showHitmarker(false, false); SFX.hit(false, false, 1);
-        showToast('🦶 斬傷腳踝！快按 E 鉤索飛上後頸斬殺！', '#38bdf8');
       }
+      if (player.bladeDur <= 0) showToast('⚠️ 刀刃已耗盡！按 R 換新刀片！', '#f43f5e');
     }
   } else if (gameMode === 'train') {
     for (const tt of trainingTargets) {
@@ -5693,7 +5863,10 @@ function updatePlayer(dt) {
   const prevCrouch = player.crouching;
   player.crouching = Boolean(wantsCrouch && !player.sliding);
   if (player.crouching !== prevCrouch && player.grounded) SFX.crouch(player.crouching);
-  const sprinting = !player.ads && !player.sliding && !player.crouching && move.lengthSq() > 0.01;
+  // Directional movement speed: backpedaling is realistically slower (~68%) & disables sprint!
+  const fwdDot = move.lengthSq() > 0.001 ? (move.x * (-Math.sin(player.yaw)) + move.z * (-Math.cos(player.yaw))) : 1.0;
+  const dirMult = fwdDot >= 0.25 ? 1.0 : (fwdDot <= -0.25 ? (0.68 + Math.max(0, 1 + fwdDot) * 0.14) : 0.90);
+  const sprinting = !player.ads && !player.sliding && !player.crouching && move.lengthSq() > 0.01 && fwdDot > 0.15;
 
   if (player.sliding) {
     player.slideTimer -= dt; player.targetEyeH = 0.94;
@@ -5706,10 +5879,12 @@ function updatePlayer(dt) {
     if (player.slideTimer <= 0 || (!wantsSlide && player.slideTimer < 0.28)) player.sliding = false;
   } else {
     player.targetEyeH = player.crouching ? 1.08 : 1.78;
-    // v9.0 Class Mobility × Weapon Weight × Freeze Slowdown!
+    // v9.1 Class Mobility × Weapon Weight × Directional (Backpedal Penalty) × Overcharge × Freeze!
     if (player.freezeTimer > 0) player.freezeTimer = Math.max(0, player.freezeTimer - dt);
+    if (player.overchargeTimer > 0) player.overchargeTimer = Math.max(0, player.overchargeTimer - dt);
     const freezeSlow = player.freezeTimer > 0 ? 0.35 : 1.0;
-    const wMob = (getActiveWeapon().moveMult || 1.0) * (getActiveClass().speedMult || 1.0) * freezeSlow;
+    const boostMult = (player.overchargeTimer || 0) > 0 ? 1.15 : 1.0;
+    const wMob = (getActiveWeapon().moveMult || 1.0) * (getActiveClass().speedMult || 1.0) * dirMult * freezeSlow * boostMult;
     const maxSpd = (player.crouching ? (player.ads ? 4.4 : 5.6) : (player.ads ? 8.2 : sprinting ? 15.4 : 12.4)) * wMob;
     const accel = player.grounded ? (player.crouching ? 52 : 84) : 22;
     const fric = player.grounded ? 11.5 : 1.2;
@@ -5810,6 +5985,14 @@ function updatePlayer(dt) {
   }
 
   if (player.dashCd > 0) player.dashCd = Math.max(0, player.dashCd - dt);
+  if (gameMode === 'titan') {
+    // ODM Gas Tank refills quickly when standing on rooftops or ground!
+    if (player.grounded && player.odmGas < 100) player.odmGas = Math.min(100, player.odmGas + dt * 52);
+    if (player.bladeSwapTimer > 0) {
+      player.bladeSwapTimer = Math.max(0, player.bladeSwapTimer - dt);
+      if (player.bladeSwapTimer <= 0) { player.bladeDur = player.maxBladeDur; updateAmmoHud(); }
+    }
+  }
   if (player.deflectTimer > 0) player.deflectTimer = Math.max(0, player.deflectTimer - dt);
   if (player.deflectCd > 0) player.deflectCd = Math.max(0, player.deflectCd - dt);
   if (player.fireCd > 0) player.fireCd = Math.max(0, player.fireCd - dt);
@@ -6211,7 +6394,7 @@ function updatePlayer(dt) {
 const DOM = {};
 function cacheDomRefs() {
   const ids = [
-    'hpNum', 'hpFill', 'hpTrail', 'dashFill', 'dashLabel', 'roundTimer', 'spdBadge',
+    'hpNum', 'hpFill', 'hpTrail', 'dashFill', 'dashLabel', 'dashHint', 'roundTimer', 'spdBadge',
     'fpsBadge', 'moveState', 'reloadTrack', 'reloadFill', 'lowHpPulse', 'flashOverlay',
     'scopeOverlay', 'scopeReticle', 'scopeDist', 'scopeAmmo', 'scopeBreath', 'scopeBoltTrack', 'scopeBoltFill', 'sniperShock',
     'arSightOverlay', 'arSightFrame', 'ffaBoard', 'ffaBoardRows', 'ffaRespawnOverlay', 'ffaRespawnCd',
@@ -6902,14 +7085,166 @@ function updateFfaBots(dt, rawDt) {
   }
 }
 // ============================================================
-// 16C. ATTACK ON TITAN MODE (Giant Unarmed Titans + ODM Grapple + Nape Execution!)
+// 16C. AUTHENTIC ATTACK ON TITAN MODE (Custom 3D Titans + ODM Gas + Blades + Boss Mechanics!)
 // ============================================================
 const TITAN_SPECS = [
-  { name: '奇行種巨人', scale: 4.1, color: 0xe8b496, eyeCol: 0xfef08a, spd: 6.4, hp: 220 },
-  { name: '鎧之巨人',   scale: 4.6, color: 0xd97757, eyeCol: 0xfacc15, spd: 5.5, hp: 300 },
-  { name: '進擊巨人',   scale: 4.4, color: 0xf3bfa1, eyeCol: 0x4ade80, spd: 6.8, hp: 260 },
-  { name: '超大型巨人', scale: 5.4, color: 0xdc2626, eyeCol: 0xfef08a, spd: 4.6, hp: 380 }
+  { kind: 'pure',     name: '奇行種巨人', scale: 4.1, skin: 0xe6b595, muscle: 0xb91c1c, hair: 0x292524, eyeCol: 0xfef08a, spd: 7.4, hp: 220 },
+  { kind: 'armored',  name: '鎧之巨人',   scale: 4.6, skin: 0x991b1b, armor: 0xf5ecd7, hair: 0xfde68a, eyeCol: 0xfacc15, spd: 6.2, hp: 320, armored: true },
+  { kind: 'attack',   name: '進擊巨人',   scale: 4.4, skin: 0xebb996, muscle: 0x991b1b, hair: 0x1c1917, eyeCol: 0x22c55e, spd: 7.6, hp: 280 },
+  { kind: 'colossal', name: '超大型巨人', scale: 5.5, skin: 0xb91c1c, tendon: 0xfef2f2, eyeCol: 0xfef08a, spd: 4.8, hp: 420, colossal: true }
 ];
+let _titanMuscleTex = null;
+function getTitanMuscleTex() {
+  if (_titanMuscleTex) return _titanMuscleTex;
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#991b1b'; g.fillRect(0, 0, 128, 128);
+  // Exposed striated muscle fibers + pale white tendon bands!
+  for (let y = 0; y < 128; y += 8) {
+    g.fillStyle = y % 16 === 0 ? 'rgba(254,226,226,0.52)' : 'rgba(127,29,29,0.75)';
+    g.fillRect(0, y, 128, y % 16 === 0 ? 3 : 4);
+  }
+  for (let x = 0; x < 128; x += 24) {
+    g.fillStyle = 'rgba(255,241,242,0.38)';
+    g.fillRect(x, 0, 3, 128);
+  }
+  _titanMuscleTex = new THREE.CanvasTexture(c);
+  _titanMuscleTex.wrapS = _titanMuscleTex.wrapT = THREE.RepeatWrapping;
+  _titanMuscleTex.repeat.set(2, 2);
+  return _titanMuscleTex;
+}
+function createAuthenticTitanMesh(sp) {
+  const root = new THREE.Group();
+  const isCol = sp.kind === 'colossal', isArm = sp.kind === 'armored', isAtk = sp.kind === 'attack';
+  const skinMat = new THREE.MeshStandardMaterial({
+    color: sp.skin, map: isCol ? getTitanMuscleTex() : null,
+    roughness: isCol ? 0.42 : 0.64, metalness: 0.04
+  });
+  const armorMat = new THREE.MeshStandardMaterial({ color: sp.armor || 0xf5ecd7, roughness: 0.36, metalness: 0.14 });
+  const boneMat  = new THREE.MeshStandardMaterial({ color: 0xfef2f2, roughness: 0.38, metalness: 0.06 });
+  const hairMat  = new THREE.MeshStandardMaterial({ color: sp.hair || 0x1c1917, roughness: 0.85, metalness: 0.02 });
+  const socketMat = new THREE.MeshBasicMaterial({ color: 0x1a0505 });
+  const eyeMat    = new THREE.MeshBasicMaterial({ color: sp.eyeCol || 0xfef08a });
+  const teethMat  = new THREE.MeshBasicMaterial({ color: 0xfefce8 });
+  const mkT = (w, h, d, mat, x, y, z, parent) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z); m.castShadow = m.receiveShadow = true;
+    parent.add(m); return m;
+  };
+  const shMesh = new THREE.Mesh(
+    AVATAR_GEOS.shadow,
+    new THREE.MeshBasicMaterial({ color: 0x1c1917, transparent: true, opacity: 0.34, depthWrite: false })
+  );
+  shMesh.rotation.x = -Math.PI / 2; shMesh.position.y = 0.03;
+
+  const pelvis = new THREE.Group(); pelvis.position.set(0, 0.96, 0); root.add(shMesh, pelvis);
+  mkT(0.82, 0.24, 0.44, skinMat, 0, 0.02, 0, pelvis);
+  if (isArm) mkT(0.86, 0.20, 0.48, armorMat, 0, 0.03, 0, pelvis);
+
+  // Bare Muscular Titan Legs (no tactical boots!)
+  const makeTitanLeg = (side) => {
+    const p = new THREE.Group(); p.position.set(side * 0.23, -0.02, 0);
+    mkT(0.32, 0.48, 0.32, skinMat, 0, -0.24, 0, p);
+    mkT(0.28, 0.44, 0.28, skinMat, 0, -0.66, 0.01, p);
+    mkT(0.30, 0.14, 0.44, skinMat, 0, -0.89, -0.06, p); // bare giant foot
+    if (isArm) {
+      mkT(0.35, 0.34, 0.35, armorMat, 0, -0.22, -0.02, p);
+      mkT(0.31, 0.36, 0.31, armorMat, 0, -0.64, -0.02, p);
+    }
+    pelvis.add(p); return p;
+  };
+  const legL = makeTitanLeg(-1), legR = makeTitanLeg(1);
+
+  // Muscular Titan Upper Body (Ribs / Pectorals / Armored Plates!)
+  const upperBody = new THREE.Group(); upperBody.position.set(0, 0.12, 0); pelvis.add(upperBody);
+  mkT(isArm ? 1.02 : isCol ? 1.06 : 0.90, 0.86, 0.48, skinMat, 0, 0.44, 0, upperBody);
+  // Sculpted pectoral muscles & abs
+  mkT(0.38, 0.26, 0.10, isArm ? armorMat : skinMat, -0.22, 0.64, -0.25, upperBody);
+  mkT(0.38, 0.26, 0.10, isArm ? armorMat : skinMat,  0.22, 0.64, -0.25, upperBody);
+  mkT(0.56, 0.34, 0.08, isArm ? armorMat : skinMat, 0, 0.30, -0.24, upperBody);
+  if (isCol) {
+    // Exposed Colossal white sternum & rib striations!
+    mkT(0.12, 0.66, 0.12, boneMat, 0, 0.48, -0.24, upperBody);
+    for (let r = 0; r < 4; r++) mkT(0.84, 0.06, 0.52, boneMat, 0, 0.24 + r * 0.15, 0, upperBody);
+  } else if (isArm) {
+    // Layered Ivory Bone Back & Shoulder Armor!
+    mkT(0.88, 0.64, 0.14, armorMat, 0, 0.50, 0.24, upperBody);
+    mkT(0.38, 0.26, 0.48, armorMat, -0.60, 0.78, 0, upperBody);
+    mkT(0.38, 0.26, 0.48, armorMat,  0.60, 0.78, 0, upperBody);
+  }
+
+  // Unarmed Giant Muscular Arms + Huge Grabbing Hands!
+  const makeTitanArm = (side) => {
+    const a = new THREE.Group(); a.position.set(side * (isArm ? 0.64 : 0.58), 0.76, 0);
+    mkT(0.28, 0.48, 0.28, skinMat, 0, -0.22, 0, a);
+    mkT(0.24, 0.46, 0.24, isArm ? armorMat : skinMat, 0, -0.64, -0.06, a);
+    mkT(0.26, 0.24, 0.26, skinMat, 0, -0.94, -0.10, a); // massive palm/fist
+    upperBody.add(a); return a;
+  };
+  const armL = makeTitanArm(-1), armR = makeTitanArm(1);
+
+  // Iconic Attack on Titan Head (Skeletal Jaw / Armored Mask / Spiky Hair / Creepy Grin!)
+  const head = new THREE.Group(); head.position.set(0, 0.90, 0); upperBody.add(head);
+  const hSc = sp.kind === 'pure' ? 1.18 : 1.0;
+  mkT(0.28, 0.20, 0.28, skinMat, 0, 0.08, 0, head); // thick muscular neck
+  mkT(0.58 * hSc, 0.62 * hSc, 0.58 * hSc, skinMat, 0, 0.40 * hSc, 0, head);
+  // Deep eye sockets + glowing Titan eyes
+  mkT(0.16, 0.11, 0.08, socketMat, -0.14 * hSc, 0.48 * hSc, -0.28 * hSc, head);
+  mkT(0.16, 0.11, 0.08, socketMat,  0.14 * hSc, 0.48 * hSc, -0.28 * hSc, head);
+  mkT(0.09, 0.05, 0.09, eyeMat, -0.14 * hSc, 0.48 * hSc, -0.30 * hSc, head);
+  mkT(0.09, 0.05, 0.09, eyeMat,  0.14 * hSc, 0.48 * hSc, -0.30 * hSc, head);
+  // Iconic Lipless Exposed-Teeth Titan Mouth!
+  mkT(0.42 * hSc, 0.18 * hSc, 0.10, socketMat, 0, 0.23 * hSc, -0.28 * hSc, head);
+  mkT(0.36 * hSc, 0.055 * hSc, 0.11, teethMat, 0, 0.27 * hSc, -0.30 * hSc, head); // upper teeth
+  mkT(0.36 * hSc, 0.055 * hSc, 0.11, teethMat, 0, 0.19 * hSc, -0.30 * hSc, head); // lower teeth
+  if (isCol) {
+    // Colossal lipless bone cheekbones + exposed jaw muscles!
+    mkT(0.62, 0.10, 0.12, boneMat, 0, 0.36, -0.26, head);
+  } else if (isArm) {
+    // Armored Titan ivory face mask + spiky pale-blond hair!
+    mkT(0.62, 0.26, 0.22, armorMat, 0, 0.22, -0.22, head);
+    mkT(0.64, 0.20, 0.62, armorMat, 0, 0.58, 0.02, head);
+    for (let hi = -2; hi <= 2; hi++) mkT(0.12, 0.22, 0.16, hairMat, hi * 0.13, 0.76, 0.04, head).rotation.x = -0.35;
+  } else if (isAtk) {
+    // Attack Titan dark spiky medium-long hair + pointed elf ears!
+    mkT(0.64, 0.24, 0.64, hairMat, 0, 0.66, 0.04, head);
+    mkT(0.62, 0.42, 0.20, hairMat, 0, 0.46, 0.28, head); // back hair locks
+    mkT(0.18, 0.10, 0.12, skinMat, -0.36, 0.44, 0, head); // pointed ear L
+    mkT(0.18, 0.10, 0.12, skinMat,  0.36, 0.44, 0, head); // pointed ear R
+  } else {
+    // Pure/Abnormal messy dark hair tufts
+    mkT(0.66 * hSc, 0.18 * hSc, 0.64 * hSc, hairMat, 0, 0.68 * hSc, 0.04, head);
+    mkT(0.20, 0.16, 0.20, hairMat, -0.24, 0.76 * hSc, -0.12, head);
+    mkT(0.20, 0.18, 0.20, hairMat,  0.20, 0.78 * hSc,  0.10, head);
+  }
+
+  // Real Anatomical NAPE WEAK-SPOT on back of neck (plus breakable bone armor plate for Armored Titan!)
+  const napeMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xf43f5e, emissiveIntensity: 1.15, roughness: 0.15 });
+  const napeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.30, 0.20), napeMat);
+  napeMesh.position.set(0, 0.18, 0.28);
+  head.add(napeMesh);
+  const napeRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.24, 0.36, 16),
+    new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.92 })
+  );
+  napeRing.position.set(0, 0.18, 0.42);
+  head.add(napeRing);
+  let napeArmorMesh = null;
+  if (isArm) {
+    napeArmorMesh = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.40, 0.16), armorMat);
+    napeArmorMesh.position.set(0, 0.18, 0.36);
+    head.add(napeArmorMesh);
+  }
+
+  const hpSprite = makeHpBarSprite();
+  root.add(hpSprite);
+  root.userData = {
+    pelvis, upperBody, legL, legR, armL, armR, head, hpSprite,
+    bodyMat: skinMat, origBodyColor: sp.skin, animPhase: Math.random() * 6, recoilKick: 0,
+    napeMat, napeRing, napeArmorMesh
+  };
+  return root;
+}
 function clearTitans() {
   const sharedGeos = new Set(Object.values(AVATAR_GEOS));
   while (titans.length) {
@@ -6932,31 +7267,18 @@ function clearTitans() {
 }
 function spawnSingleTitan(specIdx, spawnPos) {
   const sp = TITAN_SPECS[specIdx % TITAN_SPECS.length];
-  const av = createFighterAvatar(sp.color);
+  const av = createAuthenticTitanMesh(sp);
   const ud = av.userData;
-  // Unarmed Giant Titan styling: hide rifle, emphasize glowing eyes & huge scale!
-  if (ud.gunGroup) ud.gunGroup.visible = false;
-  if (ud.visorMat) { ud.visorMat.color.setHex(0x450a0a); ud.visorMat.emissive.setHex(sp.eyeCol); ud.visorMat.emissiveIntensity = 0.85; }
-  if (ud.glowMat) ud.glowMat.color.setHex(sp.eyeCol);
-  // Glowing NAPE WEAK-SPOT CRYSTAL on the back of the Titan's neck!
-  const napeMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xf43f5e, emissiveIntensity: 1.15, roughness: 0.15 });
-  const napeMesh = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.34, 0.24), napeMat);
-  napeMesh.position.set(0, 0.24, 0.34); // right on back of neck/head!
-  if (ud.head) ud.head.add(napeMesh);
-  // Glowing golden halo ring around nape so player clearly spots the weak point from rooftops!
-  const napeRing = new THREE.Mesh(
-    new THREE.RingGeometry(0.26, 0.38, 16),
-    new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
-  );
-  napeRing.position.set(0, 0.24, 0.48);
-  if (ud.head) ud.head.add(napeRing);
   av.scale.setScalar(sp.scale);
   av.position.copy(spawnPos);
   scene.add(av);
   titans.push({
-    mesh: av, napeMat, napeRing, name: sp.name, scale: sp.scale, color: sp.color,
+    mesh: av, napeMat: ud.napeMat, napeRing: ud.napeRing, napeArmorMesh: ud.napeArmorMesh,
+    kind: sp.kind, name: sp.name, scale: sp.scale, color: sp.skin,
     pos: spawnPos.clone(), yaw: 0, hp: sp.hp, maxHp: sp.hp, spd: sp.spd,
     alive: true, deathAnim: 0, hitFlash: 0, staggerTimer: 0,
+    armorIntact: Boolean(sp.armored), swatCd: 1.5,
+    steamCycle: sp.colossal ? 4.5 : 0, steamActive: false, steamTick: 0,
     smashCd: 2.0 + Math.random(), smashWindup: 0, stepTimer: 0.4
   });
 }
@@ -6964,8 +7286,8 @@ function spawnTitans() {
   clearTitans();
   titanKills = 0; titanWaveSpawned = 3;
   const spots = [
-    new THREE.Vector3(-12, 0, -28),
-    new THREE.Vector3( 12, 0, -26),
+    new THREE.Vector3(-14, 0, -28),
+    new THREE.Vector3( 14, 0, -26),
     new THREE.Vector3(  0, 0, -38)
   ];
   spots.forEach((p, idx) => spawnSingleTitan(idx, p));
@@ -6973,17 +7295,27 @@ function spawnTitans() {
 }
 function fireOdmGrapple() {
   if (player.dashCd > 0 || player.hp <= 0) return;
+  if (player.odmGas < 18) {
+    SFX.empty();
+    showToast('⛽ 立體機動氣體不足！降落屋頂或地面立即補氣！', '#fb7185');
+    return;
+  }
+  player.odmGas = Math.max(0, player.odmGas - 28);
   player.dashCd = player.maxDashCd;
   const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
   const wHit = raycastWorld(camera.position, forward, 78);
   let anchor = wHit ? wHit.point.clone() : null;
   let hookedTitan = false;
-  // Auto-assist hooking onto any Titan's neck/shoulders within aim cone!
+  // Auto-assist hooking onto Titan's shoulders/back (NOT blindly pulling you into its face!)
   let bestTScore = 0.86;
   for (let ti = 0; ti < titans.length; ti++) {
     const t = titans[ti];
     if (!t.alive) continue;
-    const nape = new THREE.Vector3(t.pos.x, t.pos.y + 2.15 * t.scale, t.pos.z);
+    const nape = new THREE.Vector3(
+      t.pos.x + Math.sin(t.yaw) * (0.55 * t.scale),
+      t.pos.y + 2.15 * t.scale,
+      t.pos.z + Math.cos(t.yaw) * (0.55 * t.scale)
+    );
     const d = camera.position.distanceTo(nape);
     if (d < 68 && d > 3.5) {
       const toN = nape.clone().sub(camera.position).normalize();
@@ -6994,21 +7326,18 @@ function fireOdmGrapple() {
   const hipL = new THREE.Vector3(-0.32, -0.35, -0.3).applyMatrix4(camera.matrixWorld);
   const hipR = new THREE.Vector3( 0.32, -0.35, -0.3).applyMatrix4(camera.matrixWorld);
   if (anchor) {
-    // Draw twin steel ODM grapple cables!
     spawnTracer(hipL, anchor, 0xf8fafc, 0.026, 0.34);
     spawnTracer(hipR, anchor, 0x38bdf8, 0.024, 0.34);
     spawnSparks(anchor, hookedTitan ? 0xfacc15 : 0xe2e8f0, 10, 8);
     const pull = anchor.clone().sub(camera.position).normalize();
-    const power = hookedTitan ? 30 : 27;
+    const power = hookedTitan ? 29 : 27;
     player.vel.x = pull.x * power;
     player.vel.z = pull.z * power;
-    player.vel.y = Math.max(13.5, pull.y * power + 7.5);
-    if (hookedTitan) showToast('⚡ 鉤索鎖定巨人後頸！靠近後揮刀斬殺！', '#facc15');
+    player.vel.y = Math.max(13.2, pull.y * power + 7.2);
   } else {
-    // Mid-air ODM gas boost forward & upward!
     player.vel.x = forward.x * 23;
     player.vel.z = forward.z * 23;
-    player.vel.y = Math.max(player.vel.y + 8, 13.0);
+    player.vel.y = Math.max(player.vel.y + 8, 12.8);
   }
   player.grounded = false;
   fovPunch = Math.max(fovPunch, 7.5);
@@ -7020,16 +7349,15 @@ function executeTitanNape(t, hitPt) {
   titanKills++; matchStats.kills++; matchStats.headshots++; matchStats.damage += 500;
   SFX.napeKill();
   showHitmarker(true, true);
-  registerHitJuice(500, true, true, `⚔️ 後頸斬殺 ${t.name}！(${titanKills}/${TITAN_WIN_KILLS})`);
+  registerHitJuice(500, true, true, `⚔️ 高速後頸斬殺 ${t.name}！(${titanKills}/${TITAN_WIN_KILLS})`);
   spawnDmgPopup(hitPt, 500, true, true);
   spawnSparks(hitPt, 0xfacc15, 28, 16);
   spawnKillShatter(hitPt, 0xf43f5e, true);
-  // Iconic Titan steam eruption!
   spawnSmokeCloud(new THREE.Vector3(t.pos.x, t.pos.y + 1.5, t.pos.z), 7.5, 5.5);
   hitstopTimer = 0.095; fovPunch = -9.0; player.shakeAmt = Math.max(player.shakeAmt, 0.042);
-  // Bounce player stylishly upward off the Titan's neck after the kill slice!
   player.vel.y = Math.max(player.vel.y, 13.5);
-  pushKillFeed(`⚔️ YOU 斬殺後頸 — ${t.name} (${titanKills}/${TITAN_WIN_KILLS})`, 'head');
+  player.odmGas = Math.min(100, player.odmGas + 35); // stylish aerial gas momentum reward!
+  pushKillFeed(`⚔️ YOU 繞背斬殺 — ${t.name} (${titanKills}/${TITAN_WIN_KILLS})`, 'head');
   updateScoreHud();
   if (titanKills >= TITAN_WIN_KILLS) {
     timeScale = 0.40; slowMoTimer = 1.3;
@@ -7038,11 +7366,12 @@ function executeTitanNape(t, hitPt) {
     showBanner('VICTORY!', `全部 ${TITAN_WIN_KILLS} 隻巨人討伐完成！`, '#fbbf24', 1.8);
     appState = 'roundEnd'; roundEndTimer = 1.85;
   } else if (titanWaveSpawned < TITAN_WIN_KILLS) {
-    // Spawn next giant reinforcement from Wall Maria!
-    const nextPos = new THREE.Vector3((Math.random() - 0.5) * 44, 0, -34 + (Math.random() - 0.5) * 14);
-    spawnSingleTitan(titanWaveSpawned++, nextPos);
+    const nextIdx = titanWaveSpawned === 3 ? 3 : titanWaveSpawned; // Wave 4 brings Colossal Titan Boss!
+    const nextPos = new THREE.Vector3((Math.random() - 0.5) * 40, 0, -34 + (Math.random() - 0.5) * 12);
+    spawnSingleTitan(nextIdx, nextPos);
+    titanWaveSpawned++;
     SFX.titanRoar();
-    showToast('⚠️ 新的巨人出現在城牆內！', '#fb7185');
+    showToast(nextIdx === 3 ? '🔥 警告！超大型巨人 BOSS 現身瑪利亞城牆！' : '⚠️ 新的巨人出現在城牆內！', '#fb7185');
   }
 }
 function updateTitans(dt) {
@@ -7059,25 +7388,25 @@ function updateTitans(dt) {
       }
       continue;
     }
-    // Pulse glowing nape ring so player can spot weak spot easily!
     if (t.napeRing) {
       const pSc = 1 + Math.sin(worldTime * 8 + i) * 0.16;
       t.napeRing.scale.setScalar(pSc);
+      t.napeRing.visible = !t.armorIntact;
     }
     if (t.hitFlash > 0) { t.hitFlash -= dt; setAvatarFlash(t.mesh, true, false); }
     else setAvatarFlash(t.mesh, false, false);
     if (t.staggerTimer > 0) t.staggerTimer = Math.max(0, t.staggerTimer - dt);
+    if (t.swatCd > 0) t.swatCd = Math.max(0, t.swatCd - dt);
 
     const dx = player.pos.x - t.pos.x, dz = player.pos.z - t.pos.z;
     const dist = Math.max(0.01, Math.hypot(dx, dz));
     const targetYaw = Math.atan2(-dx, -dz);
     let dy = targetYaw - t.yaw;
     while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
-    t.yaw += dy * Math.min(1, dt * (t.staggerTimer > 0 ? 1.2 : 2.8));
+    t.yaw += dy * Math.min(1, dt * (t.staggerTimer > 0 ? 1.1 : t.kind === 'colossal' ? 1.8 : 2.9));
 
     const moveSpd = (t.staggerTimer > 0 ? t.spd * 0.25 : t.spd) * (t.smashWindup > 0 ? 0.2 : 1.0);
     if (dist > 3.6) {
-      // Smart Titan obstacle steering around Shiganshina houses!
       const fwdX = dx / dist, fwdZ = dz / dist;
       _scratchV4.set(t.pos.x, 3.2, t.pos.z);
       _scratchV5.set(fwdX, 0, fwdZ);
@@ -7094,12 +7423,55 @@ function updateTitans(dt) {
     resolveHorizontal(t.pos, 1.35 * (t.scale / 4.2), 0, 2.5 * t.scale);
     t.mesh.position.copy(t.pos);
     t.mesh.rotation.set(0, t.yaw, 0);
-    // Heavy animated Titan stride & arm swings!
     animateFighterRig(t.mesh, { speed: dist > 3.6 ? moveSpd * 0.65 : 0, grounded: true, sliding: false }, dt);
-    // Raise arms dramatically during smash windup!
+    // Eccentric Pure Titan flailing arm run pose!
+    if (t.kind === 'pure' && ud.armL && ud.armR && t.smashWindup <= 0) {
+      ud.armL.rotation.z = 0.55 + Math.sin(worldTime * 8 + i) * 0.25;
+      ud.armR.rotation.z = -0.55 - Math.sin(worldTime * 8 + i) * 0.25;
+    }
     if (t.smashWindup > 0 && ud.armL && ud.armR) {
       ud.armL.rotation.x = -2.2; ud.armR.rotation.x = -2.2;
     }
+
+    // Colossal Titan BOSS: Periodic High-Temperature Steam Shockwave!
+    if (t.kind === 'colossal') {
+      t.steamCycle -= dt;
+      if (t.steamCycle <= 0) {
+        t.steamActive = !t.steamActive;
+        t.steamCycle = t.steamActive ? 3.2 : 4.8;
+        if (t.steamActive) {
+          SFX.steamBurst();
+          showToast('🔥 超大型巨人噴發高溫蒸氣！暫時拉開距離！', '#f97316');
+        } else {
+          showToast('💨 超大型巨人蒸氣暫停！趁現在繞背斬殺！', '#4ade80');
+        }
+      }
+      if (t.steamActive) {
+        t.steamTick -= dt;
+        if (Math.random() < 0.45) {
+          spawnSparks(new THREE.Vector3(t.pos.x + (Math.random()-0.5)*5, t.pos.y + 4 + Math.random()*7, t.pos.z + (Math.random()-0.5)*5), 0xf8fafc, 2, 7.5);
+        }
+        if (t.steamTick <= 0 && dist < 13.5) {
+          t.steamTick = 0.45;
+          const push = new THREE.Vector3(dx / dist, 0.35, dz / dist).normalize();
+          player.vel.addScaledVector(push, 18); player.grounded = false;
+          damagePlayer(14, t.pos, '遭超大型巨人高溫蒸氣灼傷！');
+        }
+      }
+    }
+
+    // FRONTAL AERIAL SWAT: Punishes flying blindly straight at a Titan's face!
+    const frontDot = (dx / dist) * (-Math.sin(t.yaw)) + (dz / dist) * (-Math.cos(t.yaw));
+    if (t.swatCd <= 0 && t.staggerTimer <= 0 && frontDot > 0.42 && dist < 9.2 && player.pos.y >= 3.2 && player.pos.y <= t.scale * 2.5) {
+      t.swatCd = 2.4;
+      SFX.titanRoar();
+      if (ud.armR) ud.armR.rotation.x = -2.4;
+      const knock = new THREE.Vector3(dx / dist, 0.4, dz / dist).normalize();
+      player.vel.x = knock.x * 24; player.vel.z = knock.z * 24; player.vel.y = 10; player.grounded = false;
+      damagePlayer(26, t.pos, `遭 ${t.name} 空中巨掌拍碎！`);
+      showToast('⚠️ 別從正面硬飛！用鉤索繞到「背後」切後頸！', '#fb7185');
+    }
+
     // Earth-shaking Titan footsteps!
     t.stepTimer -= dt;
     if (t.stepTimer <= 0 && dist > 3.6) {
@@ -7110,7 +7482,7 @@ function updateTitans(dt) {
         if (player.grounded && dist < 24) player.shakeAmt = Math.max(player.shakeAmt, 0.015 * prox);
       }
     }
-    // Unarmed Giant Ground-Slam attack (only hits players staying low on the ground!)
+    // Ground-Slam attack
     t.smashCd = Math.max(0, t.smashCd - dt);
     if (t.smashWindup > 0) {
       t.smashWindup -= dt;
@@ -7159,6 +7531,14 @@ function drawRadar() {
   radarCtx.fillStyle = '#22d3ee';
   for (const jp of jumpPads) {
     radarCtx.beginPath(); radarCtx.arc((jp.pos.x - player.pos.x) * scale, (jp.pos.z - player.pos.z) * scale, 3, 0, Math.PI * 2); radarCtx.fill();
+  }
+  // High-ground Power Core pulsing marker
+  if (powerCore.active) {
+    const px = (powerCore.pos.x - player.pos.x) * scale, pz = (powerCore.pos.z - player.pos.z) * scale;
+    const pr = 4.2 + Math.sin(worldTime * 7) * 1.4;
+    radarCtx.fillStyle = '#fbbf24';
+    radarCtx.beginPath(); radarCtx.arc(px, pz, pr, 0, Math.PI * 2); radarCtx.fill();
+    radarCtx.strokeStyle = '#ffffff'; radarCtx.lineWidth = 1.4; radarCtx.stroke();
   }
   // Enemy blip (visible if shooting recently, line of sight, or close!)
   if (isDuelActive() && enemy.alive) {
@@ -7312,10 +7692,21 @@ function updateHudSlots() {
 }
 function updateAmmoHud() {
   const w = getActiveWeapon();
+  const ac = document.getElementById('ammoCount');
+  if (gameMode === 'titan') {
+    document.getElementById('wLabel').textContent = 'ODM 雙刀刃 • 按 R 換刀片';
+    if (player.bladeSwapTimer > 0) {
+      ac.innerHTML = `換刀中 <span class="res">/ ${player.maxBladeDur}</span>`;
+      ac.classList.remove('low');
+    } else {
+      ac.innerHTML = `${player.bladeDur} <span class="res">/ ${player.maxBladeDur} 刀刃</span>`;
+      ac.classList.toggle('low', player.bladeDur <= 1);
+    }
+    return;
+  }
   const mobPct = Math.round(((w.moveMult || 1.0) - 1.0) * 100);
   const mobTag = mobPct > 0 ? ` • +${mobPct}% SPD` : mobPct < 0 ? ` • ${mobPct}% SPD` : '';
   document.getElementById('wLabel').textContent = w.en + mobTag;
-  const ac = document.getElementById('ammoCount');
   if (w.type === 'hitscan' || w.type === 'rocket' || w.type === 'bow') {
     const cur = player.ammo[w.id] || 0, res = player.reserve[w.id] || 0;
     ac.innerHTML = `${cur} <span class="res">/ ${res}</span>`;
@@ -7391,29 +7782,18 @@ function renderClassGrid(cid) {
   CLASS_ORDER.forEach(id => {
     const c = CLASSES[id], btn = document.createElement('button');
     btn.className = 'classCard' + (selectedClass === id ? ' sel' : '');
-    btn.innerHTML = `<div class="cTop"><span class="cName">${c.icon} ${c.name}</span><span class="cTag">${c.tag}</span></div><div class="cBars">${c.desc}</div><div class="cPerk">${c.perk}</div>`;
+    const kitHtml = c.defaultLoadout.map(wid => {
+      const w = WEAPONS[wid];
+      return w ? `<span>${w.icon}${w.name}</span>` : '';
+    }).join('');
+    btn.innerHTML = `<div class="cTop"><span class="cName">${c.icon} ${c.name}</span><span class="cTag">${c.tag}</span></div><div class="cBars">${c.desc}</div><div class="cPerk">${c.perk}</div><div class="cKit">${kitHtml}</div>`;
     btn.addEventListener('click', () => selectPlayerClass(id));
     root.appendChild(btn);
   });
 }
 function renderLoadoutGrid(cid) {
-  const root = document.getElementById(cid); root.innerHTML = '';
-  SLOT_LISTS.forEach((list, slotIdx) => {
-    const col = document.createElement('div'); col.className = 'loCol';
-    col.innerHTML = `<div class="loHead">${SLOT_TITLES[slotIdx]}</div>`;
-    list.forEach(id => {
-      const w = WEAPONS[id], btn = document.createElement('button');
-      btn.className = 'loItem' + (pendingLoadout[slotIdx] === id ? ' sel' : '');
-      btn.innerHTML = `<span class="ico">${w.icon}</span><span class="meta"><span class="nm">${w.name}</span><span class="st">${w.stat}</span></span>`;
-      btn.addEventListener('click', () => {
-        pendingLoadout[slotIdx] = id;
-        renderLoadoutGrid('menuLoadout'); renderLoadoutGrid('modalLoadout');
-        if (gameMode === 'train' && appState !== 'menu') { loadout[slotIdx] = id; resetWeaponAmmo(); equipSlot(slotIdx, true); }
-      });
-      col.appendChild(btn);
-    });
-    root.appendChild(col);
-  });
+  const root = document.getElementById(cid); if (!root) return;
+  root.innerHTML = '';
 }
 
 // ============================================================
@@ -7826,8 +8206,8 @@ function randomizeLoadout() {
   SFX.playerJoin();
   showToast('🎲 已隨機配置新武裝！', '#fbbf24');
 }
-document.getElementById('randLoadoutBtn').addEventListener('click', randomizeLoadout);
-document.getElementById('modalRandBtn').addEventListener('click', randomizeLoadout);
+const _randBtn = document.getElementById('randLoadoutBtn'); if (_randBtn) _randBtn.addEventListener('click', randomizeLoadout);
+const _mRandBtn = document.getElementById('modalRandBtn'); if (_mRandBtn) _mRandBtn.addEventListener('click', randomizeLoadout);
 document.getElementById('resumeBtn').addEventListener('click', resumeGame);
 document.getElementById('restartBtn').addEventListener('click', startMatch);
 document.getElementById('rematchBtn').addEventListener('click', startMatch);
@@ -7914,7 +8294,7 @@ function animate(now) {
   if (appState === 'menu') {
     menuCamAngle += rawDt * 0.18;
     camera.position.set(Math.sin(menuCamAngle) * 35, 13.8, Math.cos(menuCamAngle) * 35);
-    camera.lookAt(0, 2.2, 0); vmRoot.visible = false;
+    camera.lookAt(0, 2.2, 0); vmRoot.visible = false; powerCoreMesh.visible = false;
     renderer.render(scene, camera); return;
   }
 
@@ -7935,6 +8315,7 @@ function animate(now) {
     updatePvpBots(dt);
     updateFfaBots(dt, rawDt);
     updateTitans(dt);
+    updatePowerCore(dt);
     if (gameMode === 'pvp' && net.isHost && net.connected && hostHeardGuestRound !== roundId && roundStartRetryTimer > 0) {
       roundStartRetryTimer -= rawDt;
       if (roundStartRetryTimer <= 0) {
@@ -7987,6 +8368,7 @@ function animate(now) {
     updatePvpBots(dt);
     updateFfaBots(dt, rawDt);
     updateTitans(dt);
+    updatePowerCore(dt);
     updateDeathCamera(rawDt);
     roundEndTimer -= rawDt;
     if (roundEndTimer <= 0) {
@@ -8311,9 +8693,22 @@ function animate(now) {
     DOM.hpTrail.style.width = Math.max(0, (player.trailHp / player.maxHp) * 100) + '%';
     DOM.lowHpPulse.style.opacity = player.hp <= 45 ? String(0.35 + Math.sin(now * 0.01) * 0.2) : '0';
 
-    DOM.dashFill.style.width = `${Math.max(0, Math.min(100, (1 - player.dashCd / player.maxDashCd) * 100))}%`;
-    const dashStr = player.dashCd <= 0.05 ? 'READY' : `${player.dashCd.toFixed(1)}s`;
-    if (dashStr !== DOM._lastDashStr) { DOM._lastDashStr = dashStr; DOM.dashLabel.textContent = dashStr; }
+    if (gameMode === 'titan') {
+      const gasPct = Math.max(0, Math.min(100, Math.round(player.odmGas)));
+      DOM.dashFill.style.width = `${gasPct}%`;
+      DOM.dashFill.style.background = gasPct < 25 ? 'linear-gradient(90deg, #ef4444, #f97316)' : 'linear-gradient(90deg, #38bdf8, #22d3ee)';
+      const dashStr = `GAS ${gasPct}%`;
+      if (dashStr !== DOM._lastDashStr) { DOM._lastDashStr = dashStr; DOM.dashLabel.textContent = dashStr; }
+      const hintStr = '⚡ ODM 氣瓶 (著地回氣 / R 換刀片)';
+      if (hintStr !== DOM._lastDashHint && DOM.dashHint) { DOM._lastDashHint = hintStr; DOM.dashHint.textContent = hintStr; }
+    } else {
+      DOM.dashFill.style.width = `${Math.max(0, Math.min(100, (1 - player.dashCd / player.maxDashCd) * 100))}%`;
+      DOM.dashFill.style.background = player.overchargeTimer > 0 ? 'linear-gradient(90deg, #fbbf24, #f59e0b)' : '';
+      const dashStr = player.overchargeTimer > 0 ? `⚡ ${player.overchargeTimer.toFixed(1)}s` : (player.dashCd <= 0.05 ? 'READY' : `${player.dashCd.toFixed(1)}s`);
+      if (dashStr !== DOM._lastDashStr) { DOM._lastDashStr = dashStr; DOM.dashLabel.textContent = dashStr; }
+      const hintStr = player.overchargeTimer > 0 ? '⚡ 高地核心超頻加速 (+15% SPD)' : 'E 衝刺 / C 滑鏟 / X 蹲下';
+      if (hintStr !== DOM._lastDashHint && DOM.dashHint) { DOM._lastDashHint = hintStr; DOM.dashHint.textContent = hintStr; }
+    }
     if (hitmarkerTimer > 0) {
       hitmarkerTimer -= rawDt;
       if (hitmarkerTimer <= 0) { DOM.hitmarker.style.opacity = '0'; }
