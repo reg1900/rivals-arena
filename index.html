@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>RIVALS ARENA v10.1 PRO — 戰術掛鉤區・鎧甲彈開・屋頂雷槍・第5關單挑超大巨</title>
+<title>RIVALS ARENA v10.2 PRO — 130°視野・鉤索自動轉身・巨人雙手拍擊與重踏動畫</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1089,7 +1089,7 @@
 <div id="menuOverlay" class="overlay show">
   <div class="card">
     <div class="brandTitle">RIVALS ARENA</div>
-    <div class="brandSub">Three.js PBR Pro • v10.1 PRO • 四大戰術掛鉤區・鎧甲彈開・屋頂隨機雷槍・單挑超大型巨人</div>
+    <div class="brandSub">Three.js PBR Pro • v10.2 PRO • 130°正面視野・鉤索瞬轉視角・巨人拍擊／重踏大動作</div>
     <div id="careerBanner"></div>
 
     <div class="rowGroup">
@@ -8567,6 +8567,13 @@ function releaseOdmAimAndLaunch() {
   odmHook.active = true;
   odmHook.anchor.copy(hit.anchor);
   odmHook.targetPos.copy(hit.targetPos);
+  // v10.2 PRO: Immediately turn player camera to face the hooked Titan or wall anchor!
+  const _hx = hit.anchor.x - player.pos.x;
+  const _hy = hit.anchor.y - (player.pos.y + player.eyeH);
+  const _hz = hit.anchor.z - player.pos.z;
+  const _hDist = Math.max(0.1, Math.hypot(_hx, _hz));
+  player.yaw = Math.atan2(-_hx, -_hz);
+  player.pitch = Math.max(-1.05, Math.min(1.05, Math.atan2(_hy, _hDist) * 0.72));
   odmHook.roofY = hit.roofY;
   odmHook.canClimb = hit.canClimb;
   odmHook.isTitan = hit.isTitan;
@@ -8898,14 +8905,14 @@ function updateTitans(dt) {
     const dist = Math.max(0.01, Math.hypot(dx, dz));
     const frontDot = (dx / dist) * (-Math.sin(t.yaw)) + (dz / dist) * (-Math.cos(t.yaw));
 
-    // Realistic Titan Vision Radar & Awareness Meter:
-    // - Behind the Titan (frontDot <= 0.25) = TOTAL BLIND SPOT (cannot see you!)
+    // Realistic 130° Titan Vision Cone (±65° in front, cos(65°) ≈ 0.4226):
+    // - Behind or outside 130° = TOTAL BLIND SPOT (cannot see you or throw behind its back!)
     // - Far away (> 38m) = Cannot spot you!
-    // - Brief glimpse / medium range = slow awareness buildup (passing quickly won't alert it!)
     // - Close in front (< 14m) = rapid detection!
+    const TITAN_VISION_DOT = 0.4226;
     const eyesPos = _scratchV6.set(t.pos.x, t.pos.y + 2.1 * t.scale, t.pos.z);
     const pTargetPos = new THREE.Vector3(player.pos.x, player.pos.y + 1.1, player.pos.z);
-    const inVisionCone = t.blindTimer <= 0 && dist < 38 && frontDot > 0.25 && !lineBlockedBySolidsOrSmoke(eyesPos, pTargetPos, false);
+    const inVisionCone = t.blindTimer <= 0 && dist < 38 && frontDot > TITAN_VISION_DOT && !lineBlockedBySolidsOrSmoke(eyesPos, pTargetPos, false);
     if (inVisionCone) {
       const distRate = dist < 13 ? 110 : dist < 24 ? 52 : 24;
       const wasAlert = t.alertTimer > 0;
@@ -8967,24 +8974,30 @@ function updateTitans(dt) {
       if (t.chargeTimer <= 0) t.recoverTimer = 1.75; // Open-back recovery after rush!
     }
 
-    // Colossal Titan BOSS Signature: Flaming Boulder Volley! (Pure/Armored/Attack focus on rushes & melee!)
+    // Colossal Titan BOSS Signature: Flaming Boulder Volley! (STRICTLY inside 130° front cone — NEVER throws behind itself!)
     if (t.throwWindup > 0) {
-      t.throwWindup -= dt;
-      if (ud.armR) ud.armR.rotation.x = -2.75;
-      if (t.throwWindup <= 0) {
-        SFX.titanRoar();
-        const leadTarget = pTargetPos.clone().addScaledVector(player.vel, 0.35);
-        leadTarget.y = Math.max(0.5, player.pos.y + 0.8);
-        spawnTitanBoulder(t, leadTarget, 0, 0);
-        spawnTitanBoulder(t, leadTarget, -4.5, 2.2);
-        spawnTitanBoulder(t, leadTarget,  4.5, -2.2);
-        t.throwCd = t.isFinalBoss ? 3.8 : 4.8;
-        t.recoverTimer = 1.35;
+      if (frontDot < 0.22) {
+        // Player slipped behind the Titan during windup -> cancel boulder throw!
+        t.throwWindup = 0; t.throwCd = Math.max(t.throwCd, 2.2);
+        showToast('💨 你成功繞到背後盲區！超大型巨人取消投石！', '#4ade80');
+      } else {
+        t.throwWindup -= dt;
+        if (ud.armR) { ud.armR.rotation.x = -2.85; ud.armR.rotation.z = -0.35; }
+        if (t.throwWindup <= 0) {
+          SFX.titanRoar();
+          const leadTarget = pTargetPos.clone().addScaledVector(player.vel, 0.35);
+          leadTarget.y = Math.max(0.5, player.pos.y + 0.8);
+          spawnTitanBoulder(t, leadTarget, 0, 0);
+          spawnTitanBoulder(t, leadTarget, -4.5, 2.2);
+          spawnTitanBoulder(t, leadTarget,  4.5, -2.2);
+          t.throwCd = t.isFinalBoss ? 3.8 : 4.8;
+          t.recoverTimer = 1.35;
+        }
       }
-    } else if (t.kind === 'colossal' && canSeePlayer && t.throwCd <= 0 && t.chargeTimer <= 0 && t.smashWindup <= 0 && t.recoverTimer <= 0 && t.staggerTimer <= 0 && frontDot > 0.25 && (dist > 13.5 || player.pos.y >= 3.0)) {
+    } else if (t.kind === 'colossal' && canSeePlayer && t.throwCd <= 0 && t.chargeTimer <= 0 && t.smashWindup <= 0 && (t.clapWindup || 0) <= 0 && t.recoverTimer <= 0 && t.staggerTimer <= 0 && frontDot > TITAN_VISION_DOT && (dist > 13.5 || player.pos.y >= 3.0)) {
       t.throwWindup = 0.92;
       SFX.titanRoar();
-      showToast('🪨 超大型巨人舉起熔岩巨石！快橫移或用雙鉤閃避！', '#fbbf24');
+      showToast('🪨 超大型巨人舉起熔岩巨石！快橫移或繞到牠背後 130° 盲區！', '#fbbf24');
     }
 
     const baseSpd = t.chargeTimer > 0 ? (t.kind === 'armored' ? 12.4 : 11.2) : (usePatrol ? t.spd * 0.65 : t.spd);
@@ -9008,8 +9021,9 @@ function updateTitans(dt) {
     resolveHorizontal(t.pos, 1.35 * (t.scale / 4.2), 0, 2.5 * t.scale);
     // Kneeling dip when legs are slashed + clutching face when blinded!
     const kneelDip = t.staggerTimer > 0 ? -0.35 * t.scale : 0;
+    const bodyLean = t.staggerTimer > 0 ? 0.22 : t.smashWindup > 0 ? -0.26 : (t.clapWindup || 0) > 0 ? -0.14 : t.recoverTimer > 0.6 ? 0.38 : 0;
     t.mesh.position.set(t.pos.x, t.pos.y + kneelDip, t.pos.z);
-    t.mesh.rotation.set(t.staggerTimer > 0 ? 0.18 : 0, t.yaw, 0);
+    t.mesh.rotation.set(bodyLean, t.yaw, 0);
     // Heavy slow-motion giant stride animation!
     animateFighterRig(t.mesh, { speed: shouldWalk ? moveSpd * 0.36 : 0, grounded: true, sliding: false }, dt);
     if (t.blindTimer > 0 && ud.armL && ud.armR) {
@@ -9017,12 +9031,28 @@ function updateTitans(dt) {
       ud.armR.rotation.x = -2.4 - Math.sin(worldTime * 10) * 0.25;
     }
     // Eccentric Pure Titan lumbering arm sway!
-    if (t.kind === 'pure' && ud.armL && ud.armR && t.smashWindup <= 0) {
+    if (t.kind === 'pure' && ud.armL && ud.armR && t.smashWindup <= 0 && (t.clapWindup || 0) <= 0) {
       ud.armL.rotation.z = 0.55 + Math.sin(worldTime * 3.8 + i) * 0.22;
       ud.armR.rotation.z = -0.55 - Math.sin(worldTime * 3.8 + i) * 0.22;
     }
-    if (t.smashWindup > 0 && ud.armL && ud.armR) {
-      ud.armL.rotation.x = -2.2; ud.armR.rotation.x = -2.2;
+    // Big Readable Windup & Follow-Through Arm Poses!
+    if ((t.clapWindup || 0) > 0 && ud.armL && ud.armR) {
+      // Spread BOTH arms WIDE open before thunderclap!
+      ud.armL.rotation.set(-1.55, 0,  1.25);
+      ud.armR.rotation.set(-1.55, 0, -1.25);
+    } else if ((t.clapAnim || 0) > 0 && ud.armL && ud.armR) {
+      t.clapAnim = Math.max(0, t.clapAnim - dt * 2.8);
+      // Slam BOTH palms together tightly!
+      ud.armL.rotation.set(-1.55, 0, -0.42);
+      ud.armR.rotation.set(-1.55, 0,  0.42);
+    } else if (t.smashWindup > 0 && ud.armL && ud.armR) {
+      // Raise BOTH arms high overhead before massive ground slam!
+      ud.armL.rotation.set(-2.85, 0,  0.28);
+      ud.armR.rotation.set(-2.85, 0, -0.28);
+    } else if (t.recoverTimer > 0.6 && ud.armL && ud.armR) {
+      // Clear slammed follow-through pose!
+      ud.armL.rotation.set(-0.35, 0,  0.15);
+      ud.armR.rotation.set(-0.35, 0, -0.15);
     }
     // Subtle rising nape steam so its exposed back glows cleanly in sight!
     if (!t.armorIntact && Math.random() < 0.14) {
@@ -9060,20 +9090,31 @@ function updateTitans(dt) {
       }
     }
 
-    // FRONTAL AERIAL SWAT: Wider, deadlier anti-air reach!
+    // v10.2 PRO: Telegraphed Two-Handed AERIAL CLAP (NO instant invisible contact death!)
     const isElite = (t.tier || 1) >= 2;
-    const swatCone = t.kind === 'colossal' ? 0.26 : isElite ? 0.34 : 0.54;
     const swatRange = t.kind === 'colossal' ? 13.4 : isElite ? 11.4 : 8.6;
     const swatDmg = t.kind === 'colossal' ? 40 : isElite ? 34 : 24;
-    if (t.swatCd <= 0 && t.staggerTimer <= 0 && t.recoverTimer <= 0 && t.throwWindup <= 0 && frontDot > swatCone && dist < swatRange && player.pos.y >= 2.0 && player.pos.y <= t.scale * 2.65) {
-      t.swatCd = isElite ? 2.0 : 3.0;
-      t.recoverTimer = isElite ? 1.2 : 1.45;
+    if ((t.clapWindup || 0) > 0) {
+      t.clapWindup -= dt;
+      if (t.clapWindup <= 0) {
+        t.clapAnim = 1.0;
+        t.swatCd = isElite ? 2.4 : 3.2;
+        t.recoverTimer = isElite ? 1.3 : 1.6;
+        const clapPt = new THREE.Vector3(t.pos.x - Math.sin(t.yaw) * (0.9 * t.scale), t.pos.y + 1.55 * t.scale, t.pos.z - Math.cos(t.yaw) * (0.9 * t.scale));
+        SFX.titanFallThud();
+        spawnImpactRing(clapPt, 0xfef08a, swatRange * 0.52);
+        spawnSparks(clapPt, 0xf8fafc, 22, 14);
+        player.shakeAmt = Math.max(player.shakeAmt, 0.036);
+        if (frontDot > TITAN_VISION_DOT * 0.85 && dist < swatRange && player.pos.y >= 1.8 && player.pos.y <= t.scale * 2.65) {
+          const knock = new THREE.Vector3(dx / dist, 0.42, dz / dist).normalize();
+          player.vel.x = knock.x * (isElite ? 28 : 23); player.vel.z = knock.z * (isElite ? 28 : 23); player.vel.y = 11.8; player.grounded = false;
+          damagePlayer(swatDmg, t.pos, `遭 ${t.name} 雙手合掌拍飛！`);
+        }
+      }
+    } else if (t.swatCd <= 0 && t.staggerTimer <= 0 && t.recoverTimer <= 0 && t.throwWindup <= 0 && t.smashWindup <= 0 && frontDot > TITAN_VISION_DOT && dist < swatRange && player.pos.y >= 2.0 && player.pos.y <= t.scale * 2.65) {
+      t.clapWindup = 0.58;
       SFX.titanRoar();
-      if (ud.armR) ud.armR.rotation.x = -2.4;
-      const knock = new THREE.Vector3(dx / dist, 0.42, dz / dist).normalize();
-      player.vel.x = knock.x * (isElite ? 28 : 23); player.vel.z = knock.z * (isElite ? 28 : 23); player.vel.y = 11.8; player.grounded = false;
-      damagePlayer(swatDmg, t.pos, `遭 ${t.name} 空中巨掌拍碎！`);
-      showToast('⚠️ 巨人防空範圍擴大！別從正面硬飛！', '#fb7185');
+      showToast(`👏 ${t.name} 張開雙手準備拍擊！快閃開或繞背！`, '#fb7185');
     }
 
     // Heavy earth-shaking Titan footsteps (slower lumbering cadence!)
@@ -9105,7 +9146,7 @@ function updateTitans(dt) {
         t.smashCd = isElite ? 2.6 : 3.5;
         t.recoverTimer = isElite ? 1.6 : 1.9;
       }
-    } else if (t.smashCd <= 0 && t.recoverTimer <= 0 && t.chargeTimer <= 0 && t.throwWindup <= 0 && frontDot > (isElite ? 0.18 : 0.32) && dist < (isElite ? 11.6 : 9.4) && player.pos.y < t.scale * 1.3 && t.staggerTimer <= 0) {
+    } else if (t.smashCd <= 0 && t.recoverTimer <= 0 && t.chargeTimer <= 0 && t.throwWindup <= 0 && (t.clapWindup || 0) <= 0 && frontDot > TITAN_VISION_DOT && dist < (isElite ? 11.6 : 9.4) && player.pos.y < t.scale * 1.3 && t.staggerTimer <= 0) {
       t.smashWindup = t.kind === 'colossal' ? 1.0 : isElite ? 0.82 : 1.08;
       SFX.titanRoar();
       showToast(`⚠️ ${t.name} 舉手蓄力重擊！快逃出衝擊範圍！`, '#fbbf24');
