@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>RIVALS ARENA v10.3 PRO — 巨人倒地低空蒸氣・過關清場回起點・雷槍光柱・換刀分段動畫</title>
+<title>RIVALS ARENA v10.4 PRO — 自由選關・BOSS紅圈弱點・高頻雷槍・180°反身轉向</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1089,7 +1089,7 @@
 <div id="menuOverlay" class="overlay show">
   <div class="card">
     <div class="brandTitle">RIVALS ARENA</div>
-    <div class="brandSub">Three.js PBR Pro • v10.3 PRO • 倒地低空薄蒸氣・過關徹底清場・雷槍光柱指引・換刃分段動作</div>
+    <div class="brandSub">Three.js PBR Pro • v10.4 PRO • 自由選關（1～5）・BOSS紅圈弱點指引・高頻雷槍・180°反身</div>
     <div id="careerBanner"></div>
 
     <div class="rowGroup">
@@ -1133,6 +1133,14 @@
         <strong id="netMyCode" style="font-size:16px; color:#38bdf8; letter-spacing:2px;">------</strong>
         <button class="pillBtn" id="netCopyBtn" style="padding:3px 9px; font-size:11px; margin-left:6px;">複製</button>
       </div>
+    </div>
+
+    <div class="rowGroup" id="titanStageRow" style="display:none; background:rgba(127,29,29,0.28); border:1px solid rgba(248,113,113,0.45); border-radius:12px; padding:8px 10px; margin:6px 0 12px; flex-wrap:wrap; gap:6px; justify-content:center;">
+      <button class="pillBtn redSel sel" data-tstage="1">第 1 關（1隻）</button>
+      <button class="pillBtn redSel" data-tstage="2">第 2 關（2隻）</button>
+      <button class="pillBtn redSel" data-tstage="3">第 3 關（菁英2隻）</button>
+      <button class="pillBtn redSel" data-tstage="4">第 4 關（巨人潮8隻）</button>
+      <button class="pillBtn redSel" data-tstage="5">第 5 關（超大BOSS）</button>
     </div>
 
     <div class="rowGroup" id="mapRow">
@@ -4759,6 +4767,17 @@ const thunderCrateMesh = (() => {
   scene.add(g);
   return g;
 })();
+// v10.4 PRO: Bright Flashing 3D Red Circle Weak-Point Ring for Stage 5 Colossal BOSS!
+const bossTargetRing = (() => {
+  const g = new THREE.Group();
+  const outer = new THREE.Mesh(new THREE.RingGeometry(1.45, 1.92, 28), new THREE.MeshBasicMaterial({ color: 0xef4444, side: THREE.DoubleSide, transparent: true, opacity: 0.92, depthTest: false }));
+  const inner = new THREE.Mesh(new THREE.RingGeometry(0.65, 0.85, 24), new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0.88, depthTest: false }));
+  g.renderOrder = 20;
+  g.add(outer, inner);
+  g.visible = false;
+  scene.add(g);
+  return g;
+})();
 function updateThunderSpearCrate(dt) {
   if (gameMode !== 'titan' || appState !== 'playing') { thunderCrateMesh.visible = false; return; }
   if (!thunderCrate.active) {
@@ -4783,7 +4802,7 @@ function updateThunderSpearCrate(dt) {
     const dz = player.pos.z - thunderCrate.pos.z;
     if (dx * dx + dy * dy + dz * dz < 3.2 * 3.2) {
       thunderCrate.active = false;
-      thunderCrate.timer = 18.0;
+      thunderCrate.timer = titanStage === 5 ? 6.5 : 14.0;
       thunderCrateMesh.visible = false;
       player.thunderSpears = Math.min(player.maxThunderSpears || 2, (player.thunderSpears || 0) + 1);
       SFX.powerCore();
@@ -8067,9 +8086,23 @@ function spawnTitanStage(stage, withCountdown = false) {
   SFX.titanRoar();
   updateScoreHud();
 }
+let selectedTitanStartStage = 1;
+const TITAN_STAGE_PREKILLS = { 1: 0, 2: 1, 3: 3, 4: 5, 5: 13 };
 function spawnTitans() {
-  titanKills = 0; titanWaveSpawned = 1; titanStage = 1; titanStageDelay = 0;
-  spawnTitanStage(1, false);
+  const st = Math.max(1, Math.min(5, selectedTitanStartStage || 1));
+  titanKills = TITAN_STAGE_PREKILLS[st] || 0;
+  titanWaveSpawned = st; titanStage = st; titanStageDelay = 0;
+  spawnTitanStage(st, false);
+  if (st > 1) {
+    const stNames = {
+      2: ['第 2 關 — 雙巨人夾擊', '奇行種 ＋ 進擊巨人出沒！'],
+      3: ['第 3 關 — 菁英雙巨', '鎧之巨人（正面骨甲彈鉤）＋ 進擊巨人！'],
+      4: ['第 4 關 — 8 隻奇行種巨人潮', '大量巨人湧入城區！善用雙鉤與子彈時間！'],
+      5: ['第 5 關 — 超大型巨人 BOSS', '先破壞【腳筋／雙臂／雙眼】→ 斬殺後頸！']
+    };
+    const [bTitle, bSub] = stNames[st] || [`第 ${st} 關`, '準備迎戰！'];
+    showBanner(bTitle, bSub, st === 5 ? '#f97316' : '#38bdf8', 2.2);
+  }
 }
 // ── First-Person Tactical Sliding Legs + Authentic Waist-Fired Dual ODM Rig ──
 const fpLegsGroup = (() => {
@@ -8733,10 +8766,12 @@ function updateOdmHook(dt) {
       showToast('🧗 攀上高台！', '#4ade80');
       return;
     }
-    // Case B: Hooked low on a tall wall (height far below roof!) -> arrive at wall & release naturally to fall!
+    // Case B: Hooked low on a tall wall -> arrive at wall, instantly pivot 180° to face back into the arena!
     if (!odmHook.canClimb && !odmHook.isTitan && dist < 2.8) {
       player.vel.x *= 0.3; player.vel.z *= 0.3;
+      player.yaw += Math.PI;
       releaseOdmHook();
+      showToast('↩️ 牆面反身 180°！', '#38bdf8');
       return;
     }
     if (dist < 2.5 || odmHook.holdTimer >= odmHook.maxHold) {
@@ -8772,12 +8807,14 @@ function executeTitanNape(t, hitPt) {
   hitstopTimer = 0.13; fovPunch = -11.5; player.shakeAmt = Math.max(player.shakeAmt, 0.06);
   if (titanKills < TITAN_WIN_KILLS) {
     // v10.0 PRO: Doubled Bullet-Time Duration on Titan Kill (2 × 1.85s = 3.70s!)
+    // v10.4 PRO: Immediately flip 180° outward after kill so player faces the next target!
+    player.yaw += Math.PI;
     odmHook.inBulletTime = true;
     timeScale = 0.24;
     slowMoTimer = 3.70;
     SFX.bulletTime();
     document.getElementById('slowMoBorder').style.opacity = '0.85';
-    if (DOM.bulletTimeTag) DOM.bulletTimeTag.textContent = '⏱️ 討伐成功！子彈時間 ×2 延長（3.7s）— 鎖定下一目標！';
+    if (DOM.bulletTimeTag) DOM.bulletTimeTag.textContent = '⏱️ 討伐成功！子彈時間 ×2（3.7s）＋180°反身鎖定！';
     if (DOM.bulletTimeOverlay) DOM.bulletTimeOverlay.style.opacity = '1';
   }
   player.vel.y = Math.max(player.vel.y, 14.2);
@@ -9449,7 +9486,7 @@ function updateEnemyNameplate() {
   // Dynamic 3D Titan Nape Guide Marker
   const nm = DOM.titanNapeMarker;
   if (!nm) return;
-  if (gameMode !== 'titan' || appState === 'menu' || appState === 'ended') { nm.style.display = 'none'; return; }
+  if (gameMode !== 'titan' || appState === 'menu' || appState === 'ended') { nm.style.display = 'none'; bossTargetRing.visible = false; return; }
   let bestT = null, bestScore = 1e9;
   for (let i = 0; i < titans.length; i++) {
     const t = titans[i];
@@ -9457,7 +9494,7 @@ function updateEnemyNameplate() {
     const d = Math.hypot(t.pos.x - player.pos.x, t.pos.z - player.pos.z);
     if (d < bestScore) { bestScore = d; bestT = t; }
   }
-  if (!bestT) { nm.style.display = 'none'; return; }
+  if (!bestT) { nm.style.display = 'none'; bossTargetRing.visible = false; return; }
   const napeWorld = _scratchV6.set(
     bestT.pos.x + Math.sin(bestT.yaw) * (0.48 * bestT.scale),
     bestT.pos.y + 2.15 * bestT.scale,
@@ -9468,6 +9505,39 @@ function updateEnemyNameplate() {
   const pLen = Math.hypot(px, pz) || 1;
   const frontDot = (px / pLen) * (-Math.sin(bestT.yaw)) + (pz / pLen) * (-Math.cos(bestT.yaw));
   const isBehind = frontDot < 0.38;
+  if (bestT.partMode && bestT.partsBroken) {
+    // v10.4 PRO: Flashing 3D Red Circle guiding player through Stage 5 Colossal BOSS parts!
+    let targetPos = napeWorld.clone(), partLabel = '⚔️ 全破！斬殺後頸 (3/3)', ringCol = 0xfacc15;
+    if (!bestT.partsBroken.legs) {
+      targetPos.set(bestT.pos.x, bestT.pos.y + 0.55 * bestT.scale, bestT.pos.z);
+      partLabel = `🔴 紅圈目標：腳筋 (${0}/3) ${distM}m`; ringCol = 0xef4444;
+    } else if (!bestT.partsBroken.arms) {
+      targetPos.set(bestT.pos.x, bestT.pos.y + 1.38 * bestT.scale, bestT.pos.z);
+      partLabel = `🔴 紅圈目標：雙臂 (1/3) ${distM}m`; ringCol = 0xef4444;
+    } else if (!bestT.partsBroken.eyes) {
+      targetPos.set(bestT.pos.x - Math.sin(bestT.yaw) * (0.48 * bestT.scale), bestT.pos.y + 2.15 * bestT.scale, bestT.pos.z - Math.cos(bestT.yaw) * (0.48 * bestT.scale));
+      partLabel = `🔴 紅圈目標：雙眼 (2/3) ${distM}m`; ringCol = 0xef4444;
+    }
+    bossTargetRing.visible = true;
+    bossTargetRing.position.copy(targetPos);
+    bossTargetRing.lookAt(camera.position);
+    bossTargetRing.scale.setScalar(1 + Math.sin(worldTime * 9.5) * 0.18);
+    if (bossTargetRing.children[0]) bossTargetRing.children[0].material.color.setHex(ringCol);
+    targetPos.project(camera);
+    if (targetPos.z <= 1 && targetPos.z >= -1) {
+      const rx = Math.max(54, Math.min(window.innerWidth - 54, (targetPos.x * 0.5 + 0.5) * window.innerWidth));
+      const ry = Math.max(64, Math.min(window.innerHeight - 90, (-targetPos.y * 0.5 + 0.5) * window.innerHeight));
+      nm.style.display = 'block'; nm.style.left = rx + 'px'; nm.style.top = ry + 'px';
+      nm.classList.toggle('ready', ringCol === 0xfacc15);
+      nm.classList.toggle('flank', ringCol !== 0xfacc15);
+      if (DOM.titanNapeText) DOM.titanNapeText.textContent = partLabel;
+    } else {
+      nm.style.display = 'none';
+    }
+    return;
+  } else {
+    bossTargetRing.visible = false;
+  }
   napeWorld.project(camera);
   if (napeWorld.z > 1 || napeWorld.z < -1) { nm.style.display = 'none'; return; }
   const sx = Math.max(54, Math.min(window.innerWidth - 54, (napeWorld.x * 0.5 + 0.5) * window.innerWidth));
@@ -9904,6 +9974,8 @@ function updateModeUI(m) {
   document.getElementById('modeTrain').classList.toggle('sel', m === 'train');
   document.getElementById('modePvp').classList.toggle('sel', m === 'pvp');
   document.getElementById('diffRow').style.display = (m === 'duel' || m === 'ffa') ? 'flex' : 'none';
+  const tsr = document.getElementById('titanStageRow');
+  if (tsr) tsr.style.display = m === 'titan' ? 'flex' : 'none';
   document.getElementById('netPanel').style.display = m === 'pvp' ? 'block' : 'none';
   buildMap(currentMap);
   if (m === 'pvp') scanPublicRooms();
@@ -9913,6 +9985,12 @@ document.getElementById('modeFfa').addEventListener('click', () => updateModeUI(
 document.getElementById('modeTitan').addEventListener('click', () => updateModeUI('titan'));
 document.getElementById('modeTrain').addEventListener('click', () => updateModeUI('train'));
 document.getElementById('modePvp').addEventListener('click', () => updateModeUI('pvp'));
+document.querySelectorAll('#titanStageRow .pillBtn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    selectedTitanStartStage = Number(btn.dataset.tstage) || 1;
+    document.querySelectorAll('#titanStageRow .pillBtn').forEach(b => b.classList.toggle('sel', b === btn));
+  });
+});
 document.getElementById('netHostBtn').addEventListener('click', () => createNetRoom(0));
 document.getElementById('netRefreshBtn').addEventListener('click', () => scanPublicRooms());
 
