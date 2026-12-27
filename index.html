@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>RIVALS ARENA v10.6 PRO — 傷害比例擊退・2.5s子彈時間・延遲3秒雷槍・超大巨三階段</title>
+<title>RIVALS ARENA v10.7 PRO — 巨人專屬受擊音效・鎖定兵團職業・討伐專屬按鍵說明</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1118,7 +1118,7 @@
 <div id="menuOverlay" class="overlay show">
   <div class="card">
     <div class="brandTitle">RIVALS ARENA</div>
-    <div class="brandSub">Three.js PBR Pro • v10.6 PRO • 傷害比例擊退・2.5s子彈時間・3D手持雷槍(3秒引爆)・超大巨三階段</div>
+    <div class="brandSub">Three.js PBR Pro • v10.7 PRO • 巨人專屬碰撞音效・鎖定調查兵團・討伐按鍵說明</div>
     <div id="careerBanner"></div>
 
     <div class="rowGroup">
@@ -1189,6 +1189,9 @@
       <button class="pillBtn redSel" data-diff="hard">高手 AI</button>
     </div>
 
+    <div id="titanClassLockNote" style="display:none; margin:10px auto 4px; padding:10px 16px; border-radius:12px; background:rgba(127,29,29,0.30); border:1px solid rgba(251,146,60,0.65); color:#fed7aa; font-size:14px; font-weight:800; text-align:center;">
+      ⚔️ 巨人討伐固定兵種：調查兵團（立體機動雙刀＋屋頂雷槍，不可切換其他職業）
+    </div>
     <div class="classGrid" id="menuClassGrid"></div>
 
     <div class="ctaRow">
@@ -2292,6 +2295,36 @@ const SFX = {
     ensureAudio();
     playTone(110, 42, 0.48, 'sine', 0.40);
     playNoise(0.85, 1600, 'bandpass', 0.45, 0.7, 0.02);
+  },
+  // v10.7 PRO: Distinct procedural collision SFX for every Titan attack hitting the player!
+  titanHitClap() {
+    ensureAudio();
+    playTone(165, 52, 0.16, 'triangle', 0.50);
+    playNoise(0.14, 980, 'bandpass', 0.58, 1.3);
+    playNoise(0.08, 2800, 'highpass', 0.34, 0.9, 0.01);
+  },
+  titanHitSlam() {
+    ensureAudio();
+    playTone(95, 28, 0.36, 'sine', 0.62);
+    playTone(140, 38, 0.24, 'sawtooth', 0.28);
+    playNoise(0.32, 320, 'lowpass', 0.56, 0.9, 0.02);
+  },
+  titanHitRush() {
+    ensureAudio();
+    playTone(125, 42, 0.26, 'sawtooth', 0.44);
+    playNoise(0.24, 620, 'bandpass', 0.46, 1.1);
+    playTone(280, 90, 0.14, 'triangle', 0.30, 0.02);
+  },
+  titanHitBoulder() {
+    ensureAudio();
+    playTone(150, 44, 0.28, 'square', 0.30);
+    playNoise(0.28, 1350, 'bandpass', 0.54, 1.6);
+    playNoise(0.18, 420, 'lowpass', 0.42, 0.8, 0.04);
+  },
+  titanHitSteam() {
+    ensureAudio();
+    playTone(210, 85, 0.18, 'sine', 0.24);
+    playNoise(0.36, 2600, 'bandpass', 0.46, 0.8);
   },
   powerCore() {
     ensureAudio();
@@ -9227,6 +9260,7 @@ function updateTitanBoulders(dt) {
         const push = _scratchV5.set(player.pos.x - impactPt.x, 0.5, player.pos.z - impactPt.z).normalize();
         player.vel.addScaledVector(push, 18 * falloff); player.grounded = false;
         player.shakeAmt = Math.max(player.shakeAmt, 0.045 * falloff);
+        SFX.titanHitBoulder();
         damagePlayer(Math.round(b.dmg * falloff), impactPt, `🪨 ${b.ownerName}【投擲巨石】直擊/爆破`);
       } else if (splashDist < b.rad * 2.2) {
         player.shakeAmt = Math.max(player.shakeAmt, 0.022);
@@ -9366,6 +9400,7 @@ function updateTitans(dt) {
         t.chargeHit = true;
         const knock = new THREE.Vector3(dx / dist, 0.45, dz / dist).normalize();
         player.vel.x = knock.x * 29; player.vel.z = knock.z * 29; player.vel.y = 12.5; player.grounded = false;
+        SFX.titanHitRush();
         damagePlayer(t.tier >= 2 ? 38 : 28, t.pos, `⚡ ${t.name}【俯身狂奔突衝】正面撞擊`);
       }
       if (t.chargeTimer <= 0) t.recoverTimer = 1.75; // Open-back recovery after rush!
@@ -9566,6 +9601,7 @@ function updateTitans(dt) {
         }
         if (t.steamTick <= 0 && dist < 16.5) {
           t.steamTick = 0.44;
+          SFX.titanHitSteam();
           damagePlayer(18, t.pos, '🔥 超大型巨人【高溫蒸氣爆發】灼傷');
         }
       }
@@ -9587,6 +9623,7 @@ function updateTitans(dt) {
         spawnSparks(clapPt, 0xf8fafc, 22, 14);
         player.shakeAmt = Math.max(player.shakeAmt, 0.036);
         if (frontDot > TITAN_VISION_DOT * 0.85 && dist < swatRange && player.pos.y >= 1.2 && player.pos.y <= t.scale * 2.65) {
+          SFX.titanHitClap();
           damagePlayer(swatDmg, t.pos, `👏 ${t.name}【雙手合掌拍擊】防空重創`);
         }
       }
@@ -9619,6 +9656,7 @@ function updateTitans(dt) {
         spawnSparks(slamPt, 0xd6d3d1, 26, 16);
         const pDist = Math.hypot(player.pos.x - slamPt.x, player.pos.z - slamPt.z);
         if (pDist < slamRad && player.pos.y < t.scale * (isElite ? 1.25 : 0.95)) {
+          SFX.titanHitSlam();
           damagePlayer(slamDmg, t.pos, `💥 ${t.name}【高舉雙臂砸地重踏】震碎`);
           player.vel.y = 13.0; player.grounded = false;
         }
@@ -10436,6 +10474,25 @@ function updateModeUI(m) {
   document.getElementById('diffRow').style.display = (m === 'duel' || m === 'ffa') ? 'flex' : 'none';
   const tsr = document.getElementById('titanStageRow');
   if (tsr) tsr.style.display = m === 'titan' ? 'flex' : 'none';
+  // v10.7 PRO: Lock out class selection in Titan mode & display Titan-specific control hints!
+  const mcg = document.getElementById('menuClassGrid');
+  const tcln = document.getElementById('titanClassLockNote');
+  if (mcg) mcg.style.display = m === 'titan' ? 'none' : '';
+  if (tcln) tcln.style.display = m === 'titan' ? 'block' : 'none';
+  const lht = document.getElementById('lobbyHintText');
+  if (lht) {
+    if (m === 'titan') {
+      lht.textContent = isTouchDevice()
+        ? '⚔️ 討伐巨人操作：左搖桿移動｜拖曳空白畫面轉視角｜揮刀鍵輕點左劈右劈、長按雙刺｜鉤爪鍵射雙鉤｜雷槍鍵(命中3秒引爆)｜連按兩下跳躍噴氣前衝'
+        : '⚔️ 討伐巨人按鍵：左鍵 揮刀（輕點左劈右劈／長按蓄力雙刺）｜ 右鍵 / E 雙鉤牽引（左鉤→右鉤）｜ Q 發射雷槍（命中3秒引爆）｜ R 換刀刃 ｜ 空白鍵 跳躍（連按兩下噴氣前衝）｜ C 滑鏟';
+      lht.style.color = '#fed7aa';
+    } else {
+      lht.textContent = isTouchDevice()
+        ? '📱 建議「橫放手機」或點上方「⛶ 全螢幕橫向」！左搖桿移動｜拖曳空白畫面轉視角｜按住射擊也可拖曳瞄準'
+        : '右鍵切換開鏡（狙擊鑰匙孔／AR紅點）｜ C 滑鏟 ｜ X 蹲下穩彈道 ｜ E 衝刺/鉤索 ｜ B 換裝';
+      lht.style.color = '';
+    }
+  }
   document.getElementById('netPanel').style.display = m === 'pvp' ? 'block' : 'none';
   buildMap(currentMap);
   if (m === 'pvp') scanPublicRooms();
