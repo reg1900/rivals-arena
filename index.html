@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>RIVALS ARENA v10.7 PRO — 巨人專屬受擊音效・鎖定兵團職業・討伐專屬按鍵說明</title>
+<title>RIVALS ARENA v10.8 PRO — 第6關《瑪利亞奪還戰》獸之巨人×鎧之巨人雙BOSS</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1118,7 +1118,7 @@
 <div id="menuOverlay" class="overlay show">
   <div class="card">
     <div class="brandTitle">RIVALS ARENA</div>
-    <div class="brandSub">Three.js PBR Pro • v10.7 PRO • 巨人專屬碰撞音效・鎖定調查兵團・討伐按鍵說明</div>
+    <div class="brandSub">Three.js PBR Pro • v10.8 PRO • 新增第6關：獸之巨人（5連散彈投石）× 鎧之巨人雙BOSS！</div>
     <div id="careerBanner"></div>
 
     <div class="rowGroup">
@@ -1170,6 +1170,7 @@
       <button class="pillBtn redSel" data-tstage="3">第 3 關（菁英2隻）</button>
       <button class="pillBtn redSel" data-tstage="4">第 4 關（巨人潮8隻）</button>
       <button class="pillBtn redSel" data-tstage="5">第 5 關（超大BOSS）</button>
+      <button class="pillBtn redSel" data-tstage="6">第 6 關（獸巨×鎧巨）</button>
     </div>
 
     <div class="rowGroup" id="mapRow">
@@ -1545,7 +1546,7 @@ const FFA_BOT_PROFILES = [
 const ffaBots = [];
 let ffaPlayerScore = 0, ffaPlayerRespawn = 0, ffaWinnerName = '', ffaWinnerScore = 0, ffaLastKillerIdx = -1;
 const titans = [];
-const TITAN_WIN_KILLS = 14; // Stage 1 (1) + Stage 2 (2) + Stage 3 (2) + Stage 4 (8!) + Stage 5 Solo Colossal Boss (1) = 14!
+const TITAN_WIN_KILLS = 16; // Stage 1 (1) + Stage 2 (2) + Stage 3 (2) + Stage 4 (8) + Stage 5 Colossal (1) + Stage 6 Beast+Armored (2) = 16!
 let titanKills = 0, titanWaveSpawned = 0, titanStage = 1, titanStageDelay = 0;
 let pvpFormat = '3v3'; // '3v3' | '2v2_mix' | '2v2_coop' | '1v1'
 let sim3v3Active = false;
@@ -4912,7 +4913,7 @@ function updateThunderSpearCrate(dt) {
     const dz = player.pos.z - thunderCrate.pos.z;
     if (dx * dx + dy * dy + dz * dz < 3.2 * 3.2) {
       thunderCrate.active = false;
-      thunderCrate.timer = titanStage === 5 ? 6.5 : 14.0;
+      thunderCrate.timer = titanStage >= 5 ? 6.0 : 14.0;
       thunderCrateMesh.visible = false;
       player.thunderSpears = Math.min(player.maxThunderSpears || 2, (player.thunderSpears || 0) + 1);
       SFX.powerCore();
@@ -5275,8 +5276,8 @@ function finishMatch() {
   }
   if (gameMode === 'titan') {
     document.getElementById('endSub').textContent = won
-      ? `⚔️ 調查兵團凱旋！五關全部 ${TITAN_WIN_KILLS} 隻巨人完全驅逐！`
-      : `止步第 ${titanStage}/5 關 ｜ 已討伐 ${titanKills} / ${TITAN_WIN_KILLS} 隻巨人`;
+      ? `⚔️ 調查兵團凱旋！六關全部 ${TITAN_WIN_KILLS} 隻巨人完全驅逐！`
+      : `止步第 ${titanStage}/6 關 ｜ 已討伐 ${titanKills} / ${TITAN_WIN_KILLS} 隻巨人`;
     if (won && rewardCard) {
       const elapsedSec = titanStartTime > 0 ? Math.max(1, Math.round((performance.now() - titanStartTime) / 1000)) : 90;
       const mins = Math.floor(elapsedSec / 60), secs = elapsedSec % 60;
@@ -5292,7 +5293,7 @@ function finishMatch() {
         <span class="trPill">🏅 瑪利亞城牆奪還勳章</span>
         <span class="trPill">💎 +${gloryPts} 榮耀點數 (累計 ${careerStats.glory})</span>
         <span class="trPill">⏱️ 通關時間 ${mins}分${String(secs).padStart(2,'0')}秒</span>
-        <span class="trPill">🏆 五關通關次數：${careerStats.titanClears} 次</span>
+        <span class="trPill">🏆 六關通關次數：${careerStats.titanClears} 次</span>
       `;
       rewardCard.style.display = 'block';
     }
@@ -8103,7 +8104,8 @@ const TITAN_SPECS = [
   { kind: 'pure',     name: '奇行種巨人', scale: 4.1, skin: 0xe6b595, muscle: 0xb91c1c, hair: 0x292524, eyeCol: 0xfef08a, spd: 5.2, turnSpd: 0.72, hp: 220, tier: 1, minHookY: 0 },
   { kind: 'armored',  name: '鎧之巨人',   scale: 4.6, skin: 0x991b1b, armor: 0xf5ecd7, hair: 0xfde68a, eyeCol: 0xfacc15, spd: 5.1, turnSpd: 0.82, hp: 320, armored: true, tier: 2, minHookY: 0 },
   { kind: 'attack',   name: '進擊巨人',   scale: 4.4, skin: 0xebb996, muscle: 0x991b1b, hair: 0x1c1917, eyeCol: 0x22c55e, spd: 6.1, turnSpd: 1.05, hp: 280, tier: 2, minHookY: 0 },
-  { kind: 'colossal', name: '超大型巨人', scale: 5.5, skin: 0xb91c1c, tendon: 0xfef2f2, eyeCol: 0xfef08a, spd: 3.2, turnSpd: 0.45, hp: 420, colossal: true, tier: 3, minHookY: 1.05 }
+  { kind: 'colossal', name: '超大型巨人', scale: 5.5, skin: 0xb91c1c, tendon: 0xfef2f2, eyeCol: 0xfef08a, spd: 3.2, turnSpd: 0.45, hp: 420, colossal: true, tier: 3, minHookY: 1.05 },
+  { kind: 'beast',    name: '獸之巨人',   scale: 4.9, skin: 0x5c3a21, muscle: 0x7c4a26, hair: 0x2b1b10, eyeCol: 0xf59e0b, spd: 4.1, turnSpd: 0.88, hp: 460, tier: 3, minHookY: 0 }
 ];
 const titanBoulders = [];
 const TITAN_BOULDER_GEO = new THREE.DodecahedronGeometry(1.15, 0);
@@ -8131,7 +8133,7 @@ function getTitanMuscleTex() {
 }
 function createAuthenticTitanMesh(sp) {
   const root = new THREE.Group();
-  const isCol = sp.kind === 'colossal', isArm = sp.kind === 'armored', isAtk = sp.kind === 'attack';
+  const isCol = sp.kind === 'colossal', isArm = sp.kind === 'armored', isAtk = sp.kind === 'attack', isBeast = sp.kind === 'beast';
   const skinMat = new THREE.MeshStandardMaterial({
     color: sp.skin, map: isCol ? getTitanMuscleTex() : null,
     roughness: isCol ? 0.42 : 0.64, metalness: 0.04
@@ -8189,12 +8191,13 @@ function createAuthenticTitanMesh(sp) {
     mkT(0.38, 0.26, 0.48, armorMat,  0.60, 0.78, 0, upperBody);
   }
 
-  // Unarmed Giant Muscular Arms + Huge Grabbing Hands!
+  // Unarmed Giant Muscular Arms + Huge Grabbing Hands! (Beast Titan has extra-long ape throwing arms!)
   const makeTitanArm = (side) => {
-    const a = new THREE.Group(); a.position.set(side * (isArm ? 0.64 : 0.58), 0.76, 0);
-    mkT(0.28, 0.48, 0.28, skinMat, 0, -0.22, 0, a);
-    mkT(0.24, 0.46, 0.24, isArm ? armorMat : skinMat, 0, -0.64, -0.06, a);
-    mkT(0.26, 0.24, 0.26, skinMat, 0, -0.94, -0.10, a); // massive palm/fist
+    const a = new THREE.Group(); a.position.set(side * (isArm ? 0.64 : isBeast ? 0.66 : 0.58), 0.76, 0);
+    const armLen = isBeast ? 1.28 : 1.0;
+    mkT(isBeast ? 0.30 : 0.28, 0.48 * armLen, isBeast ? 0.30 : 0.28, skinMat, 0, -0.22 * armLen, 0, a);
+    mkT(0.24, 0.46 * armLen, 0.24, isArm ? armorMat : skinMat, 0, -0.64 * armLen, -0.06, a);
+    mkT(isBeast ? 0.30 : 0.26, 0.26, isBeast ? 0.30 : 0.26, skinMat, 0, -0.94 * armLen, -0.10, a); // massive palm/fist
     upperBody.add(a); return a;
   };
   const armL = makeTitanArm(-1), armR = makeTitanArm(1);
@@ -8369,7 +8372,7 @@ function spawnTitanStage(stage, withCountdown = false) {
       const newest = titans[titans.length - 1];
       if (newest) { newest.hp = 165; newest.maxHp = 165; }
     });
-  } else {
+  } else if (stage === 5) {
     // Stage 5: FINAL CLIMAX BOSS — Solo Overclocked Colossal Titan BOSS (Multi-Part Destruction!)
     spawnSingleTitan(3, new THREE.Vector3(0, 0, -34));
     titans.forEach(t => {
@@ -8385,6 +8388,21 @@ function spawnTitanStage(stage, withCountdown = false) {
     thunderCrateMesh.visible = true;
     thunderCrateMesh.position.copy(thunderCrate.pos);
     showToast('🚀 第 5 關雷槍已在正前方高台刷新（橘色光柱）！', '#f97316');
+  } else {
+    // Stage 6: SHIGANSHINA RECLAMATION — Dual Boss Duo (Beast Titan × Armored Titan)!
+    spawnSingleTitan(4, new THREE.Vector3( 16, 0, -34)); // Beast Titan (long-range 5-rock shotgun volley!)
+    spawnSingleTitan(1, new THREE.Vector3(-14, 0, -24)); // Armored Titan (aggressive frontline rusher!)
+    titans.forEach(t => {
+      t.isFinalBoss = true;
+      if (t.kind === 'beast') { t.hp = 460; t.maxHp = 460; t.throwCd = 1.9; }
+      else { t.hp = 380; t.maxHp = 380; t.spd *= 1.12; t.chargeCd = 2.4; }
+    });
+    thunderCrate.pos.set(0, 10.6, -24);
+    thunderCrate.active = true;
+    thunderCrate.timer = 0;
+    thunderCrateMesh.visible = true;
+    thunderCrateMesh.position.copy(thunderCrate.pos);
+    showToast('🐒 第 6 關《瑪利亞奪還戰》獸之巨人×鎧之巨人！正前方已刷新雷槍！', '#f97316');
   }
   if (withCountdown) {
     player.pos.copy(playerSpawn); player.vel.set(0, 0, 0); player.yaw = 0; player.pitch = 0;
@@ -8398,9 +8416,9 @@ function spawnTitanStage(stage, withCountdown = false) {
   updateScoreHud();
 }
 let selectedTitanStartStage = 1;
-const TITAN_STAGE_PREKILLS = { 1: 0, 2: 1, 3: 3, 4: 5, 5: 13 };
+const TITAN_STAGE_PREKILLS = { 1: 0, 2: 1, 3: 3, 4: 5, 5: 13, 6: 14 };
 function spawnTitans() {
-  const st = Math.max(1, Math.min(5, selectedTitanStartStage || 1));
+  const st = Math.max(1, Math.min(6, selectedTitanStartStage || 1));
   titanKills = TITAN_STAGE_PREKILLS[st] || 0;
   titanWaveSpawned = st; titanStage = st; titanStageDelay = 0;
   spawnTitanStage(st, false);
@@ -8409,10 +8427,11 @@ function spawnTitans() {
       2: ['第 2 關 — 雙巨人夾擊', '奇行種 ＋ 進擊巨人出沒！'],
       3: ['第 3 關 — 菁英雙巨', '鎧之巨人（正面骨甲彈鉤）＋ 進擊巨人！'],
       4: ['第 4 關 — 8 隻奇行種巨人潮', '大量巨人湧入城區！善用雙鉤與子彈時間！'],
-      5: ['第 5 關 — 超大型巨人 BOSS', '先破壞【腳筋／雙臂／雙眼】→ 斬殺後頸！']
+      5: ['第 5 關 — 超大型巨人 BOSS', '先破壞【腳部】→ 跪地【雙手／雙眼】→ 斬殺後頸！'],
+      6: ['第 6 關 — 瑪利亞奪還戰', '獸之巨人（5連散彈投石）× 鎧之巨人雙 BOSS 聯手！']
     };
     const [bTitle, bSub] = stNames[st] || [`第 ${st} 關`, '準備迎戰！'];
-    showBanner(bTitle, bSub, st === 5 ? '#f97316' : '#38bdf8', 2.2);
+    showBanner(bTitle, bSub, st >= 5 ? '#f97316' : '#38bdf8', 2.4);
   }
 }
 // ── First-Person Tactical Sliding Legs + Authentic Waist-Fired Dual ODM Rig ──
@@ -9175,24 +9194,26 @@ function executeTitanNape(t, hitPt) {
   player.odmGas = Math.min(100, player.odmGas + 38); // stylish aerial gas momentum reward!
   pushKillFeed(`⚔️ YOU 討伐成功 — ${t.name} (${titanKills}/${TITAN_WIN_KILLS})`, 'head');
   updateScoreHud();
-  if (titanKills >= TITAN_WIN_KILLS || (titanStage >= 5 && titans.every(tt => !tt.alive))) {
+  if (titanKills >= TITAN_WIN_KILLS || (titanStage >= 6 && titans.every(tt => !tt.alive))) {
     endOdmBulletTime();
     timeScale = 0.36; slowMoTimer = 1.4;
     document.getElementById('slowMoBorder').style.opacity = '1';
     SFX.roundWin();
-    showBanner('VICTORY!', `五關全部 ${TITAN_WIN_KILLS} 隻巨人駆逐完了！`, '#fbbf24', 2.0);
-    appState = 'roundEnd'; roundEndTimer = 2.05;
-  } else if (titans.every(tt => !tt.alive) && titanStage < 5) {
+    showBanner('VICTORY!', `六關全部 ${TITAN_WIN_KILLS} 隻巨人駆逐完了！`, '#fbbf24', 2.2);
+    appState = 'roundEnd'; roundEndTimer = 2.15;
+  } else if (titans.every(tt => !tt.alive) && titanStage < 6) {
     odmHook.inBulletTime = false; timeScale = 1.0; slowMoTimer = 0;
     document.getElementById('slowMoBorder').style.opacity = '0';
     if (DOM.bulletTimeOverlay) DOM.bulletTimeOverlay.style.opacity = '0';
     if (DOM.bulletTimeTag) DOM.bulletTimeTag.textContent = '⏱️ 子彈時間 • 鎖定下一鉤／揮刀斬殺！';
     titanStageDelay = 2.0;
-    const nextCnt = titanStage === 1 ? 2 : titanStage === 2 ? 2 : titanStage === 3 ? 8 : 1;
+    const nextCnt = titanStage === 1 ? 2 : titanStage === 2 ? 2 : titanStage === 3 ? 8 : titanStage === 4 ? 1 : 2;
     const nextSub = titanStage === 3
       ? '⚠️ 警告！第 4 關將湧入「8 隻奇行種巨人潮」！'
       : titanStage === 4
-      ? '🔥 最終第 5 關！單挑終極「超大型巨人 BOSS」（高溫蒸汽＋熔岩巨石）！'
+      ? '🔥 第 5 關！單挑終極「超大型巨人 BOSS」（三階段破壞戰）！'
+      : titanStage === 5
+      ? '🐒 最終第 6 關《瑪利亞奪還戰》！獸之巨人 × 鎧之巨人雙 BOSS 聯手！'
       : `自動補給完成！準備倒數進入第 ${titanStage + 1} 關（${nextCnt} 隻巨人）…`;
     player.hp = player.maxHp; player.odmGas = 100; player.bladeDur = player.maxBladeDur;
     DOM._lastHpInt = -1; updateAmmoHud();
@@ -9277,7 +9298,7 @@ function updateTitans(dt) {
   updateActiveThunderSpears(dt);
   if (titanStageDelay > 0) {
     titanStageDelay -= dt;
-    if (titanStageDelay <= 0 && titanStage < 5) spawnTitanStage(titanStage + 1, true);
+    if (titanStageDelay <= 0 && titanStage < 6) spawnTitanStage(titanStage + 1, true);
   }
   for (let i = 0; i < titans.length; i++) {
     const t = titans[i];
@@ -9386,7 +9407,7 @@ function updateTitans(dt) {
         t.chargeHit = false;
         SFX.titanStomp(0.75);
       }
-    } else if (t.kind !== 'colossal' && canSeePlayer && t.chargeTimer <= 0 && t.chargeCd <= 0 && t.throwWindup <= 0 && t.smashWindup <= 0 && (t.clapWindup || 0) <= 0 && t.recoverTimer <= 0 && t.staggerTimer <= 0 && frontDot > 0.48 && dist > 9.0 && dist < 30 && player.pos.y < 5.0) {
+    } else if (t.kind !== 'colossal' && t.kind !== 'beast' && canSeePlayer && t.chargeTimer <= 0 && t.chargeCd <= 0 && t.throwWindup <= 0 && t.smashWindup <= 0 && (t.clapWindup || 0) <= 0 && t.recoverTimer <= 0 && t.staggerTimer <= 0 && frontDot > 0.48 && dist > 9.0 && dist < 30 && player.pos.y < 5.0) {
       t.chargeWindup = 0.55;
       t.chargeCd = t.tier >= 2 ? 5.6 : 7.4;
       SFX.titanRoar();
@@ -9406,14 +9427,14 @@ function updateTitans(dt) {
       if (t.chargeTimer <= 0) t.recoverTimer = 1.75; // Open-back recovery after rush!
     }
 
-    // Colossal Titan BOSS Signature: Flaming Boulder Volley with Visible 3D Held Boulder & Torso Windup!
+    // Colossal & Beast Titan BOSS Signature: Boulder Volley! (Beast Titan = 5-Rock Shotgun Scatter!)
     if (ud.heldBoulder) ud.heldBoulder.visible = (t.throwWindup > 0);
     if (t.throwWindup > 0) {
       if (frontDot < 0.22) {
         // Player slipped behind the Titan during windup -> cancel boulder throw!
         t.throwWindup = 0; t.throwCd = Math.max(t.throwCd, 2.2);
         if (ud.heldBoulder) ud.heldBoulder.visible = false;
-        showToast('💨 你成功繞到背後盲區！超大型巨人取消投石！', '#4ade80');
+        showToast(`💨 你成功繞到背後盲區！${t.name} 取消投石！`, '#4ade80');
       } else {
         t.throwWindup -= dt;
         if (t.throwWindup <= 0) {
@@ -9422,17 +9443,27 @@ function updateTitans(dt) {
           SFX.titanRoar();
           const leadTarget = pTargetPos.clone().addScaledVector(player.vel, 0.35);
           leadTarget.y = Math.max(0.5, player.pos.y + 0.8);
-          spawnTitanBoulder(t, leadTarget, 0, 0);
-          spawnTitanBoulder(t, leadTarget, -4.5, 2.2);
-          spawnTitanBoulder(t, leadTarget,  4.5, -2.2);
-          t.throwCd = t.isFinalBoss ? 3.8 : 4.8;
+          if (t.kind === 'beast') {
+            // Iconic Beast Titan 5-Rock Wide Scatter Shotgun Pitch!
+            spawnTitanBoulder(t, leadTarget,  0.0,  0.0);
+            spawnTitanBoulder(t, leadTarget, -6.5,  1.8);
+            spawnTitanBoulder(t, leadTarget,  6.5, -1.8);
+            spawnTitanBoulder(t, leadTarget, -3.2, -3.5);
+            spawnTitanBoulder(t, leadTarget,  3.2,  3.5);
+            t.throwCd = 3.2;
+          } else {
+            spawnTitanBoulder(t, leadTarget, 0, 0);
+            spawnTitanBoulder(t, leadTarget, -4.5, 2.2);
+            spawnTitanBoulder(t, leadTarget,  4.5, -2.2);
+            t.throwCd = t.isFinalBoss ? 3.8 : 4.8;
+          }
           t.recoverTimer = 1.35;
         }
       }
-    } else if (t.kind === 'colossal' && canSeePlayer && t.throwCd <= 0 && t.chargeTimer <= 0 && t.smashWindup <= 0 && (t.clapWindup || 0) <= 0 && (t.steamWindup || 0) <= 0 && t.recoverTimer <= 0 && t.staggerTimer <= 0 && frontDot > TITAN_VISION_DOT && (dist > 13.5 || player.pos.y >= 3.0)) {
-      t.throwWindup = 1.05;
+    } else if ((t.kind === 'colossal' || t.kind === 'beast') && canSeePlayer && t.throwCd <= 0 && t.chargeTimer <= 0 && t.smashWindup <= 0 && (t.clapWindup || 0) <= 0 && (t.steamWindup || 0) <= 0 && t.recoverTimer <= 0 && t.staggerTimer <= 0 && frontDot > TITAN_VISION_DOT && (dist > (t.kind === 'beast' ? 10.0 : 13.5) || player.pos.y >= 3.0)) {
+      t.throwWindup = t.kind === 'beast' ? 0.92 : 1.05;
       SFX.titanRoar();
-      showToast('🪨 超大型巨人高舉熔岩巨石蓄力！快橫移或繞到背後 130° 盲區！', '#fbbf24');
+      showToast(t.kind === 'beast' ? '🐒 獸之巨人拉滿右臂蓄力「散彈碎石齊射」！快找掩體或繞背！' : '🪨 超大型巨人高舉熔岩巨石蓄力！快橫移或繞到背後 130° 盲區！', '#fbbf24');
     }
 
     const baseSpd = t.chargeTimer > 0 ? (t.kind === 'armored' ? 12.4 : 11.2) : (usePatrol ? t.spd * 0.65 : t.spd);
@@ -9863,7 +9894,7 @@ function updateScoreHud() {
     document.getElementById('pipsRed').innerHTML = '';
     document.getElementById('scoreBlue').textContent = titanKills;
     document.getElementById('scoreRed').textContent = titans.filter(t => t.alive).length;
-    document.getElementById('roundLabel').textContent = `⚔️ 第 ${titanStage}/5 關 • 討伐 ${titanKills}/${TITAN_WIN_KILLS}`;
+    document.getElementById('roundLabel').textContent = `⚔️ 第 ${titanStage}/6 關 • 討伐 ${titanKills}/${TITAN_WIN_KILLS}`;
     return;
   }
   if (gameMode === 'ffa') {
@@ -10733,9 +10764,9 @@ function animate(now) {
     const sec = Math.ceil(countdownTimer);
     if (sec !== lastSecShown && sec > 0 && sec <= 5) {
       lastSecShown = sec; SFX.beep(sec === 1);
-      const stCnt = titanStage === 1 ? 1 : titanStage === 2 ? 2 : titanStage === 3 ? 2 : titanStage === 4 ? 8 : 1;
+      const stCnt = titanStage === 1 ? 1 : titanStage === 2 ? 2 : titanStage === 3 ? 2 : titanStage === 4 ? 8 : titanStage === 5 ? 1 : 2;
       const sub = gameMode === 'titan'
-        ? (titanStage === 4 ? '第 4 關 — 8 隻奇行種巨人潮來襲！' : titanStage === 5 ? '最終第 5 關 — 單挑超大型巨人（破壞 腳筋／手臂／雙眼 → 斬後頸）！' : `第 ${titanStage}/5 關（${stCnt} 隻巨人）— 準備出擊！`)
+        ? (titanStage === 4 ? '第 4 關 — 8 隻奇行種巨人潮來襲！' : titanStage === 5 ? '第 5 關 — 單挑超大型巨人（三階段部位破壞戰）！' : titanStage === 6 ? '最終第 6 關《瑪利亞奪還戰》— 獸之巨人 × 鎧之巨人雙 BOSS！' : `第 ${titanStage}/6 關（${stCnt} 隻巨人）— 準備出擊！`)
         : (gameMode === 'pvp' && !pointerLocked && !window.matchMedia('(pointer: coarse)').matches)
         ? '點擊畫面鎖定滑鼠瞄準' : `ROUND ${roundNum} — 準備開始`;
       showBanner(`${sec}`, sub, sec === 1 ? '#4ade80' : '#fbbf24', 0.95);
@@ -10745,7 +10776,7 @@ function animate(now) {
     if (countdownTimer <= 0) {
       appState = 'playing'; SFX.beep(true);
       if (gameMode === 'titan') titanStartTime = performance.now();
-      showBanner('FIGHT!', gameMode === 'titan' ? `第 ${titanStage}/5 關開戰！左鉤➔右鉤連發＋子彈時間！` : '率先擊敗對手', '#22c55e', 0.9);
+      showBanner('FIGHT!', gameMode === 'titan' ? `第 ${titanStage}/6 關開戰！左鉤➔右鉤連發＋子彈時間！` : '率先擊敗對手', '#22c55e', 0.9);
     }
   } else if (appState === 'playing') {
     if (player.hp <= 0) updateDeathCamera(rawDt); else updatePlayer(dt);
