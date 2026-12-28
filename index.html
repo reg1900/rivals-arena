@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v11.6 PRO — 巨人模式E鍵純衝刺・右鍵專屬鉤索・全巨人登場吼叫</title>
+<title>沙盒戰場 v11.7 PRO — 冰牆防當機修復・居合架勢與半月刀氣・極簡角色直選</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1199,7 +1199,7 @@
 <div id="menuOverlay" class="overlay show">
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v11.6 PRO</div>
+    <div class="brandSub">SANDBOX ARENA • v11.7 PRO</div>
     <div id="careerBanner"></div>
   </div>
   <div class="lobbyHeroSpacer">
@@ -3116,6 +3116,7 @@ function disposeMapGroup() {
     }
   });
   while (mapGroup.children.length) mapGroup.remove(mapGroup.children[0]);
+  if (typeof clearFreezeWalls === 'function') clearFreezeWalls();
 }
 
 function addCampusSign(title, sub, x, y, z, rotY = 0, accentCss = '#38bdf8', w = 6.2, h = 1.85, doubleSided = false) {
@@ -4763,7 +4764,7 @@ const player = {
   sliding: false, slideTimer: 0, slideCd: 0, maxSlideCd: 1.8, jetCd: 0, lastSpaceTime: 0, slideDir: new THREE.Vector3(), crouching: false,
   airJumpsLeft: 0, bowCharging: false, bowCharge: 0, titanCharging: false, titanCharge: 0, _titanChargeStage: 0, titanSwingSide: -1, titanLastAttack: 'slash', titanThrustAnim: 0, freezeTimer: 0, overchargeTimer: 0,
   odmGas: 100, bladeDur: 6, maxBladeDur: 6, bladeSwapTimer: 0, bladeHeat: 0, bladeHeatDecay: 0, thunderSpears: 0, maxThunderSpears: 2,
-  dashCd: 0, maxDashCd: 2.4, deflectTimer: 0, deflectCd: 0, iaidoTimer: 0, katanaIaidoCd: 0, maxKatanaIaidoCd: 1.8, daggerThrowR: 0, daggerThrowL: 0,
+  dashCd: 0, maxDashCd: 2.4, deflectTimer: 0, deflectCd: 0, iaidoTimer: 0, iaidoStance: false, iaidoStanceLock: 0, katanaIaidoCd: 0, maxKatanaIaidoCd: 1.8, daggerThrowR: 0, daggerThrowL: 0,
   activeSlot: 0, ammo: {}, reserve: {}, utilQty: 2,
   fireCd: 0, fanCount: 0, burstRem: 0, burstTimer: 0,
   reloading: false, reloadTimer: 0, reloadDur: 1, reloadStage: 0,
@@ -4900,26 +4901,41 @@ function spawnFlyingDagger(startPt, endPt, sideSign = 1) {
   });
 }
 
+const iaidoWaves = [];
+const sharedIaidoWaveGeo = new THREE.RingGeometry(0.95, 1.85, 24, 1, -Math.PI * 0.48, Math.PI * 0.96);
+const sharedIaidoWaveMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0.94, depthWrite: false, blending: THREE.AdditiveBlending });
+function spawnIaidoWave(fwd) {
+  const mesh = new THREE.Mesh(sharedIaidoWaveGeo, sharedIaidoWaveMat.clone());
+  const start = camera.position.clone().addScaledVector(fwd, 1.35);
+  start.y = Math.max(1.0, start.y - 0.15);
+  mesh.position.copy(start);
+  mesh.rotation.set(Math.PI * 0.44, Math.atan2(fwd.x, fwd.z), 0);
+  scene.add(mesh);
+  iaidoWaves.push({ mesh, mat: mesh.material, dir: fwd.clone(), life: 0.42, maxLife: 0.42, hitIds: new Set() });
+}
+
 function triggerKatanaIaidoDash(isDraw = false) {
   const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-  player.iaidoTimer = 0.25;
+  player.iaidoStance = false;
+  player.iaidoTimer = 0.28;
   player.katanaIaidoCd = player.maxKatanaIaidoCd || 1.8;
-  player.vel.x = fwd.x * 24.0;
-  player.vel.z = fwd.z * 24.0;
-  player.vel.y = Math.max(player.vel.y, 3.4);
+  player.vel.x = fwd.x * 27.5;
+  player.vel.z = fwd.z * 27.5;
+  player.vel.y = Math.max(player.vel.y, 3.8);
   player.grounded = false;
   meleeSlashMat.color.setHex(0xfacc15);
-  meleeSlashMat.opacity = 0.96;
+  meleeSlashMat.opacity = 1.0;
   meleeSlashMesh.visible = true;
-  meleeSlashMesh.scale.setScalar(1.45);
+  meleeSlashMesh.scale.setScalar(1.65);
   meleeSlashMesh.rotation.set(0.10, 0, -0.22);
-  fxTimers.slash = 0.24;
-  fovPunch = Math.max(fovPunch, 7.2);
+  fxTimers.slash = 0.28;
+  fovPunch = Math.max(fovPunch, 9.2);
   player.vmSwing = 1.0;
-  showSpeedLines(0.32);
-  playTone(260, 980, 0.12, 'sawtooth', 0.14);
-  playTone(720, 1480, 0.09, 'triangle', 0.10, 0.03);
-  showToast(isDraw ? '⚡ 居合斬・拔刀突進！' : '⚡ 居合斬・疾風突刺！', '#facc15');
+  spawnIaidoWave(fwd);
+  showSpeedLines(0.42);
+  playTone(280, 1120, 0.13, 'sawtooth', 0.16);
+  playTone(760, 1680, 0.10, 'triangle', 0.12, 0.03);
+  showToast(isDraw ? '⚡ 居合斬・拔刀突進！' : '⚡ 居合斬・半月衝砍！', '#facc15');
 }
 
 function getActiveWeapon() { return WEAPONS[loadout[player.activeSlot]]; }
@@ -5337,7 +5353,8 @@ function resetPositionsForRound() {
   const hpMaxEl = document.getElementById('hpMax'); if (hpMaxEl) hpMaxEl.textContent = `/ ${cls.hp} HP`;
   const cbEl = document.getElementById('classBadge'); if (cbEl) cbEl.textContent = `${cls.icon} ${cls.name}`;
   DOM._lastHpInt = -1;
-  player.sliding = false; player.slideTimer = 0; player.slideCd = 0; player.iaidoTimer = 0; player.katanaIaidoCd = 0; player.daggerThrowR = 0; player.daggerThrowL = 0; player.jetCd = 0; player.lastSpaceTime = 0; player.crouching = false; player.eyeH = player.targetEyeH = 1.78; player.spawnProt = 0;
+  player.sliding = false; player.slideTimer = 0; player.slideCd = 0; player.iaidoTimer = 0; player.iaidoStance = false; player.iaidoStanceLock = 0; player.katanaIaidoCd = 0; player.daggerThrowR = 0; player.daggerThrowL = 0; player.jetCd = 0; player.lastSpaceTime = 0; player.crouching = false; player.eyeH = player.targetEyeH = 1.78; player.spawnProt = 0;
+  clearFreezeWalls();
   player.dashCd = 0; player.deflectTimer = 0; player.deflectCd = 0;
   player.reloading = false; player.ads = false; player.fireCd = 0; player.burstRem = 0;
   player.flashAlpha = 0; player.shakeAmt = 0; player.fanCount = 0; player.deadNotified = false;
@@ -6062,9 +6079,9 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null, titanCharge = 0
       SFX.heal(); showToast(`🛡️ 近戰斬殺回血 +${brawlerHeal} HP`, '#4ade80');
     }
   };
-  const isKatanaIaidoAttack = (meleeId === 'katana' && !customStats && gameMode !== 'titan' && (player.katanaIaidoCd || 0) <= 0);
+  const isKatanaIaidoAttack = (meleeId === 'katana' && !customStats && gameMode !== 'titan' && Boolean(player.iaidoStance) && (player.katanaIaidoCd || 0) <= 0);
   if (isKatanaIaidoAttack) {
-    // v11.2 PRO: Ongoing Katana attacks trigger Iaijutsu Dash-Slash whenever off cooldown!
+    // v11.7 PRO: Katana Iaijutsu Stance -> Left-Click launches dash + flying half-moon wave!
     triggerKatanaIaidoDash(false);
   } else {
     // Trigger glowing 3D crescent slash arc + camera whip!
@@ -6421,26 +6438,33 @@ function throwUtilityFrom(origin, dir, type, isEnemy = false) {
   });
   SFX.melee();
 }
-// v10.9 PRO: Solid Deployable Freeze Ice Wall (blocks vision/bullets & freezes nearby enemies!)
+// v11.7 PRO: Shared geometry + lightweight MeshBasicMaterial (prevents WebGL shader stall / crash on Archer Freeze Gun!)
 const freezeWalls = [];
+const sharedFreezeWallGeo = new THREE.BoxGeometry(5.2, 3.2, 0.72);
 function spawnFreezeWall(hitPt, shotDir) {
-  // v11.1 PRO: Push wall at least 2.8m in front of player so it NEVER traps/freezes the shooter inside!
+  if (!hitPt || !shotDir || !isFinite(hitPt.x) || !isFinite(hitPt.y) || !isFinite(hitPt.z)) return;
+  while (freezeWalls.length >= 2) {
+    const old = freezeWalls.shift();
+    scene.remove(old.mesh);
+    if (old.mat) old.mat.dispose();
+    const oIdx = solids.indexOf(old.solidBox);
+    if (oIdx >= 0) solids.splice(oIdx, 1);
+  }
   const pDist = Math.hypot(hitPt.x - player.pos.x, hitPt.z - player.pos.z);
   const wx = pDist < 2.8 ? player.pos.x + shotDir.x * 3.4 : hitPt.x;
   const wz = pDist < 2.8 ? player.pos.z + shotDir.z * 3.4 : hitPt.z;
-  const fy = getFloorY(wx, wz, hitPt.y + 0.8);
+  const fyRaw = getFloorY(wx, wz, Math.max(0, hitPt.y) + 0.8);
+  const fy = isFinite(fyRaw) ? fyRaw : 0;
   const w = 5.2, h = 3.2, d = 0.72;
   const yaw = Math.atan2(shotDir.x, shotDir.z);
-  const mat = new THREE.MeshStandardMaterial({
-    color: 0x7dd3fc, emissive: 0x0284c7, emissiveIntensity: 0.45,
-    transparent: true, opacity: 0.76, roughness: 0.08, metalness: 0.18
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0x38bdf8, transparent: true, opacity: 0.68, depthWrite: false
   });
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  const mesh = new THREE.Mesh(sharedFreezeWallGeo, mat);
   mesh.position.set(wx, fy + h * 0.5, wz);
   mesh.rotation.y = yaw;
   mesh.castShadow = false; mesh.receiveShadow = false;
   scene.add(mesh);
-  // Register world-aligned bounding box in solids so players & bullets collide solidly!
   const alongX = Math.abs(Math.cos(yaw)) * (w * 0.5) + Math.abs(Math.sin(yaw)) * (d * 0.5);
   const alongZ = Math.abs(Math.sin(yaw)) * (w * 0.5) + Math.abs(Math.cos(yaw)) * (d * 0.5);
   const solidBox = {
@@ -6449,16 +6473,15 @@ function spawnFreezeWall(hitPt, shotDir) {
     minZ: wz - alongZ, maxZ: wz + alongZ
   };
   solids.push(solidBox);
-  freezeWalls.push({ mesh, mat, solidBox, pos: new THREE.Vector3(wx, fy, wz), life: 7.0, maxLife: 7.0, tick: 0 });
-  spawnSparks(new THREE.Vector3(wx, fy + 1.4, wz), 0xbae6fd, 14, 8);
-  spawnImpactRing(new THREE.Vector3(wx, fy + 0.25, wz), 0x38bdf8, 3.0);
+  freezeWalls.push({ mesh, mat, solidBox, pos: new THREE.Vector3(wx, fy, wz), life: 6.5, maxLife: 6.5, tick: 0 });
+  spawnSparks(new THREE.Vector3(wx, fy + 1.4, wz), 0xbae6fd, 10, 7);
+  spawnImpactRing(new THREE.Vector3(wx, fy + 0.25, wz), 0x38bdf8, 2.8);
   showToast('🧊 已部署實體冰牆！靠近的敵人會被凍結！', '#7dd3fc');
 }
 function clearFreezeWalls() {
   while (freezeWalls.length) {
     const fw = freezeWalls.pop();
     scene.remove(fw.mesh);
-    if (fw.mesh.geometry) fw.mesh.geometry.dispose();
     if (fw.mat) fw.mat.dispose();
     const idx = solids.indexOf(fw.solidBox);
     if (idx >= 0) solids.splice(idx, 1);
@@ -6531,7 +6554,6 @@ function updateFreezeWalls(dt) {
     fw.life -= dt; fw.tick -= dt;
     if (fw.life <= 0) {
       scene.remove(fw.mesh);
-      if (fw.mesh.geometry) fw.mesh.geometry.dispose();
       if (fw.mat) fw.mat.dispose();
       const idx = solids.indexOf(fw.solidBox);
       if (idx >= 0) solids.splice(idx, 1);
@@ -7371,6 +7393,8 @@ function updatePlayer(dt) {
   if (player.deflectTimer > 0) player.deflectTimer = Math.max(0, player.deflectTimer - dt);
   if (player.deflectCd > 0) player.deflectCd = Math.max(0, player.deflectCd - dt);
   if ((player.katanaIaidoCd || 0) > 0) player.katanaIaidoCd = Math.max(0, player.katanaIaidoCd - dt);
+  if ((player.iaidoStanceLock || 0) > 0) player.iaidoStanceLock = Math.max(0, player.iaidoStanceLock - dt);
+  if (player.iaidoStance && getActiveWeapon().id !== 'katana') player.iaidoStance = false;
   if (player.fireCd > 0) player.fireCd = Math.max(0, player.fireCd - dt);
   if (player.flashAlpha > 0) player.flashAlpha = Math.max(0, player.flashAlpha - dt * 0.9);
 
@@ -7798,9 +7822,19 @@ function updatePlayer(dt) {
   if (player.deflectTimer > 0) {
     rx = -0.35; rz = 1.15; vmWeaponMesh.position.set(0.02, -0.05, -0.52);
     katanaGuardRing.visible = (appState === 'playing' && gameMode !== 'titan');
+    katanaGuardRing.material.color.setHex(0x38bdf8);
     const gPulse = 0.92 + Math.sin(worldTime * 22) * 0.12;
     katanaGuardRing.scale.setScalar(gPulse);
     katanaGuardRing.rotation.z += dt * 3.2;
+  } else if (player.iaidoStance && getActiveWeapon().id === 'katana') {
+    // v11.7 PRO: Coiled Iaijutsu Draw Stance pose + blazing golden ring!
+    rx = -0.62; ry = 0.95; rz = 1.28;
+    vmWeaponMesh.position.set(-0.22, -0.28 + Math.sin(worldTime * 10) * 0.012, -0.44);
+    katanaGuardRing.visible = (appState === 'playing' && gameMode !== 'titan');
+    katanaGuardRing.material.color.setHex(0xfacc15);
+    const iPulse = 0.78 + Math.sin(worldTime * 18) * 0.14;
+    katanaGuardRing.scale.setScalar(iPulse);
+    katanaGuardRing.rotation.z -= dt * 4.5;
   } else {
     katanaGuardRing.visible = false;
     if (player.vmSwing > 0) {
@@ -10639,11 +10673,18 @@ function renderClassGrid(cid) {
   CLASS_ORDER.forEach(id => {
     const c = CLASSES[id], btn = document.createElement('button');
     btn.className = 'classCard' + (selectedClass === id ? ' sel' : '');
-    const kitHtml = c.defaultLoadout.map(wid => {
-      const disp = getWeaponDisplay(wid, id);
-      return disp ? `<span>${disp.icon}${disp.name}</span>` : '';
-    }).join('');
-    btn.innerHTML = `<div class="cTop"><span class="cName">${c.icon} ${c.name}</span><span class="cTag">${c.tag}</span></div><div class="cBars">${c.desc}</div><div class="cPerk">${c.perk}</div><div class="cKit">${kitHtml}</div>`;
+    if (cid === 'menuClassGrid') {
+      // v11.7 PRO: Ultra-clean direct hero selector (traits displayed in top banner badge — NO bottom card text!)
+      btn.style.textAlign = 'center';
+      btn.style.padding = '10px 8px';
+      btn.innerHTML = `<div class="cTop" style="justify-content:center; gap:6px; margin-bottom:0;"><span class="cName">${c.icon} ${c.name}</span><span class="cTag">${c.tag}</span></div>`;
+    } else {
+      const kitHtml = c.defaultLoadout.map(wid => {
+        const disp = getWeaponDisplay(wid, id);
+        return disp ? `<span>${disp.icon}${disp.name}</span>` : '';
+      }).join('');
+      btn.innerHTML = `<div class="cTop"><span class="cName">${c.icon} ${c.name}</span><span class="cTag">${c.tag}</span></div><div class="cBars">${c.desc}</div><div class="cPerk">${c.perk}</div><div class="cKit">${kitHtml}</div>`;
+    }
     btn.addEventListener('click', () => selectPlayerClass(id));
     root.appendChild(btn);
   });
@@ -10759,7 +10800,7 @@ window.addEventListener('keydown', e => {
     pauseGame(); document.getElementById('pauseOverlay').classList.remove('show'); document.getElementById('loadoutOverlay').classList.add('show'); return;
   }
   if (appState !== 'playing') return;
-  if (e.code === 'Space') tryJumpInput();
+  if (e.code === 'Space' && !e.repeat) tryJumpInput();
   if (e.code === 'Digit1') equipSlot(0); if (e.code === 'Digit2') equipSlot(1);
   if (e.code === 'Digit3') equipSlot(2); if (e.code === 'Digit4') equipSlot(3);
   if (e.code === 'KeyR') startReload();
@@ -10788,6 +10829,24 @@ window.addEventListener('mousedown', e => {
   if (e.button === 0) {
     if (gameMode === 'titan' && odmHook.aiming) { cancelOdmAim(); return; }
     mouseDownL = true; const w = getActiveWeapon();
+    // v11.7 PRO: Katana LMB+RMB together enters Iaijutsu Stance; LMB in stance launches dash + half-moon wave!
+    if (gameMode !== 'titan' && w.id === 'katana') {
+      if (player.iaidoStance) {
+        if ((player.iaidoStanceLock || 0) <= 0) doMeleeAttack('katana');
+        return;
+      }
+      if (mouseDownR) {
+        if ((player.katanaIaidoCd || 0) <= 0) {
+          player.iaidoStance = true;
+          player.iaidoStanceLock = 0.14;
+          playTone(220, 480, 0.12, 'triangle', 0.14);
+          showToast('⚔️ 居合架勢！左鍵 拔刀衝砍 ｜ 右鍵 取消', '#facc15');
+        } else {
+          showToast(`⏳ 居合冷卻中 (${player.katanaIaidoCd.toFixed(1)}s)`, '#fbbf24');
+        }
+        return;
+      }
+    }
     if (gameMode === 'titan') {
       if (player.fireCd <= 0 && player.bladeSwapTimer <= 0) {
         if (player.bladeDur <= 0) { SFX.empty(); swapTitanBlades(); }
@@ -10806,6 +10865,28 @@ window.addEventListener('mousedown', e => {
     } else if (w.type === 'melee') doMeleeAttack(w.id); else useUtility();
   } else if (e.button === 2) {
     mouseDownR = true; const w = getActiveWeapon();
+    // v11.7 PRO: Katana RMB cancels Iaijutsu Stance, or LMB+RMB together enters it!
+    if (gameMode !== 'titan' && w.id === 'katana') {
+      if (player.iaidoStance) {
+        if ((player.iaidoStanceLock || 0) <= 0) {
+          player.iaidoStance = false;
+          playTone(420, 210, 0.09, 'triangle', 0.10);
+          showToast('已收刀取消居合架勢', '#94a3b8');
+        }
+        return;
+      }
+      if (mouseDownL) {
+        if ((player.katanaIaidoCd || 0) <= 0) {
+          player.iaidoStance = true;
+          player.iaidoStanceLock = 0.14;
+          playTone(220, 480, 0.12, 'triangle', 0.14);
+          showToast('⚔️ 居合架勢！左鍵 拔刀衝砍 ｜ 右鍵 取消', '#facc15');
+        } else {
+          showToast(`⏳ 居合冷卻中 (${player.katanaIaidoCd.toFixed(1)}s)`, '#fbbf24');
+        }
+        return;
+      }
+    }
     if (gameMode === 'titan') {
       startOdmAim();
     } else if (w.dualBlade) {
@@ -11397,6 +11478,51 @@ function animate(now) {
     }
   }
 
+  // Update Flying Golden Katana Iaijutsu Half-Moon Waves!
+  for (let i = iaidoWaves.length - 1; i >= 0; i--) {
+    const iw = iaidoWaves[i];
+    iw.life -= dt;
+    if (iw.life <= 0) {
+      scene.remove(iw.mesh);
+      if (iw.mat) iw.mat.dispose();
+      iaidoWaves.splice(i, 1);
+      continue;
+    }
+    iw.mesh.position.addScaledVector(iw.dir, 34.0 * dt);
+    const prog = 1 - iw.life / iw.maxLife;
+    iw.mesh.scale.setScalar(1.0 + prog * 1.45);
+    iw.mat.opacity = 0.95 * (iw.life / iw.maxLife);
+    // Slice enemies caught inside the crescent wave!
+    if (gameMode === 'ffa') {
+      for (let fi = 0; fi < ffaBots.length; fi++) {
+        const fb = ffaBots[fi];
+        if (!fb.alive || iw.hitIds.has(`f_${fi}`)) continue;
+        if (Math.hypot(fb.pos.x - iw.mesh.position.x, fb.pos.z - iw.mesh.position.z) < 2.6 + prog * 1.8) {
+          iw.hitIds.add(`f_${fi}`);
+          damageFfaBot(fi, 58, false, fb.pos.clone().add(new THREE.Vector3(0, 1.3, 0)), 'player', -1, true);
+          spawnSparks(iw.mesh.position, 0xfacc15, 10, 9);
+        }
+      }
+    } else if (isDuelActive() && enemy.alive && remoteTeam() !== myTeam() && !iw.hitIds.has('enemy')) {
+      if (Math.hypot(enemy.pos.x - iw.mesh.position.x, enemy.pos.z - iw.mesh.position.z) < 2.6 + prog * 1.8) {
+        iw.hitIds.add('enemy');
+        damageEnemy(58, false, enemy.pos.clone().add(new THREE.Vector3(0, 1.3, 0)), null, true);
+        spawnSparks(iw.mesh.position, 0xfacc15, 12, 9);
+      }
+    } else if (gameMode === 'train') {
+      for (let ti = 0; ti < trainingTargets.length; ti++) {
+        const tt = trainingTargets[ti];
+        if (tt.respawn > 0 || iw.hitIds.has(`t_${ti}`)) continue;
+        if (Math.hypot(tt.pos.x - iw.mesh.position.x, tt.pos.z - iw.mesh.position.z) < 2.6 + prog * 1.8) {
+          iw.hitIds.add(`t_${ti}`);
+          tt.hp -= 58; tt.hitFlash = 0.1;
+          spawnDmgNum(tt.pos.clone().add(new THREE.Vector3(0, 1.5, 0)), 58, 'normal');
+          spawnSparks(iw.mesh.position, 0xfacc15, 10, 9);
+          if (tt.hp <= 0) { tt.respawn = 2.0; tt.group.visible = false; }
+        }
+      }
+    }
+  }
   // Update 3D Spinning Flying Daggers!
   for (let i = flyingDaggers.length - 1; i >= 0; i--) {
     const fd = flyingDaggers[i];
@@ -11998,10 +12124,10 @@ function initLobbyShowcase() {
   lobbyStageGroup.add(lobbySpotRing);
 
   const heroSpecs = [
-    { id: 'infantry',   x: -3.55, z: -0.65, color: 0x0ea5e9, scale: 1.00, badge: '🪖 突擊步兵 — 突擊步槍 × 步槍刺刀' },
-    { id: 'sniper_cls', x: -1.20, z: -1.30, color: 0xf59e0b, scale: 1.00, badge: '🎯 重裝狙擊手 — 黃金鑰匙狙擊槍 × 戰術匕首' },
-    { id: 'archer',     x:  1.20, z: -1.30, color: 0x10b981, scale: 0.96, badge: '🏹 敏捷弓箭手 — 蓄力戰弓 × 雙飛刀' },
-    { id: 'brawler',    x:  3.55, z: -0.65, color: 0xf43f5e, scale: 1.08, badge: '🛡️ 重甲近戰 — 居合武士刀 × 左輪戰刃' }
+    { id: 'infantry',   x: -3.55, z: -0.65, color: 0x0ea5e9, scale: 1.00, badge: '🪖 突擊步兵 ｜ HP 150・移速 107%・換彈加速 +15% ｜ 突擊步槍 × 步槍刺刀' },
+    { id: 'sniper_cls', x: -1.20, z: -1.30, color: 0xf59e0b, scale: 1.00, badge: '🎯 重裝狙擊手 ｜ HP 125・狙擊破壞 +42%・屏息 5.5s ｜ 鑰匙狙擊槍 × 戰術匕首' },
+    { id: 'archer',     x:  1.20, z: -1.30, color: 0x10b981, scale: 0.96, badge: '🏹 敏捷弓箭手 ｜ HP 130・移速 114%・專屬二段跳 ｜ 蓄力戰弓 × 雙飛刀' },
+    { id: 'brawler',    x:  3.55, z: -0.65, color: 0xf43f5e, scale: 1.08, badge: '🛡️ 重甲近戰 ｜ HP 220・減傷 8%・斬殺回血 +35 ｜ 居合武士刀 × 左輪戰刃' }
   ];
 
   heroSpecs.forEach(spec => {
