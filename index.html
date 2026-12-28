@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v12.2 PRO — 腰間居合與獨立冷卻・冰牆防當機池化・重設匕首・步槍刺刀・拋物線按住瞄準</title>
+<title>沙盒戰場 v12.3 PRO — 橫放居合・重甲飯糰動畫・3顆手雷珠狀拋物線・純淨冷凍槍・匕首突刺・受擊方向</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1291,7 +1291,7 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v12.2 PRO</div>
+    <div class="brandSub">SANDBOX ARENA • v12.3 PRO</div>
     <div id="careerBanner"></div>
   </div>
 
@@ -1529,7 +1529,7 @@ const CLASSES = {
     hp: 220, speedMult: 0.95, reloadMult: 1.0, dmgResist: 0.08, sniperDmgMult: 1.0,
     canDoubleJump: false, breathMax: 3.5, meleeKillHeal: 35,
     desc: 'HP 220 ｜ 移速 95%', perk: '🤠⚔️ 雙持左輪+刀・減傷8%・斬殺回35HP',
-    defaultLoadout: ['dualist', 'katana', 'katana', 'medkit']
+    defaultLoadout: ['dualist', 'katana', 'medkit', 'medkit']
   }
 };
 const CLASS_ORDER = ['infantry', 'sniper_cls', 'archer', 'brawler'];
@@ -1647,8 +1647,8 @@ const WEAPONS = {
     type: 'utility', qty: 2, cooldown: 1.1, fuse: 2.4, radius: 5.6, dps: 26, duration: 6.5, moveMult: 1.08, equipSpeed: 17.5
   },
   grenade: {
-    id: 'grenade', slot: 3, name: '手雷', en: 'GRENADE', icon: '💣', stat: '拋物線爆破95傷',
-    type: 'utility', qty: 2, cooldown: 1.1, fuse: 1.35, radius: 7.8, dmg: 95, moveMult: 1.08, equipSpeed: 17.5
+    id: 'grenade', slot: 3, name: '手雷', en: 'GRENADE', icon: '💣', stat: '拋物線爆破95傷（3顆）',
+    type: 'utility', qty: 3, cooldown: 1.1, fuse: 1.35, radius: 7.8, dmg: 95, moveMult: 1.08, equipSpeed: 17.5
   },
   flash: {
     id: 'flash', slot: 3, name: '閃光彈', en: 'FLASHBANG', icon: '✨', stat: '致盲干擾對手',
@@ -1659,7 +1659,7 @@ const WEAPONS = {
     type: 'utility', qty: 2, cooldown: 0.95, fuse: 0.65, radius: 9.4, duration: 10, moveMult: 1.08, equipSpeed: 17.5
   },
   medkit: {
-    id: 'medkit', slot: 3, name: '醫療包', en: 'MEDKIT', icon: '➕', stat: '回復 75 HP',
+    id: 'medkit', slot: 3, name: '飯糰', en: 'RICE BALL', icon: '🍙', stat: '手拿吃掉回復 75 HP（3 / Q）',
     type: 'utility', qty: 1, cooldown: 1.4, heal: 75, moveMult: 1.08, equipSpeed: 16.0
   }
 };
@@ -4056,9 +4056,13 @@ function buildViewmodel(weaponId) {
     const uAcc = weaponId === 'grenade' ? 0xf43f5e : weaponId === 'flash' ? 0xfbbf24 : weaponId === 'smoke' ? 0x38bdf8 : 0xffffff;
     box(0.085, 0.085, 0.09, 0, -0.08, 0.02, skinMat);
     if (weaponId === 'medkit') {
-      box(0.18, 0.13, 0.09, 0, 0.04, -0.06, mat(0xffffff, 0.4, 0.1));
-      box(0.09, 0.028, 0.095, 0, 0.04, -0.06, mat(0xef4444, 0.4, 0.1));
-      box(0.028, 0.09, 0.095, 0, 0.04, -0.06, mat(0xef4444, 0.4, 0.1));
+      // v12.3 PRO: 3D Onigiri Rice Ball (white triangular rice + dark nori seaweed strip!)
+      const riceMat = mat(0xf8fafc, 0.72, 0.04);
+      const noriMat = mat(0x0f172a, 0.85, 0.05);
+      const rice = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.16, 3), riceMat);
+      rice.position.set(0, 0.045, -0.05); rice.scale.set(1.0, 0.92, 0.58); g.add(rice);
+      const nori = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.085, 0.075), noriMat);
+      nori.position.set(0, 0.005, -0.05); g.add(nori);
     } else if (weaponId === 'freeze') {
       // Sci-fi Cryo Freeze Ray pistol with glowing ice core!
       box(0.065, 0.085, 0.30, 0, 0.01, -0.14, mat(0xe0f2fe, 0.25, 0.55));
@@ -4884,7 +4888,7 @@ const player = {
   sliding: false, slideTimer: 0, slideCd: 0, maxSlideCd: 1.8, jetCd: 0, lastSpaceTime: 0, slideDir: new THREE.Vector3(), crouching: false,
   airJumpsLeft: 0, bowCharging: false, bowCharge: 0, titanCharging: false, titanCharge: 0, _titanChargeStage: 0, titanSwingSide: -1, titanLastAttack: 'slash', titanThrustAnim: 0, freezeTimer: 0, overchargeTimer: 0,
   odmGas: 100, bladeDur: 6, maxBladeDur: 6, bladeSwapTimer: 0, bladeHeat: 0, bladeHeatDecay: 0, thunderSpears: 0, maxThunderSpears: 2,
-  dashCd: 0, maxDashCd: 2.4, deflectTimer: 0, deflectCd: 0, iaidoTimer: 0, iaidoStance: false, iaidoStanceLock: 0, katanaIaidoCd: 0, maxKatanaIaidoCd: 1.8, daggerThrowR: 0, daggerThrowL: 0, utilAiming: false,
+  dashCd: 0, maxDashCd: 2.4, deflectTimer: 0, deflectCd: 0, iaidoTimer: 0, iaidoStance: false, iaidoStanceLock: 0, katanaIaidoCd: 0, maxKatanaIaidoCd: 1.8, daggerThrowR: 0, daggerThrowL: 0, utilAiming: false, eatAnim: 0,
   activeSlot: 0, ammo: {}, reserve: {}, utilQty: 2,
   fireCd: 0, fanCount: 0, burstRem: 0, burstTimer: 0,
   reloading: false, reloadTimer: 0, reloadDur: 1, reloadStage: 0,
@@ -6648,24 +6652,42 @@ const utilLandRing = (() => {
   m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m);
   return m;
 })();
+// v12.3 PRO: Bold 3D Glowing Bead Parabolic Trajectory Arc (clearly visible from ANY angle in WebGL!)
+const utilPreviewBeads = [];
+const sharedArcBeadGeo = new THREE.SphereGeometry(0.11, 8, 6);
+const sharedArcBeadMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.92, depthWrite: false });
+for (let bi = 0; bi < 18; bi++) {
+  const bm = new THREE.Mesh(sharedArcBeadGeo, sharedArcBeadMat);
+  bm.visible = false; bm.frustumCulled = false; scene.add(bm);
+  utilPreviewBeads.push(bm);
+}
 function updateUtilTrajectoryPreview() {
   const w = getActiveWeapon();
   if (appState !== 'playing' || gameMode === 'titan' || !w || w.type !== 'utility' || w.id === 'medkit' || player.utilQty <= 0 || player.hp <= 0) {
-    utilPreviewArc.visible = false; utilLandRing.visible = false; return;
+    utilPreviewArc.visible = false; utilLandRing.visible = false;
+    for (let bi = 0; bi < utilPreviewBeads.length; bi++) utilPreviewBeads[bi].visible = false;
+    return;
   }
   const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
-  const start = camera.position.clone().addScaledVector(dir, 0.75);
-  const col = w.id === 'freeze' ? 0x7dd3fc : w.id === 'molotov' ? 0xf97316 : w.id === 'smoke' ? 0xe2e8f0 : w.id === 'flash' ? 0xfef08a : 0xf43f5e;
+  const start = camera.position.clone().addScaledVector(dir, 0.85);
+  start.y -= 0.14;
+  const col = w.id === 'freeze' ? 0x7dd3fc : w.id === 'molotov' ? 0xf97316 : w.id === 'smoke' ? 0xe2e8f0 : w.id === 'flash' ? 0xfef08a : 0xff4655;
   utilPreviewArc.material.color.setHex(col);
   utilLandRing.material.color.setHex(col);
+  sharedArcBeadMat.color.setHex(col);
   const posAttr = utilPreviewArc.geometry.attributes.position;
   let endPt = start.clone();
+  const pts = [];
   if (w.id === 'freeze') {
     const wHit = raycastWorld(camera.position, dir, w.range || 68);
     endPt = wHit ? wHit.point.clone() : camera.position.clone().addScaledVector(dir, Math.min(34, w.range || 68));
     for (let i = 0; i <= UTIL_ARC_SEGS; i++) {
       const f = i / UTIL_ARC_SEGS;
-      posAttr.setXYZ(i, start.x + (endPt.x - start.x) * f, start.y + (endPt.y - start.y) * f, start.z + (endPt.z - start.z) * f);
+      const px = start.x + (endPt.x - start.x) * f;
+      const py = start.y + (endPt.y - start.y) * f;
+      const pz = start.z + (endPt.z - start.z) * f;
+      posAttr.setXYZ(i, px, py, pz);
+      pts.push(new THREE.Vector3(px, py, pz));
     }
   } else {
     const spd = w.id === 'molotov' ? 25 : 22;
@@ -6675,8 +6697,9 @@ function updateUtilTrajectoryPreview() {
     let hit = false;
     for (let i = 0; i <= UTIL_ARC_SEGS; i++) {
       posAttr.setXYZ(i, p.x, p.y, p.z);
+      pts.push(p.clone());
       if (!hit) {
-        const dtS = 0.065;
+        const dtS = 0.068;
         const next = p.clone().addScaledVector(vel, dtS);
         vel.y -= grav * dtS;
         if (next.y <= 0.08) { next.y = 0.08; hit = true; endPt.copy(next); }
@@ -6686,12 +6709,20 @@ function updateUtilTrajectoryPreview() {
     }
   }
   posAttr.needsUpdate = true;
+  for (let bi = 0; bi < utilPreviewBeads.length; bi++) {
+    const b = utilPreviewBeads[bi];
+    const idx = Math.min(pts.length - 1, Math.floor((bi / Math.max(1, utilPreviewBeads.length - 1)) * (pts.length - 1)));
+    b.position.copy(pts[idx]);
+    b.scale.setScalar(player.utilAiming ? 1.35 : 0.85);
+    b.visible = true;
+  }
   utilPreviewArc.visible = true;
   utilLandRing.visible = true;
-  utilLandRing.position.set(endPt.x, Math.max(0.12, endPt.y), endPt.z);
-  const radScale = (w.id === 'smoke' || w.id === 'grenade' || w.id === 'molotov') ? Math.max(1.0, (w.radius || 6) * 0.35) : 1.0;
-  utilLandRing.scale.setScalar(player.utilAiming ? radScale : 1.0);
-  utilPreviewArc.material.opacity = player.utilAiming ? 0.98 : 0.72;
+  utilLandRing.position.set(endPt.x, Math.max(0.14, endPt.y), endPt.z);
+  const radScale = (w.id === 'smoke' || w.id === 'grenade' || w.id === 'molotov') ? Math.max(1.2, (w.radius || 6) * 0.42) : 1.0;
+  utilLandRing.scale.setScalar(player.utilAiming ? radScale : 1.15);
+  utilPreviewArc.material.opacity = player.utilAiming ? 0.98 : 0.78;
+  sharedArcBeadMat.opacity = player.utilAiming ? 0.95 : 0.68;
 }
 function updateFreezeWalls(dt) {
   try {
@@ -6743,7 +6774,7 @@ function fireFreezeRay(uw) {
   const fDur = uw.freezeDur || 2.2;
   const fDmg = uw.dmg || 18;
   SFX.freeze();
-  spawnFreezeWall(endPt, forward);
+  // v12.3 PRO: Removed Freeze Wall spawning to permanently eliminate WebGL freeze/crash! Pure crisp cryo ray instead.
   player.shakeAmt = Math.max(player.shakeAmt, 0.012);
   if (isDuelActive()) {
     const canHitRemote = enemy.alive && !(gameMode === 'pvp' && remoteTeam() === myTeam());
@@ -6813,9 +6844,20 @@ function useUtility() {
   const uw = WEAPONS[loadout[3]]; if (!uw || player.utilQty <= 0 || player.fireCd > 0 || player.hp <= 0) return;
   player.utilQty--; player.fireCd = uw.cooldown; updateHudSlots(); updateAmmoHud();
   if (uw.id === 'medkit') {
+    // v12.3 PRO: Hand-raised Rice Ball eating animation + heal!
+    player.eatAnim = 1.0;
+    if (selectedClass === 'brawler' && player.activeSlot !== 2 && gameMode !== 'titan') {
+      equipSlot(2, true);
+    }
     player.hp = Math.min(player.maxHp, player.hp + uw.heal); SFX.heal();
     DOM.healOverlay.style.opacity = '1'; fxTimers.heal = 0.30;
-    showToast(`+${uw.heal} HP`, '#22c55e'); return;
+    showToast(`🍙 吃掉飯糰！回復 +${uw.heal} HP`, '#22c55e');
+    setTimeout(() => {
+      if (selectedClass === 'brawler' && gameMode !== 'titan' && player.activeSlot === 2 && player.utilQty <= 0) {
+        equipSlot(0, true);
+      }
+    }, 620);
+    return;
   }
   if (uw.id === 'freeze') {
     fireFreezeRay(uw); return;
@@ -6895,14 +6937,16 @@ function damagePlayer(amount, srcPos, deathReason = '遭到敵方攻擊', killer
   if (killerFfaIdx >= 0) ffaLastKillerIdx = killerFfaIdx;
   DOM.dmgVignette.style.opacity = '0.9'; fxTimers.dmgVig = 0.18;
   if (srcPos) {
-    const toSrc = new THREE.Vector3().subVectors(srcPos, player.pos);
-    const relAng = Math.atan2(toSrc.x, -toSrc.z) - player.yaw;
+    const toSrc = new THREE.Vector3().subVectors(srcPos, player.pos).setY(0);
+    const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+    const rgt = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+    const relAng = Math.atan2(toSrc.dot(rgt), toSrc.dot(fwd));
     // Directional hit camera flinch!
     player.rollTilt += Math.sin(relAng) * Math.min(0.09, 0.03 + amount * 0.0012);
-    const deg = (relAng * 180 / Math.PI) + 180;
+    const deg = relAng * 180 / Math.PI;
     const slots = document.querySelectorAll('.dmgArcItem');
     const el = slots[dmgSlotIdx++ % slots.length];
-    el.style.transform = `rotate(${deg}deg)`; el.style.opacity = '1'; setTimeout(() => { el.style.opacity = '0'; }, 380);
+    el.style.transform = `rotate(${deg}deg)`; el.style.opacity = '1'; setTimeout(() => { el.style.opacity = '0'; }, 650);
   }
   if (player.hp <= 0) {
     player.hp = 0;
@@ -7979,11 +8023,19 @@ function updatePlayer(dt) {
   chBloom = Math.max(0, chBloom - 36 * dt);
   let rz = (player.sliding ? -0.28 : 0) + eqRz + boltRz + relRz;
   let ry = (player.vmInspect > 0 ? Math.sin(player.vmInspect * Math.PI * 2) * 0.65 : 0) + eqRy + boltRy + relRy;
-  if (player.iaidoStance && hasIaidoWeapon(getActiveWeapon())) {
-    // v12.2 PRO: Weapon smoothly lowered & sheathed at RIGHT HIP/WAIST (center view stays wide open, full movement!)
-    const sw = Math.sin(worldTime * 4.5) * 0.014;
-    rx = 0.08; ry = 1.48; rz = -0.32;
-    vmWeaponMesh.position.set(0.32, -0.44 + sw, -0.34);
+  if (player.eatAnim > 0) {
+    // v12.3 PRO: Hand-raised Rice Ball eating animation (raises toward mouth with gentle bite bounce!)
+    player.eatAnim = Math.max(0, player.eatAnim - dt * 1.65);
+    const eArc = Math.sin(player.eatAnim * Math.PI);
+    const chew = Math.sin(player.eatAnim * Math.PI * 4) * 0.035;
+    rx = -0.38 * eArc + chew; ry = 0.35 * eArc; rz = -0.18 * eArc;
+    vmWeaponMesh.position.set(0.14 - eArc * 0.14, -0.22 + eArc * 0.24 + chew, -0.46 + eArc * 0.22);
+    katanaGuardRing.visible = false;
+  } else if (player.iaidoStance && hasIaidoWeapon(getActiveWeapon())) {
+    // v12.3 PRO: Crisp HORIZONTAL katana held across right waist/hip (full open view + free movement!)
+    const sw = Math.sin(worldTime * 4.5) * 0.012;
+    rx = 0.04; ry = 1.54; rz = -0.06;
+    vmWeaponMesh.position.set(0.16, -0.34 + sw, -0.44);
     katanaGuardRing.visible = false;
   } else if (player.deflectTimer > 0) {
     rx = -0.35; rz = 1.15; vmWeaponMesh.position.set(0.02, -0.05, -0.52);
@@ -7996,10 +8048,10 @@ function updatePlayer(dt) {
     katanaGuardRing.visible = false;
     if (player.vmSwing > 0) {
       const sw = Math.sin(player.vmSwing * Math.PI);
-      if ((loadout[player.activeSlot] === 'knife' || loadout[player.activeSlot] === 'ar') && selectedClass === 'infantry') {
-        // v11.0 / v12.2 PRO: Crisp forward bayonet thrust lunge (from Infantry's AR OR bayonet slot!)
-        vmWeaponMesh.position.z -= sw * 0.42;
-        rx -= sw * 0.10;
+      if (loadout[player.activeSlot] === 'knife' || (loadout[player.activeSlot] === 'ar' && selectedClass === 'infantry')) {
+        // v12.3 PRO: Forward stab thrust lunge for BOTH Infantry AR/Bayonet AND Archer Tactical Dagger!
+        vmWeaponMesh.position.z -= sw * 0.44;
+        rx -= sw * 0.08;
       } else {
         rx -= sw * 0.9; ry += sw * 0.7; rz += sw * 0.85;
       }
@@ -10643,15 +10695,17 @@ function updateHudSlots() {
   const isBrawlerTrim = (selectedClass === 'brawler' && gameMode !== 'titan');
   for (let i = 0; i < 4; i++) {
     const slotEl = document.getElementById(`slot${i}`);
-    if (isBrawlerTrim && i >= 2) {
+    if (isBrawlerTrim && i === 3) {
       slotEl.style.display = 'none';
       continue;
     }
     slotEl.style.display = '';
     const disp = getWeaponDisplay(loadout[i], selectedClass);
     slotEl.classList.toggle('active', player.activeSlot === i);
+    const keyEl = slotEl.querySelector('.sKey');
+    if (keyEl) keyEl.textContent = (isBrawlerTrim && i === 2) ? '3 / Q' : String(i + 1);
     document.getElementById(`s${i}Ico`).textContent = disp.icon;
-    document.getElementById(`s${i}Name`).textContent = disp.name;
+    document.getElementById(`s${i}Name`).textContent = (isBrawlerTrim && i === 2) ? `${disp.name}(${player.utilQty})` : disp.name;
   }
   document.getElementById('s3Qty').textContent = player.utilQty;
 }
@@ -10966,7 +11020,7 @@ window.addEventListener('keydown', e => {
   if (appState !== 'playing') return;
   if (e.code === 'Space' && !e.repeat) tryJumpInput();
   if (e.code === 'Digit1') equipSlot(0); if (e.code === 'Digit2') equipSlot(1);
-  if (e.code === 'Digit3' && !(selectedClass === 'brawler' && gameMode !== 'titan')) equipSlot(2);
+  if (e.code === 'Digit3') equipSlot(2);
   if (e.code === 'Digit4' && !(selectedClass === 'brawler' && gameMode !== 'titan')) equipSlot(3);
   if (e.code === 'KeyR') startReload();
   if (e.code === 'KeyI' && !player.reloading) player.vmInspect = 1.0;
@@ -11104,7 +11158,7 @@ window.addEventListener('mouseup', e => {
 window.addEventListener('contextmenu', e => e.preventDefault());
 window.addEventListener('wheel', e => {
   if (appState !== 'playing') return;
-  const count = (selectedClass === 'brawler' && gameMode !== 'titan') ? 2 : 4;
+  const count = (selectedClass === 'brawler' && gameMode !== 'titan') ? 3 : 4;
   equipSlot((player.activeSlot + (e.deltaY > 0 ? 1 : -1) + count) % count);
 }, { passive: true });
 window.addEventListener('resize', () => {
