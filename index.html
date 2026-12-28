@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v11.9 PRO — 程序化刮痕材質・色差打擊回饋・光柱城市遠景・雙擊空白衝刺・重甲精簡雙槽</title>
+<title>沙盒戰場 v12.0 PRO — 居合優先權修復・滑鼠中鍵一鍵進居合</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1283,7 +1283,7 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v11.9 PRO</div>
+    <div class="brandSub">SANDBOX ARENA • v12.0 PRO</div>
     <div id="careerBanner"></div>
   </div>
 
@@ -7934,15 +7934,8 @@ function updatePlayer(dt) {
   chBloom = Math.max(0, chBloom - 36 * dt);
   let rz = (player.sliding ? -0.28 : 0) + eqRz + boltRz + relRz;
   let ry = (player.vmInspect > 0 ? Math.sin(player.vmInspect * Math.PI * 2) * 0.65 : 0) + eqRy + boltRy + relRy;
-  if (player.deflectTimer > 0) {
-    rx = -0.35; rz = 1.15; vmWeaponMesh.position.set(0.02, -0.05, -0.52);
-    katanaGuardRing.visible = (appState === 'playing' && gameMode !== 'titan');
-    katanaGuardRing.material.color.setHex(0x38bdf8);
-    const gPulse = 0.92 + Math.sin(worldTime * 22) * 0.12;
-    katanaGuardRing.scale.setScalar(gPulse);
-    katanaGuardRing.rotation.z += dt * 3.2;
-  } else if (player.iaidoStance && getActiveWeapon().id === 'katana') {
-    // v11.7 PRO: Coiled Iaijutsu Draw Stance pose + blazing golden ring!
+  if (player.iaidoStance && getActiveWeapon().id === 'katana') {
+    // v12.0 PRO: Iaijutsu Draw Stance takes priority over deflect so golden ring ALWAYS shows!
     rx = -0.62; ry = 0.95; rz = 1.28;
     vmWeaponMesh.position.set(-0.22, -0.28 + Math.sin(worldTime * 10) * 0.012, -0.44);
     katanaGuardRing.visible = (appState === 'playing' && gameMode !== 'titan');
@@ -7950,6 +7943,13 @@ function updatePlayer(dt) {
     const iPulse = 0.78 + Math.sin(worldTime * 18) * 0.14;
     katanaGuardRing.scale.setScalar(iPulse);
     katanaGuardRing.rotation.z -= dt * 4.5;
+  } else if (player.deflectTimer > 0) {
+    rx = -0.35; rz = 1.15; vmWeaponMesh.position.set(0.02, -0.05, -0.52);
+    katanaGuardRing.visible = (appState === 'playing' && gameMode !== 'titan');
+    katanaGuardRing.material.color.setHex(0x38bdf8);
+    const gPulse = 0.92 + Math.sin(worldTime * 22) * 0.12;
+    katanaGuardRing.scale.setScalar(gPulse);
+    katanaGuardRing.rotation.z += dt * 3.2;
   } else {
     katanaGuardRing.visible = false;
     if (player.vmSwing > 0) {
@@ -10943,30 +10943,55 @@ window.addEventListener('mousemove', e => {
   player.yaw -= e.movementX * s;
   player.pitch = Math.max(-1.42, Math.min(1.42, player.pitch - e.movementY * s));
 });
+function enterKatanaIaidoStance(lockSec = 0.12) {
+  if ((player.katanaIaidoCd || 0) > 0) {
+    showToast(`⏳ 居合冷卻中 (${player.katanaIaidoCd.toFixed(1)}s)`, '#fbbf24');
+    return false;
+  }
+  // v12.0 PRO: Clear any accidental deflect triggered a few ms earlier during LMB+RMB chord!
+  player.deflectTimer = 0;
+  player.deflectCd = 0;
+  fxTimers.deflect = 0;
+  if (DOM.deflectOverlay) DOM.deflectOverlay.style.opacity = '0';
+  player.iaidoStance = true;
+  player.iaidoStanceLock = lockSec;
+  playTone(220, 480, 0.12, 'triangle', 0.14);
+  showToast('⚔️ 居合架勢！左鍵 拔刀衝砍 ｜ 右鍵 取消', '#facc15');
+  return true;
+}
+
 window.addEventListener('mousedown', e => {
   ensureAudio();
+  if (e.button === 1) e.preventDefault();
   if (appState === 'countdown' && !pointerLocked && !window.matchMedia('(pointer: coarse)').matches) { requestLock(); return; }
   if (appState !== 'playing') return;
   if (!pointerLocked && !window.matchMedia('(pointer: coarse)').matches) { requestLock(); return; }
   ensureAudio();
+  if (e.button === 1) {
+    // v12.0 PRO: Middle Mouse Button (滾輪中鍵) enters/exits Katana Iaijutsu Stance cleanly!
+    const w = getActiveWeapon();
+    if (gameMode !== 'titan' && w.id === 'katana') {
+      if (player.iaidoStance) {
+        player.iaidoStance = false;
+        playTone(420, 210, 0.09, 'triangle', 0.10);
+        showToast('已收刀取消居合架勢', '#94a3b8');
+      } else {
+        enterKatanaIaidoStance(0.06);
+      }
+    }
+    return;
+  }
   if (e.button === 0) {
     if (gameMode === 'titan' && odmHook.aiming) { cancelOdmAim(); return; }
     mouseDownL = true; const w = getActiveWeapon();
-    // v11.7 PRO: Katana LMB+RMB together enters Iaijutsu Stance; LMB in stance launches dash + half-moon wave!
+    // v11.7 / v12.0 PRO: Katana LMB+RMB together enters Iaijutsu Stance; LMB in stance launches dash + half-moon wave!
     if (gameMode !== 'titan' && w.id === 'katana') {
       if (player.iaidoStance) {
         if ((player.iaidoStanceLock || 0) <= 0) doMeleeAttack('katana');
         return;
       }
       if (mouseDownR) {
-        if ((player.katanaIaidoCd || 0) <= 0) {
-          player.iaidoStance = true;
-          player.iaidoStanceLock = 0.14;
-          playTone(220, 480, 0.12, 'triangle', 0.14);
-          showToast('⚔️ 居合架勢！左鍵 拔刀衝砍 ｜ 右鍵 取消', '#facc15');
-        } else {
-          showToast(`⏳ 居合冷卻中 (${player.katanaIaidoCd.toFixed(1)}s)`, '#fbbf24');
-        }
+        enterKatanaIaidoStance(0.14);
         return;
       }
     }
@@ -10999,14 +11024,7 @@ window.addEventListener('mousedown', e => {
         return;
       }
       if (mouseDownL) {
-        if ((player.katanaIaidoCd || 0) <= 0) {
-          player.iaidoStance = true;
-          player.iaidoStanceLock = 0.14;
-          playTone(220, 480, 0.12, 'triangle', 0.14);
-          showToast('⚔️ 居合架勢！左鍵 拔刀衝砍 ｜ 右鍵 取消', '#facc15');
-        } else {
-          showToast(`⏳ 居合冷卻中 (${player.katanaIaidoCd.toFixed(1)}s)`, '#fbbf24');
-        }
+        enterKatanaIaidoStance(0.14);
         return;
       }
     }
