@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>RIVALS ARENA v11.1 PRO — 修復武士刀居合衝刺・冰牆防卡・弓箭飛刀動畫・刺刀區分・AR開鏡槍身</title>
+<title>沙盒戰場 v11.2 PRO — 四大主角動態開場・居合斬連段CD・3D雙飛刀・戰術匕首圖示</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -704,10 +704,37 @@
     touch-action: pan-y; -webkit-overflow-scrolling: touch;
   }
   .overlay.show { display: flex; }
+  #menuOverlay {
+    background: radial-gradient(ellipse at 50% 38%, rgba(15, 23, 42, 0.04) 0%, rgba(2, 6, 23, 0.56) 100%);
+    backdrop-filter: none;
+    justify-content: space-between;
+    padding: 12px 14px 14px;
+  }
+  .lobbyTopHeader {
+    width: 100%; max-width: 1120px; text-align: center; pointer-events: none;
+    padding: 6px 14px 8px; border-radius: 18px;
+    background: linear-gradient(180deg, rgba(2, 6, 23, 0.72) 0%, rgba(2, 6, 23, 0.0) 100%);
+  }
+  .lobbyHeroSpacer {
+    flex: 1; min-height: 190px; width: 100%; max-width: 1120px;
+    display: flex; align-items: flex-end; justify-content: center;
+    padding-bottom: 10px; pointer-events: none;
+  }
+  #lobbyHeroBadge {
+    padding: 6px 18px; border-radius: 999px;
+    background: rgba(15, 23, 42, 0.76); border: 1.5px solid rgba(56, 189, 248, 0.55);
+    color: #f8fafc; font-size: 13.5px; font-weight: 900; letter-spacing: 1px;
+    box-shadow: 0 8px 24px rgba(2, 6, 23, 0.5), 0 0 18px rgba(56, 189, 248, 0.25);
+    text-shadow: 0 1px 6px rgba(0,0,0,0.7);
+  }
   .card {
     background: rgba(15, 23, 42, 0.88); border: 1.5px solid rgba(255,255,255,0.22);
     border-radius: 22px; padding: 20px 28px; width: 100%; max-width: 1120px; margin: auto;
     box-shadow: 0 24px 64px rgba(2, 6, 23, 0.55); text-align: center; flex-shrink: 0;
+  }
+  .card.lobbyDock {
+    background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(10px);
+    padding: 14px 20px; margin: 0 auto; border-radius: 20px;
   }
   .card.narrow { max-width: 450px; }
   .brandTitle {
@@ -1114,10 +1141,15 @@
 
 <!-- Lobby / Title Screen -->
 <div id="menuOverlay" class="overlay show">
-  <div class="card">
-    <div class="brandTitle">RIVALS ARENA</div>
-    <div class="brandSub">Three.js PBR Pro • v11.1 PRO • 修復居合斬衝刺・冰牆防卡・雙飛刀揮擲・刺刀兵種區分・AR開鏡保留槍身！</div>
+  <div class="lobbyTopHeader">
+    <div class="brandTitle">沙盒戰場</div>
+    <div class="brandSub">SANDBOX ARENA • v11.2 PRO • 四大主角動態開場・居合斬連段CD・3D雙飛刀・戰術匕首</div>
     <div id="careerBanner"></div>
+  </div>
+  <div class="lobbyHeroSpacer">
+    <div id="lobbyHeroBadge">🪖 突擊步兵 — 突擊步槍 × 步槍刺刀</div>
+  </div>
+  <div class="card lobbyDock">
 
     <div class="rowGroup">
       <button class="pillBtn sel" id="modeDuel">⚔️ 1v1 對決（搶 5 勝）</button>
@@ -1420,7 +1452,7 @@ const WEAPONS = {
     moveMult: 1.04, equipSpeed: 16.5, tracerColor: 0xfef08a, color: 0x64748b, accent: 0xfbbf24, shake: 0.0216
   },
   daggers: {
-    id: 'daggers', slot: 1, name: '雙飛刀', en: 'DAGGERS', icon: '🗡️', stat: '雙刀連發・高機動+10%',
+    id: 'daggers', slot: 1, name: '雙飛刀', en: 'TWIN DAGGERS', icon: '🗡️🗡️', stat: '雙刀連發・高機動+10%',
     type: 'hitscan', dmg: 22, headMult: 1.50, fireRate: 0.34, mag: 10, reserve: 60, reload: 1.1,
     spread: 0.014, adsSpread: 0.008, recoilY: 0.012, recoilX: 0.004, adsFov: 68, auto: false,
     pellets: 2, range: 78, falloffStart: 24, falloffEnd: 65, minFalloff: 0.62, airAccurate: true,
@@ -1452,7 +1484,7 @@ const WEAPONS = {
     moveMult: 1.12, equipSpeed: 19.0, color: 0xe2e8f0, accent: 0x0ea5e9
   },
   knife: {
-    id: 'knife', slot: 2, name: '刺刀', en: 'BAYONET', icon: '🔪', stat: '步槍戰術刺刀・+15%移速・背刺150',
+    id: 'knife', slot: 2, name: '步槍刺刀', en: 'RIFLE BAYONET', icon: '🔪', stat: '步槍戰術刺刀・+15%移速・背刺150',
     type: 'melee', dmg: 64, fireRate: 0.27, reach: 4.5, backstabDmg: 150,
     moveMult: 1.15, equipSpeed: 22.0, color: 0x94a3b8, accent: 0xf43f5e
   },
@@ -1482,6 +1514,17 @@ const WEAPONS = {
     type: 'utility', qty: 1, cooldown: 1.4, heal: 75, moveMult: 1.08, equipSpeed: 16.0
   }
 };
+
+function getWeaponDisplay(wid, clsId = selectedClass) {
+  const w = WEAPONS[wid];
+  if (!w) return { icon: '❔', name: wid, en: wid };
+  if (wid === 'knife') {
+    return clsId === 'infantry'
+      ? { icon: '🔪', name: '步槍刺刀', en: 'RIFLE BAYONET' }
+      : { icon: '🗡️', name: '戰術匕首', en: 'TACTICAL DAGGER' };
+  }
+  return { icon: w.icon, name: w.name, en: w.en };
+}
 
 function calcWeaponDmg(w, dist, isHead) {
   let dmg = w.dmg * (isHead ? (w.headMult || 1.5) : 1.0);
@@ -3647,19 +3690,24 @@ function buildViewmodel(weaponId) {
       g.add(bCluster); g.userData.spinCluster = bCluster;
       muzzleFlashMesh.position.set(0.28, -0.20, -1.25);
     } else if (weaponId === 'daggers') {
-      // Twin futuristic glowing throwing daggers (right + left hand with animated throw flick!)
-      const bladeMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x06b6d4, emissiveIntensity: 0.45, roughness: 0.14, metalness: 0.9 });
+      // v11.2 PRO: Twin glowing energy throwing daggers (clearly framed right + left hands with bold whip-throw animation!)
+      const bladeMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x06b6d4, emissiveIntensity: 0.72, roughness: 0.12, metalness: 0.92 });
+      const edgeGlowMat = new THREE.MeshBasicMaterial({ color: 0x67e8f9 });
       const dR = new THREE.Group();
-      const dRgrip = box(0.026, 0.026, 0.13, 0.01, -0.04, -0.04, darkMat);
-      const bR = box(0.016, 0.042, 0.26, 0.01, -0.02, -0.22, bladeMat); bR.rotation.z = 0.25;
-      g.remove(dRgrip, bR); dR.add(dRgrip, bR); g.add(dR);
+      const dRgrip = box(0.030, 0.030, 0.14, 0.02, -0.02, -0.04, darkMat);
+      const dRguard = box(0.068, 0.018, 0.024, 0.02, -0.01, -0.11, accMat);
+      const bR = box(0.018, 0.046, 0.30, 0.02, 0.0, -0.27, bladeMat); bR.rotation.z = 0.28;
+      const eR = box(0.008, 0.016, 0.28, 0.02, 0.024, -0.27, edgeGlowMat); eR.rotation.z = 0.28;
+      g.remove(dRgrip, dRguard, bR, eR); dR.add(dRgrip, dRguard, bR, eR); g.add(dR);
       const dL = new THREE.Group();
-      const dLhand = box(0.075, 0.075, 0.08, -0.44, -0.09, -0.02, skinMat);
-      const dLgrip = box(0.026, 0.026, 0.13, -0.44, -0.04, -0.08, darkMat);
-      const bL = box(0.016, 0.042, 0.26, -0.44, -0.02, -0.26, bladeMat); bL.rotation.z = -0.25;
-      g.remove(dLhand, dLgrip, bL); dL.add(dLhand, dLgrip, bL); g.add(dL);
+      const dLhand = box(0.082, 0.082, 0.09, -0.52, -0.06, -0.01, skinMat);
+      const dLgrip = box(0.030, 0.030, 0.14, -0.52, -0.02, -0.06, darkMat);
+      const dLguard = box(0.068, 0.018, 0.024, -0.52, -0.01, -0.13, accMat);
+      const bL = box(0.018, 0.046, 0.30, -0.52, 0.0, -0.29, bladeMat); bL.rotation.z = -0.28;
+      const eL = box(0.008, 0.016, 0.28, -0.52, 0.024, -0.29, edgeGlowMat); eL.rotation.z = -0.28;
+      g.remove(dLhand, dLgrip, dLguard, bL, eL); dL.add(dLhand, dLgrip, dLguard, bL, eL); g.add(dL);
       g.userData.daggerR = dR; g.userData.daggerL = dL;
-      muzzleFlashMesh.position.set(0.14, -0.18, -0.78);
+      muzzleFlashMesh.position.set(0.04, -0.14, -0.78);
     } else if (weaponId === 'sniper') {
       // Iconic RIVALS Golden "KEY SNIPER" (鑰匙狙擊槍)
       const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.26, metalness: 0.78, emissive: 0x713f12, emissiveIntensity: 0.14 });
@@ -4617,7 +4665,7 @@ const player = {
   sliding: false, slideTimer: 0, slideCd: 0, maxSlideCd: 1.8, jetCd: 0, lastSpaceTime: 0, slideDir: new THREE.Vector3(), crouching: false,
   airJumpsLeft: 0, bowCharging: false, bowCharge: 0, titanCharging: false, titanCharge: 0, _titanChargeStage: 0, titanSwingSide: -1, titanLastAttack: 'slash', titanThrustAnim: 0, freezeTimer: 0, overchargeTimer: 0,
   odmGas: 100, bladeDur: 6, maxBladeDur: 6, bladeSwapTimer: 0, bladeHeat: 0, bladeHeatDecay: 0, thunderSpears: 0, maxThunderSpears: 2,
-  dashCd: 0, maxDashCd: 2.4, deflectTimer: 0, deflectCd: 0,
+  dashCd: 0, maxDashCd: 2.4, deflectTimer: 0, deflectCd: 0, iaidoTimer: 0, katanaIaidoCd: 0, maxKatanaIaidoCd: 1.8, daggerThrowR: 0, daggerThrowL: 0,
   activeSlot: 0, ammo: {}, reserve: {}, utilQty: 2,
   fireCd: 0, fanCount: 0, burstRem: 0, burstTimer: 0,
   reloading: false, reloadTimer: 0, reloadDur: 1, reloadStage: 0,
@@ -4732,6 +4780,50 @@ function resetWeaponAmmo() {
   Object.keys(WEAPONS).forEach(id => { const w = WEAPONS[id]; if (w.mag) { player.ammo[id] = w.mag; player.reserve[id] = w.reserve; } });
   player.utilQty = WEAPONS[loadout[3]].qty || 1;
 }
+const flyingDaggers = [];
+const sharedFlyDaggerGeo = new THREE.BoxGeometry(0.036, 0.088, 0.56);
+const sharedFlyDaggerEdgeGeo = new THREE.BoxGeometry(0.018, 0.028, 0.52);
+const sharedFlyDaggerMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x06b6d4, emissiveIntensity: 0.95, roughness: 0.1, metalness: 0.92 });
+const sharedFlyDaggerGlowMat = new THREE.MeshBasicMaterial({ color: 0x67e8f9 });
+function spawnFlyingDagger(startPt, endPt, sideSign = 1) {
+  const grp = new THREE.Group();
+  const blade = new THREE.Mesh(sharedFlyDaggerGeo, sharedFlyDaggerMat);
+  const edge = new THREE.Mesh(sharedFlyDaggerEdgeGeo, sharedFlyDaggerGlowMat);
+  edge.position.y = 0.045;
+  grp.add(blade, edge);
+  grp.position.copy(startPt);
+  grp.lookAt(endPt);
+  scene.add(grp);
+  const dist = Math.max(0.5, startPt.distanceTo(endPt));
+  const dur = Math.min(0.24, Math.max(0.055, dist / 145));
+  flyingDaggers.push({
+    mesh: grp, start: startPt.clone(), end: endPt.clone(),
+    t: 0, dur, spinSign: sideSign, trailAcc: 0
+  });
+}
+
+function triggerKatanaIaidoDash(isDraw = false) {
+  const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+  player.iaidoTimer = 0.25;
+  player.katanaIaidoCd = player.maxKatanaIaidoCd || 1.8;
+  player.vel.x = fwd.x * 24.0;
+  player.vel.z = fwd.z * 24.0;
+  player.vel.y = Math.max(player.vel.y, 3.4);
+  player.grounded = false;
+  meleeSlashMat.color.setHex(0xfacc15);
+  meleeSlashMat.opacity = 0.96;
+  meleeSlashMesh.visible = true;
+  meleeSlashMesh.scale.setScalar(1.45);
+  meleeSlashMesh.rotation.set(0.10, 0, -0.22);
+  fxTimers.slash = 0.24;
+  fovPunch = Math.max(fovPunch, 7.2);
+  player.vmSwing = 1.0;
+  showSpeedLines(0.32);
+  playTone(260, 980, 0.12, 'sawtooth', 0.14);
+  playTone(720, 1480, 0.09, 'triangle', 0.10, 0.03);
+  showToast(isDraw ? '⚡ 居合斬・拔刀突進！' : '⚡ 居合斬・疾風突刺！', '#facc15');
+}
+
 function getActiveWeapon() { return WEAPONS[loadout[player.activeSlot]]; }
 function equipSlot(slotIdx, force = false) {
   if (slotIdx < 0 || slotIdx > 3) return;
@@ -4749,17 +4841,9 @@ function equipSlot(slotIdx, force = false) {
       meleeSlashMesh.rotation.set(0.10, 0, -0.22);
       fxTimers.slash = 0.22;
       if (wid === 'katana' && player.hp > 0 && gameMode !== 'titan') {
-        // v11.1 PRO: True Iaijutsu Draw-Slash Forward Dash (protected from ground friction clamp!)
-        const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-        player.iaidoTimer = 0.26;
-        player.vel.x = fwd.x * 24.5;
-        player.vel.z = fwd.z * 24.5;
-        player.vel.y = Math.max(player.vel.y, 3.6);
-        player.grounded = false;
-        fovPunch = Math.max(fovPunch, 7.2);
-        player.vmSwing = 0.95;
-        showSpeedLines(0.32);
-        showToast('⚡ 居合斬・拔刀突進！', '#facc15');
+        if ((player.katanaIaidoCd || 0) <= 0) {
+          triggerKatanaIaidoDash(true);
+        }
       }
     }
   }
@@ -5155,7 +5239,7 @@ function resetPositionsForRound() {
   const hpMaxEl = document.getElementById('hpMax'); if (hpMaxEl) hpMaxEl.textContent = `/ ${cls.hp} HP`;
   const cbEl = document.getElementById('classBadge'); if (cbEl) cbEl.textContent = `${cls.icon} ${cls.name}`;
   DOM._lastHpInt = -1;
-  player.sliding = false; player.slideTimer = 0; player.slideCd = 0; player.iaidoTimer = 0; player.jetCd = 0; player.lastSpaceTime = 0; player.crouching = false; player.eyeH = player.targetEyeH = 1.78; player.spawnProt = 0;
+  player.sliding = false; player.slideTimer = 0; player.slideCd = 0; player.iaidoTimer = 0; player.katanaIaidoCd = 0; player.daggerThrowR = 0; player.daggerThrowL = 0; player.jetCd = 0; player.lastSpaceTime = 0; player.crouching = false; player.eyeH = player.targetEyeH = 1.78; player.spawnProt = 0;
   player.dashCd = 0; player.deflectTimer = 0; player.deflectCd = 0;
   player.reloading = false; player.ads = false; player.fireCd = 0; player.burstRem = 0;
   player.flashAlpha = 0; player.shakeAmt = 0; player.fanCount = 0; player.deadNotified = false;
@@ -5462,6 +5546,8 @@ function fireGun(w, isFanShot = false) {
     player.pumpAnim = 1.0;
   } else if (w.id === 'daggers') {
     player.shotAlt = ((player.shotAlt || 0) + 1) % 2;
+    player.daggerThrowR = 1.0;
+    player.daggerThrowL = 0.86;
   }
   muzzleLight.intensity = 3.4; muzzleFlashMesh.visible = true;
   muzzleFlashMesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
@@ -5601,6 +5687,17 @@ function fireGun(w, isFanShot = false) {
         const _sp = new THREE.Vector3().lerpVectors(muzzle, endPt, _t);
         spawnSparks(_sp, _s % 2 === 0 ? 0xfef08a : 0xfacc15, 2, 1.8);
       }
+    } else if (w.id === 'daggers') {
+      // v11.2 PRO: Visible 3D spinning glowing flying daggers launched from alternating hands!
+      const sideSign = p % 2 === 0 ? 1 : -1;
+      const camRight = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+      const camUp = new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+      const launchPt = camera.position.clone()
+        .addScaledVector(forward, 0.85)
+        .addScaledVector(camRight, sideSign * 0.26)
+        .addScaledVector(camUp, -0.14);
+      spawnFlyingDagger(launchPt, endPt, sideSign);
+      spawnTracer(launchPt, endPt, 0x67e8f9, 0.036, 0.16);
     } else {
       spawnTracer(muzzle, endPt, w.tracerColor, 0.02, 0.09);
     }
@@ -5847,12 +5944,22 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null, titanCharge = 0
       SFX.heal(); showToast(`🛡️ 近戰斬殺回血 +${brawlerHeal} HP`, '#4ade80');
     }
   };
-  // Trigger glowing 3D crescent slash arc + camera whip!
-  meleeSlashMat.color.setHex(mw.accent || 0x38bdf8);
-  meleeSlashMat.opacity = 0.92;
-  meleeSlashMesh.visible = true;
-  meleeSlashMesh.rotation.set(0.18, 0, -0.75);
-  fxTimers.slash = 0.16;
+  const isKatanaIaidoAttack = (meleeId === 'katana' && !customStats && gameMode !== 'titan' && (player.katanaIaidoCd || 0) <= 0);
+  if (isKatanaIaidoAttack) {
+    // v11.2 PRO: Ongoing Katana attacks trigger Iaijutsu Dash-Slash whenever off cooldown!
+    triggerKatanaIaidoDash(false);
+  } else {
+    // Trigger glowing 3D crescent slash arc + camera whip!
+    meleeSlashMat.color.setHex(mw.accent || 0x38bdf8);
+    meleeSlashMat.opacity = 0.92;
+    meleeSlashMesh.visible = true;
+    meleeSlashMesh.scale.setScalar(1.0);
+    meleeSlashMesh.rotation.set(0.18, 0, -0.75);
+    fxTimers.slash = 0.16;
+  }
+  const atkReach = isKatanaIaidoAttack ? (mw.reach + 1.4) : mw.reach;
+  const atkDmg = isKatanaIaidoAttack ? Math.round(mw.dmg * 1.25) : mw.dmg;
+  const atkBackDmg = isKatanaIaidoAttack ? Math.round((mw.backstabDmg || 150) * 1.1) : (mw.backstabDmg || 150);
   player.rollTilt += 0.085;
   const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
   if (customStats && player.grounded) {
@@ -5861,12 +5968,12 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null, titanCharge = 0
   }
   if (isDuelActive()) {
     const canHitRemote = enemy.alive && !(gameMode === 'pvp' && remoteTeam() === myTeam());
-    let eHit = canHitRemote ? checkMeleeSweepHit(camera.position, forward, mw.reach, enemy.pos, enemy.slideTimer > 0) : null;
+    let eHit = canHitRemote ? checkMeleeSweepHit(camera.position, forward, atkReach, enemy.pos, enemy.slideTimer > 0) : null;
     let bestBotIdx = -1, bestBotHit = null;
     if (gameMode === 'pvp' && pvpFormat !== '1v1') {
       pvpBots.forEach((b, bi) => {
         if (!b.alive || b.team === myTeam()) return;
-        const bh = checkMeleeSweepHit(camera.position, forward, mw.reach, b.pos, (b.slideTimer || 0) > 0);
+        const bh = checkMeleeSweepHit(camera.position, forward, atkReach, b.pos, (b.slideTimer || 0) > 0);
         if (bh && (!bestBotHit || bh.dist < bestBotHit.dist)) { bestBotHit = bh; bestBotIdx = bi; }
       });
     }
@@ -5874,7 +5981,7 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null, titanCharge = 0
       const tb = pvpBots[bestBotIdx];
       const bFwd = new THREE.Vector3(-Math.sin(tb.yaw), 0, -Math.cos(tb.yaw));
       const isBack = bFwd.dot(forward) > 0.25;
-      const dmg = isBack ? (mw.backstabDmg || 150) : mw.dmg;
+      const dmg = isBack ? atkBackDmg : atkDmg;
       if (isBack) showToast('BACKSTAB! 一擊必殺', '#fbbf24');
       damagePvpBot(bestBotIdx, dmg, isBack || bestBotHit.head, bestBotHit.point);
       if (!tb.alive) healOnMeleeKill();
@@ -5882,7 +5989,7 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null, titanCharge = 0
     } else if (eHit) {
       const eFwd = new THREE.Vector3(-Math.sin(enemy.yaw), 0, -Math.cos(enemy.yaw));
       const isBack = eFwd.dot(forward) > 0.25;
-      const dmg = isBack ? (mw.backstabDmg || 150) : mw.dmg;
+      const dmg = isBack ? atkBackDmg : atkDmg;
       if (isBack) showToast('BACKSTAB! 一擊必殺', '#fbbf24');
       damageEnemy(dmg, isBack || eHit.head, eHit.point, isBack ? 'head' : null, true);
       if (!enemy.alive) healOnMeleeKill();
@@ -5893,14 +6000,14 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null, titanCharge = 0
     for (let fi = 0; fi < ffaBots.length; fi++) {
       const fb = ffaBots[fi];
       if (!fb.alive) continue;
-      const fh = checkMeleeSweepHit(camera.position, forward, mw.reach, fb.pos, (fb.slideTimer || 0) > 0);
+      const fh = checkMeleeSweepHit(camera.position, forward, atkReach, fb.pos, (fb.slideTimer || 0) > 0);
       if (fh && (!bestFfaHit || fh.dist < bestFfaHit.dist)) { bestFfaHit = fh; bestFfaIdx = fi; }
     }
     if (bestFfaHit && bestFfaIdx >= 0) {
       const fb = ffaBots[bestFfaIdx];
       const fFwd = new THREE.Vector3(-Math.sin(fb.yaw), 0, -Math.cos(fb.yaw));
       const isBack = fFwd.dot(forward) > 0.25;
-      const dmg = isBack ? (mw.backstabDmg || 150) : mw.dmg;
+      const dmg = isBack ? atkBackDmg : atkDmg;
       if (isBack) showToast('BACKSTAB! 一擊必殺', '#fbbf24');
       damageFfaBot(bestFfaIdx, dmg, isBack || bestFfaHit.head, bestFfaHit.point, 'player', -1, true);
       if (!fb.alive) healOnMeleeKill();
@@ -6149,11 +6256,12 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null, titanCharge = 0
   } else if (gameMode === 'train') {
     for (const tt of trainingTargets) {
       if (tt.respawn > 0) continue;
-      const hit = checkMeleeSweepHit(camera.position, forward, mw.reach, tt.pos, false);
+      const hit = checkMeleeSweepHit(camera.position, forward, atkReach, tt.pos, false);
       if (hit) {
-        tt.hp -= mw.dmg; tt.hitFlash = 0.08;
-        spawnDmgNum(hit.point, mw.dmg, hit.head ? 'head' : 'normal');
-        spawnSparks(hit.point, 0x38bdf8, 8, 7); showHitmarker(hit.head, tt.hp <= 0); SFX.hit(hit.head, tt.hp <= 0);
+        tt.hp -= atkDmg; tt.hitFlash = 0.08;
+        spawnDmgNum(hit.point, atkDmg, hit.head ? 'head' : 'normal');
+        spawnSparks(hit.point, isKatanaIaidoAttack ? 0xfacc15 : 0x38bdf8, isKatanaIaidoAttack ? 14 : 8, 7.5);
+        showHitmarker(hit.head, tt.hp <= 0); SFX.hit(hit.head, tt.hp <= 0);
         if (tt.hp <= 0) { tt.respawn = 2.0; tt.group.visible = false; }
       }
     }
@@ -7145,6 +7253,7 @@ function updatePlayer(dt) {
   }
   if (player.deflectTimer > 0) player.deflectTimer = Math.max(0, player.deflectTimer - dt);
   if (player.deflectCd > 0) player.deflectCd = Math.max(0, player.deflectCd - dt);
+  if ((player.katanaIaidoCd || 0) > 0) player.katanaIaidoCd = Math.max(0, player.katanaIaidoCd - dt);
   if (player.fireCd > 0) player.fireCd = Math.max(0, player.fireCd - dt);
   if (player.flashAlpha > 0) player.flashAlpha = Math.max(0, player.flashAlpha - dt * 0.9);
 
@@ -7447,15 +7556,17 @@ function updatePlayer(dt) {
       activeVmGroup.userData.bowArrow.position.z = player.bowCharge * 0.24;
     }
     if (activeVmGroup.userData.daggerR && activeVmGroup.userData.daggerL) {
-      // v11.1 PRO: Alternating handheld throwing dagger flick animation!
-      const flick = Math.min(1, gunKickSpring.z * 3.8);
-      const alt = (player.shotAlt || 0) % 2;
-      const fR = alt === 0 ? flick : 0;
-      const fL = alt === 1 ? flick : 0;
-      activeVmGroup.userData.daggerR.position.set(0, fR * 0.05, -fR * 0.24);
-      activeVmGroup.userData.daggerR.rotation.x = -fR * 0.55;
-      activeVmGroup.userData.daggerL.position.set(0, fL * 0.05, -fL * 0.24);
-      activeVmGroup.userData.daggerL.rotation.x = -fL * 0.55;
+      // v11.2 PRO: Bold whip-throw animation on BOTH hands when throwing twin daggers!
+      if ((player.daggerThrowR || 0) > 0) player.daggerThrowR = Math.max(0, player.daggerThrowR - dt * 5.2);
+      if ((player.daggerThrowL || 0) > 0) player.daggerThrowL = Math.max(0, player.daggerThrowL - dt * 4.8);
+      const tR = player.daggerThrowR || 0;
+      const tL = player.daggerThrowL || 0;
+      const fR = Math.sin(tR * Math.PI);
+      const fL = Math.sin(tL * Math.PI);
+      activeVmGroup.userData.daggerR.position.set(fR * 0.06, fR * 0.10, -fR * 0.36);
+      activeVmGroup.userData.daggerR.rotation.set(-fR * 1.15, fR * 0.25, -fR * 0.35);
+      activeVmGroup.userData.daggerL.position.set(-fL * 0.06, fL * 0.10, -fL * 0.36);
+      activeVmGroup.userData.daggerL.rotation.set(-fL * 1.15, -fL * 0.25, fL * 0.35);
     }
     if (activeVmGroup.userData.rightBlade) {
       // Swing ONLY the right-hand blade when Dualist performs right-click slash!
@@ -7609,7 +7720,7 @@ function cacheDomRefs() {
     'killFlash', 'comboDmg', 'killBadge',
     'crosshair', 's2Cd', 'enemyTag', 'enemyNameText', 'enemyHpFill', 'titanNapeMarker', 'titanNapeText', 'titanJpCallout', 'titanJpMain', 'titanJpSub', 'titanSlashFlash', 'jetStreamOverlay', 'slideBlurOverlay', 'bulletTimeOverlay', 'bulletTimeTag',
     'hitmarker', 'hitRing', 'bowChargeWrap', 'bowChargeFill', 'dmgVignette', 'healOverlay', 'deflectOverlay',
-    'chDot', 'chT', 'chB', 'chL', 'chR', 'teamAliveBar', 'taBlueTxt', 'taRedTxt'
+    'chDot', 'chT', 'chB', 'chL', 'chR', 'teamAliveBar', 'taBlueTxt', 'taRedTxt', 'wLabel'
   ];
   ids.forEach(id => { DOM[id] = document.getElementById(id); });
   DOM._lastSpd = -1; DOM._lastScope = null; DOM._lastMoveState = '';
@@ -10129,10 +10240,10 @@ function updateScoreHud() {
 }
 function updateHudSlots() {
   for (let i = 0; i < 4; i++) {
-    const w = WEAPONS[loadout[i]];
+    const disp = getWeaponDisplay(loadout[i], selectedClass);
     document.getElementById(`slot${i}`).classList.toggle('active', player.activeSlot === i);
-    document.getElementById(`s${i}Ico`).textContent = w.icon;
-    document.getElementById(`s${i}Name`).textContent = w.name;
+    document.getElementById(`s${i}Ico`).textContent = disp.icon;
+    document.getElementById(`s${i}Name`).textContent = disp.name;
   }
   document.getElementById('s3Qty').textContent = player.utilQty;
 }
@@ -10156,8 +10267,9 @@ function updateAmmoHud() {
   }
   const mobPct = Math.round(((w.moveMult || 1.0) - 1.0) * 100);
   const mobTag = mobPct > 0 ? ` • +${mobPct}% SPD` : mobPct < 0 ? ` • ${mobPct}% SPD` : '';
-  const dualTag = w.dualBlade ? ' • 左鍵射擊 ｜ 右鍵戰刃斬擊' : w.type === 'bow' ? ' • 右鍵拉近 ｜ 3段蓄力下墜' : '';
-  document.getElementById('wLabel').textContent = (w.dualBlade ? '🤠⚔️ 左輪＋戰刃' : w.en) + dualTag + mobTag;
+  const disp = getWeaponDisplay(w.id, selectedClass);
+  const dualTag = w.dualBlade ? ' • 左鍵射擊 ｜ 右鍵戰刃斬擊' : w.type === 'bow' ? ' • 右鍵拉近 ｜ 3段蓄力下墜' : w.id === 'katana' ? ((player.katanaIaidoCd || 0) > 0.05 ? ` • 居合冷卻 ${player.katanaIaidoCd.toFixed(1)}s` : ' • ⚡ 居合斬就緒！') : '';
+  document.getElementById('wLabel').textContent = (w.dualBlade ? '🤠⚔️ 左輪＋戰刃' : disp.en) + dualTag + mobTag;
   if (w.type === 'hitscan' || w.type === 'rocket' || w.type === 'bow') {
     const cur = player.ammo[w.id] || 0, res = player.reserve[w.id] || 0;
     ac.innerHTML = `${cur} <span class="res">/ ${res}</span>`;
@@ -10299,6 +10411,7 @@ function selectPlayerClass(clsId, silent = false) {
   pendingLoadout = [...cls.defaultLoadout];
   renderClassGrid('menuClassGrid'); renderClassGrid('modalClassGrid');
   renderLoadoutGrid('menuLoadout'); renderLoadoutGrid('modalLoadout');
+  triggerLobbyHeroAction(clsId);
   if (!silent) {
     SFX.playerJoin();
     if (gameMode === 'train' && appState !== 'menu') {
@@ -10317,8 +10430,8 @@ function renderClassGrid(cid) {
     const c = CLASSES[id], btn = document.createElement('button');
     btn.className = 'classCard' + (selectedClass === id ? ' sel' : '');
     const kitHtml = c.defaultLoadout.map(wid => {
-      const w = WEAPONS[wid];
-      return w ? `<span>${w.icon}${w.name}</span>` : '';
+      const disp = getWeaponDisplay(wid, id);
+      return disp ? `<span>${disp.icon}${disp.name}</span>` : '';
     }).join('');
     btn.innerHTML = `<div class="cTop"><span class="cName">${c.icon} ${c.name}</span><span class="cTag">${c.tag}</span></div><div class="cBars">${c.desc}</div><div class="cPerk">${c.perk}</div><div class="cKit">${kitHtml}</div>`;
     btn.addEventListener('click', () => selectPlayerClass(id));
@@ -10945,9 +11058,8 @@ function animate(now) {
   }
 
   if (appState === 'menu') {
-    menuCamAngle += rawDt * 0.18;
-    camera.position.set(Math.sin(menuCamAngle) * 35, 13.8, Math.cos(menuCamAngle) * 35);
-    camera.lookAt(0, 2.2, 0); vmRoot.visible = false; fpLegsGroup.visible = false; fpOdmGroup.visible = false; powerCoreMesh.visible = false;
+    updateLobbyShowcase(rawDt);
+    vmRoot.visible = false; fpLegsGroup.visible = false; fpOdmGroup.visible = false; powerCoreMesh.visible = false;
     releaseOdmHook(); odmPreviewArc.visible = false; odmAnchorRing.visible = false;
     if (DOM.titanNapeMarker) DOM.titanNapeMarker.style.display = 'none';
     if (DOM.titanJpCallout) DOM.titanJpCallout.classList.remove('show');
@@ -10957,6 +11069,7 @@ function animate(now) {
     if (DOM.bulletTimeOverlay) DOM.bulletTimeOverlay.style.opacity = '0';
     renderer.render(scene, camera); return;
   }
+  if (lobbyStageGroup && lobbyStageGroup.visible) lobbyStageGroup.visible = false;
 
   if (appState === 'countdown') {
     countdownTimer -= rawDt;
@@ -11076,6 +11189,25 @@ function animate(now) {
     }
   }
 
+  // Update 3D Spinning Flying Daggers!
+  for (let i = flyingDaggers.length - 1; i >= 0; i--) {
+    const fd = flyingDaggers[i];
+    fd.t += dt;
+    const u = Math.min(1, fd.t / fd.dur);
+    fd.mesh.position.lerpVectors(fd.start, fd.end, u);
+    fd.mesh.children[0].rotation.x += dt * 36 * fd.spinSign;
+    fd.mesh.children[1].rotation.x += dt * 36 * fd.spinSign;
+    fd.trailAcc += dt;
+    if (fd.trailAcc >= 0.018) {
+      fd.trailAcc = 0;
+      spawnSparks(fd.mesh.position, 0x67e8f9, 1, 2.2);
+    }
+    if (u >= 1) {
+      spawnSparks(fd.end, 0x22d3ee, 6, 6.5);
+      scene.remove(fd.mesh);
+      flyingDaggers.splice(i, 1);
+    }
+  }
   // Update Bow Flying Arrows (with realistic gravity arc, glowing trail, headshot 158!)
   for (let i = arrows.length - 1; i >= 0; i--) {
     const ar = arrows[i]; ar.life -= dt;
@@ -11516,7 +11648,17 @@ function animate(now) {
     DOM.flashOverlay.style.opacity = String(player.flashAlpha);
 
     const s2Cd = DOM.s2Cd;
-    if (loadout[2] === 'katana' && player.deflectCd > 0) s2Cd.style.height = `${(player.deflectCd / WEAPONS.katana.deflectCooldown) * 100}%`;
+    if (loadout[2] === 'katana') {
+      const defPct = player.deflectCd > 0 ? (player.deflectCd / WEAPONS.katana.deflectCooldown) : 0;
+      const iaiPct = (player.katanaIaidoCd || 0) > 0 ? (player.katanaIaidoCd / (player.maxKatanaIaidoCd || 1.8)) : 0;
+      const maxPct = Math.max(defPct, iaiPct);
+      s2Cd.style.height = maxPct > 0.01 ? `${maxPct * 100}%` : '0%';
+      if (loadout[player.activeSlot] === 'katana' && DOM.wLabel) {
+        const iaiTag = (player.katanaIaidoCd || 0) > 0.05 ? ` • 居合冷卻 ${player.katanaIaidoCd.toFixed(1)}s` : ' • ⚡ 居合斬就緒！';
+        const nextLbl = `KATANA${iaiTag} • +12% SPD`;
+        if (DOM._lastKatanaLbl !== nextLbl) { DOM._lastKatanaLbl = nextLbl; DOM.wLabel.textContent = nextLbl; }
+      }
+    }
     else if (loadout[2] === 'scythe' && player.dashCd > 0) s2Cd.style.height = `${(player.dashCd / player.maxDashCd) * 100}%`;
     else s2Cd.style.height = '0%';
 
@@ -11526,6 +11668,309 @@ function animate(now) {
     if (gameMode === 'train') updateScoreHud();
   }
   renderer.render(scene, camera);
+}
+
+// ============================================================
+// 19. 3D 4-HERO TITLE SHOWCASE STAGE (沙盒戰場)
+// ============================================================
+const LOBBY_STAGE_Y = 120;
+let lobbyStageGroup = null;
+const lobbyHeroes = {};
+let lobbySpotBeam = null;
+let lobbySpotRing = null;
+let lobbyCamFocusX = 0;
+
+function initLobbyShowcase() {
+  if (lobbyStageGroup) return;
+  lobbyStageGroup = new THREE.Group();
+  lobbyStageGroup.position.set(0, LOBBY_STAGE_Y, 0);
+
+  // Sleek dark hexagonal arena deck + glowing rim
+  const deck = new THREE.Mesh(
+    new THREE.CylinderGeometry(8.8, 9.6, 0.55, 6),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.65 })
+  );
+  deck.position.y = -0.28; deck.receiveShadow = true;
+  lobbyStageGroup.add(deck);
+
+  const deckRim = new THREE.Mesh(
+    new THREE.RingGeometry(8.1, 8.55, 6),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.65 })
+  );
+  deckRim.rotation.x = -Math.PI / 2; deckRim.position.y = 0.02;
+  lobbyStageGroup.add(deckRim);
+
+  // Rear illuminated tech pylons for dramatic silhouette depth
+  const pylonMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.72 });
+  const stripMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+  [-5.8, -2.6, 2.6, 5.8].forEach((px, idx) => {
+    const h = (idx === 1 || idx === 2) ? 6.4 : 4.8;
+    const py = new THREE.Mesh(new THREE.BoxGeometry(0.55, h, 0.55), pylonMat);
+    py.position.set(px, h / 2, -4.4 - (idx === 1 || idx === 2 ? 0.5 : 0));
+    lobbyStageGroup.add(py);
+    const st = new THREE.Mesh(new THREE.BoxGeometry(0.12, h - 0.5, 0.60), stripMat);
+    st.position.copy(py.position);
+    lobbyStageGroup.add(st);
+  });
+
+  // Dedicated studio key & rim lights for hero stage
+  const keyL = new THREE.PointLight(0xe0f2fe, 1.8, 28);
+  keyL.position.set(0, 6.5, 7.5);
+  const rimL = new THREE.PointLight(0x38bdf8, 1.5, 26);
+  rimL.position.set(0, 4.5, -6.5);
+  lobbyStageGroup.add(keyL, rimL);
+
+  // Moving spotlight beam + floor halo for currently selected hero
+  lobbySpotBeam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.45, 1.85, 7.5, 20, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false })
+  );
+  lobbySpotBeam.position.set(0, 3.75, 0);
+  lobbyStageGroup.add(lobbySpotBeam);
+
+  lobbySpotRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.95, 1.24, 32),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+  );
+  lobbySpotRing.rotation.x = -Math.PI / 2;
+  lobbySpotRing.position.set(0, 0.04, 0);
+  lobbyStageGroup.add(lobbySpotRing);
+
+  const heroSpecs = [
+    { id: 'infantry',   x: -3.55, z: -0.65, color: 0x0ea5e9, scale: 1.00, badge: '🪖 突擊步兵 — 突擊步槍 × 步槍刺刀' },
+    { id: 'sniper_cls', x: -1.20, z: -1.30, color: 0xf59e0b, scale: 1.00, badge: '🎯 重裝狙擊手 — 黃金鑰匙狙擊槍 × 戰術匕首' },
+    { id: 'archer',     x:  1.20, z: -1.30, color: 0x10b981, scale: 0.96, badge: '🏹 敏捷弓箭手 — 蓄力戰弓 × 雙飛刀' },
+    { id: 'brawler',    x:  3.55, z: -0.65, color: 0xf43f5e, scale: 1.08, badge: '🛡️ 重甲近戰 — 居合武士刀 × 左輪戰刃' }
+  ];
+
+  heroSpecs.forEach(spec => {
+    const av = createFighterAvatar(spec.color);
+    av.scale.setScalar(spec.scale);
+    av.position.set(spec.x, 0, spec.z);
+    av.rotation.y = Math.PI - spec.x * 0.08; // face toward camera (+Z)
+    if (av.userData.hpSprite) av.userData.hpSprite.visible = false;
+
+    // Individual podium pad under each hero
+    const pad = new THREE.Mesh(
+      new THREE.RingGeometry(0.72, 0.88, 24),
+      new THREE.MeshBasicMaterial({ color: spec.color, side: THREE.DoubleSide, transparent: true, opacity: 0.45 })
+    );
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.set(spec.x, 0.03, spec.z);
+    lobbyStageGroup.add(pad);
+
+    // Customize signature 3D weapons per hero!
+    const ud = av.userData;
+    const fx = {};
+    if (spec.id === 'infantry') {
+      // Mount gleaming steel bayonet under rifle barrel!
+      const bayo = new THREE.Mesh(
+        new THREE.BoxGeometry(0.04, 0.10, 0.46),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x38bdf8, emissiveIntensity: 0.35, roughness: 0.14, metalness: 0.95 })
+      );
+      bayo.position.set(0, -0.09, -0.58);
+      ud.gunGroup.add(bayo);
+      fx.bayonet = bayo;
+    } else if (spec.id === 'sniper_cls') {
+      // Replace rifle with iconic Golden Key Sniper!
+      while (ud.gunGroup.children.length) ud.gunGroup.remove(ud.gunGroup.children[0]);
+      const gMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.22, metalness: 0.84, emissive: 0x713f12, emissiveIntensity: 0.18 });
+      const gHi  = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.15, metalness: 0.9 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.86), gMat);
+      const bbl  = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.88, 10), gHi);
+      bbl.rotation.x = Math.PI / 2; bbl.position.set(0, 0.02, -0.78);
+      const sc   = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.46, 12), gMat);
+      sc.rotation.x = Math.PI / 2; sc.position.set(0, 0.18, -0.08);
+      const tooth1 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.14, 0.06), gHi); tooth1.position.set(0, -0.09, -1.04);
+      const tooth2 = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.11, 0.06), gHi); tooth2.position.set(0, -0.07, -1.16);
+      const glint = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.0 }));
+      glint.position.set(0, 0.18, -0.36);
+      ud.gunGroup.add(body, bbl, sc, tooth1, tooth2, glint);
+      fx.glint = glint;
+    } else if (spec.id === 'archer') {
+      // Hide rifle; mount Tactical Recurve Bow in Left Hand + Glowing Arrow & Twin Dagger in Right Hand!
+      ud.gunGroup.visible = false;
+      const bowGrp = new THREE.Group();
+      bowGrp.position.set(0.14, -0.46, -0.44);
+      const bowMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.28, metalness: 0.72 });
+      const glowC  = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+      const riser  = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.08), bowMat);
+      const limbU  = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.56, 0.055), bowMat); limbU.position.set(0, 0.42, 0.10); limbU.rotation.x = 0.34;
+      const limbL  = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.56, 0.055), bowMat); limbL.position.set(0, -0.42, 0.10); limbL.rotation.x = -0.34;
+      const strg   = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.32, 6), glowC); strg.position.set(0, 0, 0.22);
+      const arrow  = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1.05, 8), glowC);
+      arrow.rotation.x = Math.PI / 2; arrow.position.set(0, 0, -0.22);
+      bowGrp.add(riser, limbU, limbL, strg, arrow);
+      ud.armL.add(bowGrp);
+      // Right-hand glowing throwing dagger
+      const dag = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.09, 0.48), new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x06b6d4, emissiveIntensity: 0.85 }));
+      dag.position.set(-0.08, -0.48, -0.52);
+      ud.armR.add(dag);
+      fx.bowGrp = bowGrp; fx.arrow = arrow; fx.dagger = dag;
+    } else if (spec.id === 'brawler') {
+      // Replace right-hand rifle with Long Glowing Samurai Katana + Left-hand Revolver + 3D Golden Iaijutsu Slash Arc!
+      while (ud.gunGroup.children.length) ud.gunGroup.remove(ud.gunGroup.children[0]);
+      const katGrp = new THREE.Group();
+      const hilt  = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.32, 0.06), new THREE.MeshStandardMaterial({ color: 0x0f172a }));
+      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 0.16), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.88, roughness: 0.2 }));
+      guard.position.y = 0.16;
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.032, 1.38, 0.09), new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xfacc15, emissiveIntensity: 0.42, metalness: 0.94, roughness: 0.12 }));
+      blade.position.set(0, 0.86, -0.02);
+      katGrp.add(hilt, guard, blade);
+      katGrp.rotation.x = -0.78;
+      katGrp.position.set(0.04, 0.04, 0.12);
+      ud.gunGroup.add(katGrp);
+      // Left-hand chrome revolver
+      const rev = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.14, 0.44), new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.18 }));
+      rev.position.set(0.14, -0.50, -0.52);
+      ud.armL.add(rev);
+      // 3D Golden Iaijutsu Slash Arc around Brawler
+      const arcMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false });
+      const arc = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.85, 28, 1, 0, Math.PI * 1.15), arcMat);
+      arc.rotation.x = -Math.PI / 2;
+      arc.position.set(0, 1.25, 0);
+      av.add(arc);
+      fx.katGrp = katGrp; fx.slashArc = arc; fx.slashMat = arcMat;
+    }
+
+    lobbyStageGroup.add(av);
+    lobbyHeroes[spec.id] = {
+      spec, av, pad, fx,
+      curZ: spec.z, actionTimer: 0, actionDur: 1.45, idlePhase: Math.random() * 6
+    };
+  });
+
+  scene.add(lobbyStageGroup);
+  triggerLobbyHeroAction(selectedClass);
+}
+
+function triggerLobbyHeroAction(clsId) {
+  const h = lobbyHeroes[clsId];
+  const badgeEl = document.getElementById('lobbyHeroBadge');
+  if (h) {
+    h.actionTimer = h.actionDur;
+    if (badgeEl) {
+      badgeEl.textContent = h.spec.badge;
+      badgeEl.style.borderColor = '#' + h.spec.color.toString(16).padStart(6, '0');
+    }
+    if (lobbySpotBeam) lobbySpotBeam.material.color.setHex(h.spec.color);
+    if (lobbySpotRing) lobbySpotRing.material.color.setHex(h.spec.color);
+  }
+}
+
+function updateLobbyShowcase(rawDt) {
+  if (!lobbyStageGroup) initLobbyShowcase();
+  lobbyStageGroup.visible = true;
+  menuCamAngle += rawDt * 0.55;
+
+  const sel = lobbyHeroes[selectedClass] || lobbyHeroes.infantry;
+  if (sel) {
+    lobbyCamFocusX += (sel.spec.x * 0.24 - lobbyCamFocusX) * Math.min(1, rawDt * 4.5);
+    if (lobbySpotBeam) {
+      lobbySpotBeam.position.x += (sel.av.position.x - lobbySpotBeam.position.x) * Math.min(1, rawDt * 7);
+      lobbySpotBeam.position.z += (sel.av.position.z - lobbySpotBeam.position.z) * Math.min(1, rawDt * 7);
+    }
+    if (lobbySpotRing) {
+      lobbySpotRing.position.x = lobbySpotBeam.position.x;
+      lobbySpotRing.position.z = lobbySpotBeam.position.z;
+      lobbySpotRing.rotation.z += rawDt * 1.6;
+    }
+  }
+
+  // Smooth heroic camera framing all 4 heroes right in the open center viewport!
+  const swayX = Math.sin(menuCamAngle * 0.5) * 0.35;
+  const swayY = Math.cos(menuCamAngle * 0.7) * 0.12;
+  camera.position.set(lobbyCamFocusX + swayX, LOBBY_STAGE_Y + 2.35 + swayY, 7.85);
+  camera.lookAt(lobbyCamFocusX * 0.55, LOBBY_STAGE_Y + 1.25, -0.35);
+
+  // Animate each of the 4 heroes (idle breathing + step-forward + signature action!)
+  Object.keys(lobbyHeroes).forEach(id => {
+    const h = lobbyHeroes[id];
+    const isSel = (id === selectedClass);
+    h.idlePhase += rawDt * (isSel ? 2.4 : 1.7);
+    const targetZ = isSel ? 1.15 : h.spec.z;
+    h.curZ += (targetZ - h.curZ) * Math.min(1, rawDt * 6.5);
+    h.av.position.z = h.curZ;
+    const targetYaw = isSel ? Math.PI : (Math.PI - h.spec.x * 0.10);
+    h.av.rotation.y += (targetYaw - h.av.rotation.y) * Math.min(1, rawDt * 6);
+    h.pad.material.opacity = isSel ? 0.85 : 0.32;
+
+    const ud = h.av.userData;
+    const breathe = Math.sin(h.idlePhase) * 0.035;
+    ud.pelvis.position.y = 0.94 + breathe;
+    ud.upperBody.rotation.set(0, 0, 0);
+    ud.head.rotation.set(Math.sin(h.idlePhase * 0.6) * 0.04, Math.cos(h.idlePhase * 0.5) * 0.06, 0);
+    ud.legL.rotation.set(0.05, 0, 0);
+    ud.legR.rotation.set(-0.05, 0, 0);
+    ud.armL.rotation.set(0.45, 0.25, 0.12);
+    ud.armR.rotation.set(0.28, -0.08, 0);
+    if (ud.muzzleFlash) ud.muzzleFlash.visible = false;
+    if (h.fx.glint) h.fx.glint.material.opacity = 0;
+    if (h.fx.slashMat) h.fx.slashMat.opacity = 0;
+    if (h.fx.arrow) h.fx.arrow.position.z = -0.22;
+
+    if (h.actionTimer > 0) {
+      h.actionTimer = Math.max(0, h.actionTimer - rawDt);
+      const p = 1 - (h.actionTimer / h.actionDur); // 0 -> 1
+      if (id === 'infantry') {
+        // Aim & 3-burst fire + bayonet forward lunge!
+        if (p < 0.55) {
+          const burst = Math.sin(p * Math.PI * 10);
+          ud.armR.rotation.set(0.75 + Math.max(0, burst) * 0.16, -0.04, 0);
+          ud.armL.rotation.set(0.72, 0.32, 0.10);
+          if (ud.muzzleFlash) ud.muzzleFlash.visible = burst > 0.55;
+        } else {
+          const lunge = Math.sin(((p - 0.55) / 0.45) * Math.PI);
+          ud.upperBody.rotation.x = lunge * 0.22;
+          ud.armR.rotation.set(0.95 + lunge * 0.55, -0.1, 0);
+          ud.pelvis.position.z = -lunge * 0.28;
+        }
+      } else if (id === 'sniper_cls') {
+        // Smooth sniper raise + golden lens glint + bolt cycle!
+        const lift = Math.sin(Math.min(1, p * 1.35) * Math.PI);
+        ud.armR.rotation.set(0.65 + lift * 0.32, -0.08, 0);
+        ud.armL.rotation.set(0.68 + lift * 0.25, 0.38, 0.08);
+        ud.head.rotation.x = -lift * 0.12;
+        if (h.fx.glint) {
+          const gPow = p > 0.25 && p < 0.75 ? Math.sin(((p - 0.25) / 0.5) * Math.PI) : 0;
+          h.fx.glint.material.opacity = gPow * 0.95;
+          h.fx.glint.scale.setScalar(0.7 + gPow * 1.4);
+          h.fx.glint.rotation.y += rawDt * 8;
+        }
+      } else if (id === 'archer') {
+        // Agile hop + draw glowing cyan bowstring + release!
+        const hop = p < 0.35 ? Math.sin((p / 0.35) * Math.PI) : 0;
+        ud.pelvis.position.y = 0.94 + hop * 0.55;
+        ud.legL.rotation.x = hop * 0.45;
+        ud.legR.rotation.x = -hop * 0.35;
+        const draw = p > 0.25 && p < 0.82 ? Math.sin(((p - 0.25) / 0.57) * Math.PI) : 0;
+        ud.armL.rotation.set(1.05, 0.42, 0.05);
+        ud.armR.rotation.set(0.85 - draw * 0.35, -0.45 - draw * 0.4, 0.2);
+        ud.upperBody.rotation.y = -draw * 0.35;
+        if (h.fx.arrow) h.fx.arrow.position.z = -0.22 + draw * 0.32;
+      } else if (id === 'brawler') {
+        // Dramatic Iaijutsu Flash-Draw crouch & blazing golden 3D crescent slash!
+        const crouch = p < 0.35 ? Math.sin((p / 0.35) * Math.PI * 0.5) : Math.max(0, 1 - (p - 0.35) * 2.5);
+        const slash = p >= 0.32 && p <= 0.85 ? Math.sin(((p - 0.32) / 0.53) * Math.PI) : 0;
+        ud.pelvis.position.y = 0.94 - crouch * 0.22;
+        ud.upperBody.rotation.y = -crouch * 0.55 + slash * 1.45;
+        ud.armR.rotation.set(0.55 + slash * 1.15, -0.45 + slash * 1.25, -0.35);
+        ud.armL.rotation.set(0.75 + slash * 0.35, 0.22, 0.12);
+        if (h.fx.slashArc && h.fx.slashMat) {
+          h.fx.slashMat.opacity = slash * 0.92;
+          h.fx.slashArc.rotation.z = -0.8 + p * 5.2;
+          h.fx.slashArc.scale.setScalar(0.85 + slash * 0.45);
+        }
+      }
+    } else {
+      ud.pelvis.position.z = 0;
+      if (id === 'brawler') {
+        ud.armR.rotation.set(0.36 + breathe * 0.5, -0.22, -0.14);
+      } else if (id === 'archer') {
+        ud.armL.rotation.set(0.68 + breathe * 0.6, 0.28, 0.08);
+      }
+    }
+  });
 }
 
 let _appStarted = false;
@@ -11539,6 +11984,7 @@ function initRivalsApp() {
   document.querySelectorAll('#chStyleRow [data-chstyle]').forEach(b => b.classList.toggle('sel', b.dataset.chstyle === settings.chStyle));
   document.querySelectorAll('#chColorRow [data-ch]').forEach(b => b.classList.toggle('sel', b.dataset.ch === settings.chColor));
   buildMap(currentMap);
+  initLobbyShowcase();
   renderClassGrid('menuClassGrid'); renderClassGrid('modalClassGrid');
   renderLoadoutGrid('menuLoadout'); renderLoadoutGrid('modalLoadout');
   renderCareerBanner();
