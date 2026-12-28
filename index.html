@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>RIVALS ARENA v11.0 PRO — 步槍刺槍術・煙霧彈放大・武士刀格擋光盾與居合斬・PBR光影升級</title>
+<title>RIVALS ARENA v11.1 PRO — 修復武士刀居合衝刺・冰牆防卡・弓箭飛刀動畫・刺刀區分・AR開鏡槍身</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1116,7 +1116,7 @@
 <div id="menuOverlay" class="overlay show">
   <div class="card">
     <div class="brandTitle">RIVALS ARENA</div>
-    <div class="brandSub">Three.js PBR Pro • v11.0 PRO • 步槍刺槍術・武士刀格擋光盾／居合斬・煙霧放大・弓箭尾焰！</div>
+    <div class="brandSub">Three.js PBR Pro • v11.1 PRO • 修復居合斬衝刺・冰牆防卡・雙飛刀揮擲・刺刀兵種區分・AR開鏡保留槍身！</div>
     <div id="careerBanner"></div>
 
     <div class="rowGroup">
@@ -3527,8 +3527,10 @@ let activeVmGroup = null;
 
 function buildViewmodel(weaponId) {
   if (activeVmGroup) activeVmGroup.visible = false;
-  if (viewmodelCache[weaponId]) {
-    const cached = viewmodelCache[weaponId];
+  // v11.1 PRO: Only Infantry gets the rifle-mounted bayonet; Archer/Sniper/Brawler hold a real tactical dagger!
+  const cacheKey = (weaponId === 'knife' && selectedClass === 'infantry') ? 'bayonet_infantry' : weaponId;
+  if (viewmodelCache[cacheKey]) {
+    const cached = viewmodelCache[cacheKey];
     cached.group.visible = true;
     activeVmGroup = cached.group;
     vmMagMesh = cached.magMesh;
@@ -3645,14 +3647,18 @@ function buildViewmodel(weaponId) {
       g.add(bCluster); g.userData.spinCluster = bCluster;
       muzzleFlashMesh.position.set(0.28, -0.20, -1.25);
     } else if (weaponId === 'daggers') {
-      // Twin futuristic glowing throwing daggers (right + left hand!)
+      // Twin futuristic glowing throwing daggers (right + left hand with animated throw flick!)
       const bladeMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x06b6d4, emissiveIntensity: 0.45, roughness: 0.14, metalness: 0.9 });
-      box(0.026, 0.026, 0.13, 0.01, -0.04, -0.04, darkMat);
+      const dR = new THREE.Group();
+      const dRgrip = box(0.026, 0.026, 0.13, 0.01, -0.04, -0.04, darkMat);
       const bR = box(0.016, 0.042, 0.26, 0.01, -0.02, -0.22, bladeMat); bR.rotation.z = 0.25;
-      // Left hand + twin left dagger
-      box(0.075, 0.075, 0.08, -0.44, -0.09, -0.02, skinMat);
-      box(0.026, 0.026, 0.13, -0.44, -0.04, -0.08, darkMat);
+      g.remove(dRgrip, bR); dR.add(dRgrip, bR); g.add(dR);
+      const dL = new THREE.Group();
+      const dLhand = box(0.075, 0.075, 0.08, -0.44, -0.09, -0.02, skinMat);
+      const dLgrip = box(0.026, 0.026, 0.13, -0.44, -0.04, -0.08, darkMat);
       const bL = box(0.016, 0.042, 0.26, -0.44, -0.02, -0.26, bladeMat); bL.rotation.z = -0.25;
+      g.remove(dLhand, dLgrip, bL); dL.add(dLhand, dLgrip, bL); g.add(dL);
+      g.userData.daggerR = dR; g.userData.daggerL = dL;
       muzzleFlashMesh.position.set(0.14, -0.18, -0.78);
     } else if (weaponId === 'sniper') {
       // Iconic RIVALS Golden "KEY SNIPER" (鑰匙狙擊槍)
@@ -3766,8 +3772,8 @@ function buildViewmodel(weaponId) {
       box(0.036, 0.22, 0.036, 0, -0.02, -0.04, mat(0x0f172a));
       box(0.095, 0.026, 0.095, 0, 0.09, -0.04, mat(0xfbbf24, 0.22, 0.85));
       box(0.016, 0.72, 0.05, 0, 0.46, -0.06, new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x38bdf8, emissiveIntensity: 0.26, roughness: 0.14, metalness: 0.92 }));
-    } else if (weaponId === 'knife') {
-      // v11.0 PRO: Rifle-Mounted Tactical Bayonet (刺槍術!)
+    } else if (weaponId === 'knife' && selectedClass === 'infantry') {
+      // v11.0 PRO: Rifle-Mounted Tactical Bayonet (Infantry ONLY — Archer/Sniper/Brawler hold a real dagger!)
       box(0.068, 0.086, 0.46, 0, -0.02, -0.18, darkMat); // rifle fore-end body
       box(0.072, 0.022, 0.34, 0, 0.032, -0.16, accMat); // upper rail
       box(0.034, 0.034, 0.26, 0, -0.01, -0.46, mat(0x0f172a, 0.28, 0.76)); // barrel
@@ -3810,7 +3816,7 @@ function buildViewmodel(weaponId) {
   }
   vmWeaponMesh.add(g);
   activeVmGroup = g;
-  viewmodelCache[weaponId] = {
+  viewmodelCache[cacheKey] = {
     group: g,
     magMesh: vmMagMesh,
     magBaseY: vmMagBaseY,
@@ -4743,13 +4749,16 @@ function equipSlot(slotIdx, force = false) {
       meleeSlashMesh.rotation.set(0.10, 0, -0.22);
       fxTimers.slash = 0.22;
       if (wid === 'katana' && player.hp > 0 && gameMode !== 'titan') {
-        // v11.0 PRO: Iaijutsu Draw-Slash Forward Dash (居合斬・拔刀衝刺!)
+        // v11.1 PRO: True Iaijutsu Draw-Slash Forward Dash (protected from ground friction clamp!)
         const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-        player.vel.x = fwd.x * 17.5;
-        player.vel.z = fwd.z * 17.5;
-        fovPunch = Math.max(fovPunch, 6.2);
+        player.iaidoTimer = 0.26;
+        player.vel.x = fwd.x * 24.5;
+        player.vel.z = fwd.z * 24.5;
+        player.vel.y = Math.max(player.vel.y, 3.6);
+        player.grounded = false;
+        fovPunch = Math.max(fovPunch, 7.2);
         player.vmSwing = 0.95;
-        showSpeedLines(0.28);
+        showSpeedLines(0.32);
         showToast('⚡ 居合斬・拔刀突進！', '#facc15');
       }
     }
@@ -5146,7 +5155,7 @@ function resetPositionsForRound() {
   const hpMaxEl = document.getElementById('hpMax'); if (hpMaxEl) hpMaxEl.textContent = `/ ${cls.hp} HP`;
   const cbEl = document.getElementById('classBadge'); if (cbEl) cbEl.textContent = `${cls.icon} ${cls.name}`;
   DOM._lastHpInt = -1;
-  player.sliding = false; player.slideTimer = 0; player.slideCd = 0; player.jetCd = 0; player.lastSpaceTime = 0; player.crouching = false; player.eyeH = player.targetEyeH = 1.78; player.spawnProt = 0;
+  player.sliding = false; player.slideTimer = 0; player.slideCd = 0; player.iaidoTimer = 0; player.jetCd = 0; player.lastSpaceTime = 0; player.crouching = false; player.eyeH = player.targetEyeH = 1.78; player.spawnProt = 0;
   player.dashCd = 0; player.deflectTimer = 0; player.deflectCd = 0;
   player.reloading = false; player.ads = false; player.fireCd = 0; player.burstRem = 0;
   player.flashAlpha = 0; player.shakeAmt = 0; player.fanCount = 0; player.deadNotified = false;
@@ -5451,6 +5460,8 @@ function fireGun(w, isFanShot = false) {
   } else if (w.id === 'shotgun') {
     fovPunch = Math.max(fovPunch, 3.2);
     player.pumpAnim = 1.0;
+  } else if (w.id === 'daggers') {
+    player.shotAlt = ((player.shotAlt || 0) + 1) % 2;
   }
   muzzleLight.intensity = 3.4; muzzleFlashMesh.visible = true;
   muzzleFlashMesh.rotation.set(Math.random() * 3, Math.random() * 3, Math.random() * 3);
@@ -6188,7 +6199,11 @@ function throwUtilityFrom(origin, dir, type, isEnemy = false) {
 // v10.9 PRO: Solid Deployable Freeze Ice Wall (blocks vision/bullets & freezes nearby enemies!)
 const freezeWalls = [];
 function spawnFreezeWall(hitPt, shotDir) {
-  const fy = getFloorY(hitPt.x, hitPt.z, hitPt.y + 0.8);
+  // v11.1 PRO: Push wall at least 2.8m in front of player so it NEVER traps/freezes the shooter inside!
+  const pDist = Math.hypot(hitPt.x - player.pos.x, hitPt.z - player.pos.z);
+  const wx = pDist < 2.8 ? player.pos.x + shotDir.x * 3.4 : hitPt.x;
+  const wz = pDist < 2.8 ? player.pos.z + shotDir.z * 3.4 : hitPt.z;
+  const fy = getFloorY(wx, wz, hitPt.y + 0.8);
   const w = 5.2, h = 3.2, d = 0.72;
   const yaw = Math.atan2(shotDir.x, shotDir.z);
   const mat = new THREE.MeshStandardMaterial({
@@ -6196,22 +6211,22 @@ function spawnFreezeWall(hitPt, shotDir) {
     transparent: true, opacity: 0.76, roughness: 0.08, metalness: 0.18
   });
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-  mesh.position.set(hitPt.x, fy + h * 0.5, hitPt.z);
+  mesh.position.set(wx, fy + h * 0.5, wz);
   mesh.rotation.y = yaw;
-  mesh.castShadow = true; mesh.receiveShadow = true;
+  mesh.castShadow = false; mesh.receiveShadow = false;
   scene.add(mesh);
   // Register world-aligned bounding box in solids so players & bullets collide solidly!
   const alongX = Math.abs(Math.cos(yaw)) * (w * 0.5) + Math.abs(Math.sin(yaw)) * (d * 0.5);
   const alongZ = Math.abs(Math.sin(yaw)) * (w * 0.5) + Math.abs(Math.cos(yaw)) * (d * 0.5);
   const solidBox = {
-    minX: hitPt.x - alongX, maxX: hitPt.x + alongX,
+    minX: wx - alongX, maxX: wx + alongX,
     minY: fy, maxY: fy + h,
-    minZ: hitPt.z - alongZ, maxZ: hitPt.z + alongZ
+    minZ: wz - alongZ, maxZ: wz + alongZ
   };
   solids.push(solidBox);
-  freezeWalls.push({ mesh, mat, solidBox, pos: new THREE.Vector3(hitPt.x, fy, hitPt.z), life: 7.0, maxLife: 7.0, tick: 0 });
-  spawnSparks(new THREE.Vector3(hitPt.x, fy + 1.4, hitPt.z), 0xbae6fd, 18, 9);
-  spawnImpactRing(new THREE.Vector3(hitPt.x, fy + 0.25, hitPt.z), 0x38bdf8, 3.0);
+  freezeWalls.push({ mesh, mat, solidBox, pos: new THREE.Vector3(wx, fy, wz), life: 7.0, maxLife: 7.0, tick: 0 });
+  spawnSparks(new THREE.Vector3(wx, fy + 1.4, wz), 0xbae6fd, 14, 8);
+  spawnImpactRing(new THREE.Vector3(wx, fy + 0.25, wz), 0x38bdf8, 3.0);
   showToast('🧊 已部署實體冰牆！靠近的敵人會被凍結！', '#7dd3fc');
 }
 function clearFreezeWalls() {
@@ -7009,7 +7024,10 @@ function updatePlayer(dt) {
     const maxSpd = (player.crouching ? (player.ads ? 4.4 : 5.6) : (player.ads ? 8.2 : sprinting ? 15.4 : 12.4)) * wMob;
     const accel = player.grounded ? (player.crouching ? 52 : 84) : 22;
     const fric = player.grounded ? 11.5 : 1.2;
-    if (player.grounded) {
+    if (player.iaidoTimer > 0) {
+      // v11.1 PRO: Preserve Katana Iaijutsu forward dash momentum!
+      player.iaidoTimer = Math.max(0, player.iaidoTimer - dt);
+    } else if (player.grounded) {
       player.vel.x += move.x * accel * dt; player.vel.z += move.z * accel * dt;
       const hSpd = Math.hypot(player.vel.x, player.vel.z);
       const nSpd = Math.max(0, hSpd - hSpd * fric * dt);
@@ -7303,7 +7321,7 @@ function updatePlayer(dt) {
     DOM._lastHideCh = hideCh;
     DOM.crosshair.style.display = hideCh ? 'none' : 'block';
   }
-  vmRoot.visible = !showScope && !showArSight && gameMode !== 'titan';
+  vmRoot.visible = !showScope && gameMode !== 'titan';
   updateFirstPersonBodyAndOdm(dt, showScope);
   if (showArSight && DOM.arSightFrame) {
     const arX = player.swayX * 120;
@@ -7428,6 +7446,17 @@ function updatePlayer(dt) {
       // Pull bow arrow smoothly back along Z as player charges the bow!
       activeVmGroup.userData.bowArrow.position.z = player.bowCharge * 0.24;
     }
+    if (activeVmGroup.userData.daggerR && activeVmGroup.userData.daggerL) {
+      // v11.1 PRO: Alternating handheld throwing dagger flick animation!
+      const flick = Math.min(1, gunKickSpring.z * 3.8);
+      const alt = (player.shotAlt || 0) % 2;
+      const fR = alt === 0 ? flick : 0;
+      const fL = alt === 1 ? flick : 0;
+      activeVmGroup.userData.daggerR.position.set(0, fR * 0.05, -fR * 0.24);
+      activeVmGroup.userData.daggerR.rotation.x = -fR * 0.55;
+      activeVmGroup.userData.daggerL.position.set(0, fL * 0.05, -fL * 0.24);
+      activeVmGroup.userData.daggerL.rotation.x = -fL * 0.55;
+    }
     if (activeVmGroup.userData.rightBlade) {
       // Swing ONLY the right-hand blade when Dualist performs right-click slash!
       const sw = player.vmSwing > 0 ? Math.sin(player.vmSwing * Math.PI) : 0;
@@ -7548,8 +7577,8 @@ function updatePlayer(dt) {
     katanaGuardRing.visible = false;
     if (player.vmSwing > 0) {
       const sw = Math.sin(player.vmSwing * Math.PI);
-      if (loadout[player.activeSlot] === 'knife') {
-        // v11.0 PRO: Crisp forward bayonet thrust lunge (刺槍術!)
+      if (loadout[player.activeSlot] === 'knife' && selectedClass === 'infantry') {
+        // v11.0 PRO: Crisp forward bayonet thrust lunge (刺槍術 — Infantry ONLY!)
         vmWeaponMesh.position.z -= sw * 0.36;
         rx -= sw * 0.12;
       } else {
