@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v11.8 PRO — 頂部獨立選角・右上角巨人討伐DLC・居合架勢定身蓄力</title>
+<title>沙盒戰場 v11.9 PRO — 程序化刮痕材質・色差打擊回饋・光柱城市遠景・雙擊空白衝刺・重甲精簡雙槽</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -855,6 +855,17 @@
     box-shadow: 0 0 18px rgba(56, 189, 248, 0.28);
   }
   #lobbyHintText { display: none; margin-top: 8px; font-size: 12px; opacity: 0.82; }
+  /* v11.9 PRO: Ultra-light Chromatic Edge Shot Feedback & Cinematic Match-Enter Fade */
+  #chromaEdgeOverlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 9; opacity: 0;
+    box-shadow: inset 14px 0 38px rgba(255, 70, 85, 0.55), inset -14px 0 38px rgba(56, 189, 248, 0.55);
+    transition: opacity 0.08s ease-out;
+  }
+  #enterFadeOverlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 40; opacity: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.65), rgba(2, 6, 23, 0.96));
+    transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+  }
   .card.narrow { max-width: 450px; }
   .brandTitle {
     font-size: clamp(34px, 5vw, 52px); font-weight: 900; letter-spacing: 5px; line-height: 1.02;
@@ -1258,6 +1269,8 @@
   <div class="tBtn" id="tReload">換彈</div>
 </div>
 
+<div id="chromaEdgeOverlay"></div>
+<div id="enterFadeOverlay"></div>
 <!-- Lobby / Title Screen -->
 <div id="menuOverlay" class="overlay show">
   <!-- Standalone Top-Right DLC Expansion Window: Attack on Titan -->
@@ -1270,7 +1283,7 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v11.8 PRO</div>
+    <div class="brandSub">SANDBOX ARENA • v11.9 PRO</div>
     <div id="careerBanner"></div>
   </div>
 
@@ -1508,7 +1521,7 @@ const CLASSES = {
     hp: 220, speedMult: 0.95, reloadMult: 1.0, dmgResist: 0.08, sniperDmgMult: 1.0,
     canDoubleJump: false, breathMax: 3.5, meleeKillHeal: 35,
     desc: 'HP 220 ｜ 移速 95%', perk: '🤠⚔️ 雙持左輪+刀・減傷8%・斬殺回35HP',
-    defaultLoadout: ['dualist', 'revolver', 'katana', 'medkit']
+    defaultLoadout: ['dualist', 'katana', 'katana', 'medkit']
   }
 };
 const CLASS_ORDER = ['infantry', 'sniper_cls', 'archer', 'brawler'];
@@ -5515,11 +5528,23 @@ function startMatch() {
   } else startRound();
   syncMobileTouchLabels();
   syncTopLeftKeyHints();
+  // v11.9 PRO: 0.35s cinematic enter-match transition (fade + FOV zoom-in punch!)
+  const efo = document.getElementById('enterFadeOverlay');
+  if (efo) {
+    efo.style.transition = 'none';
+    efo.style.opacity = '0.92';
+    void efo.offsetWidth;
+    efo.style.transition = 'opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1)';
+    efo.style.opacity = '0';
+  }
+  fovPunch = Math.max(fovPunch, 11.5);
   // Show concise mode-specific control tip right when entering combat (instead of cluttering lobby!)
   if (gameMode === 'titan') {
-    showToast('⚔️ 操作：左鍵揮刀/長按雙刺 ｜ E 衝刺 ｜ 右鍵 雙鉤 ｜ Q 雷槍 ｜ R 換刀', '#fed7aa');
+    showToast('⚔️ 操作：左鍵揮刀/長按雙刺 ｜ E/雙空白 衝刺 ｜ 右鍵 雙鉤 ｜ Q 雷槍 ｜ R 換刀', '#fed7aa');
+  } else if (selectedClass === 'brawler') {
+    showToast('🛡️ 操作：1 左輪射擊 ｜ 2 武士刀（左右鍵同按居合・左衝砍/右取消）｜ Q 醫療包 ｜ 雙空白 衝刺', '#7dd3fc');
   } else if (gameMode !== 'train') {
-    showToast('🎮 操作：右鍵開鏡/特技 ｜ E 衝刺 ｜ C 滑鏟 ｜ X 蹲下 ｜ B 換裝', '#7dd3fc');
+    showToast('🎮 操作：右鍵開鏡/特技 ｜ E/雙空白 衝刺 ｜ C 滑鏟 ｜ X 蹲下 ｜ B 換裝', '#7dd3fc');
   }
   requestLock();
 }
@@ -5918,6 +5943,11 @@ function fireGun(w, isFanShot = false) {
     }
   }
   if (anyHit) { showHitmarker(anyHead, anyKill); SFX.hit(anyHead, anyKill, hitComboCount); }
+  // v11.9 PRO: Ultra-light chromatic edge flash on gunshots (stronger on sniper/headshot/kill!)
+  if (DOM.chromaEdgeOverlay) {
+    DOM.chromaEdgeOverlay.style.opacity = anyKill ? '0.88' : anyHead ? '0.68' : (w.id === 'sniper' ? '0.52' : '0.26');
+    fxTimers.chromaEdge = anyHead || anyKill ? 0.14 : 0.08;
+  }
   if (player.ammo[w.id] <= 0 && player.reserve[w.id] > 0) startReload();
   updateAmmoHud();
 }
@@ -7250,6 +7280,17 @@ function startSlide() {
 }
 function tryJumpInput() {
   if (player.hp <= 0) return;
+  const nowSec = performance.now() * 0.001;
+  // v11.9 PRO: Double-tap Space within 0.28s triggers Dash in ALL modes!
+  if (nowSec - (player.lastSpaceTime || 0) < 0.28 && (player.dashCd || 0) <= 0) {
+    player.lastSpaceTime = 0;
+    if (gameMode === 'titan' && odmHook.active) {
+      releaseOdmHook();
+    }
+    doDash(24);
+    return;
+  }
+  player.lastSpaceTime = nowSec;
   if (gameMode === 'titan') {
     if (odmHook.aiming) { cancelOdmAim(); return; }
     if (odmHook.active) {
@@ -7339,10 +7380,10 @@ function updatePlayer(dt) {
     if (player.freezeTimer > 0) player.freezeTimer = Math.max(0, player.freezeTimer - dt);
     if (player.overchargeTimer > 0) player.overchargeTimer = Math.max(0, player.overchargeTimer - dt);
     const freezeSlow = player.freezeTimer > 0 ? 0.35 : 1.0;
-    const stanceSlow = player.iaidoStance ? 0.22 : (player.bowCharging ? 0.68 : 1.0);
+    const stanceSlow = player.iaidoStance ? 0.72 : (player.bowCharging ? 0.68 : 1.0);
     const boostMult = (player.overchargeTimer || 0) > 0 ? 1.15 : 1.0;
     const wMob = (getActiveWeapon().moveMult || 1.0) * (getActiveClass().speedMult || 1.0) * dirMult * freezeSlow * stanceSlow * boostMult * 1.2;
-    const maxSpd = (player.iaidoStance ? 2.6 : player.crouching ? (player.ads ? 4.4 : 5.6) : (player.ads ? 8.2 : sprinting ? 15.4 : 12.4)) * wMob;
+    const maxSpd = (player.crouching ? (player.ads ? 4.4 : 5.6) : (player.ads ? 8.2 : sprinting ? 15.4 : 12.4)) * wMob;
     const accel = player.grounded ? (player.crouching ? 52 : 84) : 22;
     const fric = player.grounded ? 11.5 : 1.2;
     if (player.iaidoTimer > 0) {
@@ -7945,7 +7986,7 @@ function cacheDomRefs() {
     'killFlash', 'comboDmg', 'killBadge',
     'crosshair', 's2Cd', 'enemyTag', 'enemyNameText', 'enemyHpFill', 'titanNapeMarker', 'titanNapeText', 'titanJpCallout', 'titanJpMain', 'titanJpSub', 'titanSlashFlash', 'jetStreamOverlay', 'slideBlurOverlay', 'bulletTimeOverlay', 'bulletTimeTag',
     'hitmarker', 'hitRing', 'bowChargeWrap', 'bowChargeFill', 'dmgVignette', 'healOverlay', 'deflectOverlay',
-    'chDot', 'chT', 'chB', 'chL', 'chR', 'teamAliveBar', 'taBlueTxt', 'taRedTxt', 'wLabel'
+    'chDot', 'chT', 'chB', 'chL', 'chR', 'teamAliveBar', 'taBlueTxt', 'taRedTxt', 'wLabel', 'chromaEdgeOverlay'
   ];
   ids.forEach(id => { DOM[id] = document.getElementById(id); });
   DOM._lastSpd = -1; DOM._lastScope = null; DOM._lastMoveState = '';
@@ -10557,9 +10598,16 @@ function updateScoreHud() {
   }
 }
 function updateHudSlots() {
+  const isBrawlerTrim = (selectedClass === 'brawler' && gameMode !== 'titan');
   for (let i = 0; i < 4; i++) {
+    const slotEl = document.getElementById(`slot${i}`);
+    if (isBrawlerTrim && i >= 2) {
+      slotEl.style.display = 'none';
+      continue;
+    }
+    slotEl.style.display = '';
     const disp = getWeaponDisplay(loadout[i], selectedClass);
-    document.getElementById(`slot${i}`).classList.toggle('active', player.activeSlot === i);
+    slotEl.classList.toggle('active', player.activeSlot === i);
     document.getElementById(`s${i}Ico`).textContent = disp.icon;
     document.getElementById(`s${i}Name`).textContent = disp.name;
   }
@@ -10876,7 +10924,8 @@ window.addEventListener('keydown', e => {
   if (appState !== 'playing') return;
   if (e.code === 'Space' && !e.repeat) tryJumpInput();
   if (e.code === 'Digit1') equipSlot(0); if (e.code === 'Digit2') equipSlot(1);
-  if (e.code === 'Digit3') equipSlot(2); if (e.code === 'Digit4') equipSlot(3);
+  if (e.code === 'Digit3' && !(selectedClass === 'brawler' && gameMode !== 'titan')) equipSlot(2);
+  if (e.code === 'Digit4' && !(selectedClass === 'brawler' && gameMode !== 'titan')) equipSlot(3);
   if (e.code === 'KeyR') startReload();
   if (e.code === 'KeyI' && !player.reloading) player.vmInspect = 1.0;
   if (e.code === 'KeyK' && gameMode === 'train') { matchStats = { shots: 0, hits: 0, headshots: 0, damage: 0, kills: 0, deflects: 0 }; resetWeaponAmmo(); updateAmmoHud(); updateScoreHud(); showToast('訓練數據已重置', '#38bdf8'); }
@@ -10985,7 +11034,11 @@ window.addEventListener('mouseup', e => {
   }
 });
 window.addEventListener('contextmenu', e => e.preventDefault());
-window.addEventListener('wheel', e => { if (appState === 'playing') equipSlot((player.activeSlot + (e.deltaY > 0 ? 1 : -1) + 4) % 4); }, { passive: true });
+window.addEventListener('wheel', e => {
+  if (appState !== 'playing') return;
+  const count = (selectedClass === 'brawler' && gameMode !== 'titan') ? 2 : 4;
+  equipSlot((player.activeSlot + (e.deltaY > 0 ? 1 : -1) + count) % count);
+}, { passive: true });
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
@@ -11955,6 +12008,7 @@ function animate(now) {
   // Frame-accurate overlay & muzzle timers (zero setTimeout flicker!)
   if (fxTimers.muzzle > 0) { fxTimers.muzzle -= rawDt; if (fxTimers.muzzle <= 0) { muzzleFlashMesh.visible = false; muzzleLight.intensity = 0; } }
   if (fxTimers.dmgVig > 0) { fxTimers.dmgVig -= rawDt; if (fxTimers.dmgVig <= 0 && DOM.dmgVignette) DOM.dmgVignette.style.opacity = '0'; }
+  if (fxTimers.chromaEdge > 0) { fxTimers.chromaEdge -= rawDt; if (fxTimers.chromaEdge <= 0 && DOM.chromaEdgeOverlay) DOM.chromaEdgeOverlay.style.opacity = '0'; }
   if (fxTimers.heal > 0) { fxTimers.heal -= rawDt; if (fxTimers.heal <= 0 && DOM.healOverlay) DOM.healOverlay.style.opacity = '0'; }
   if (fxTimers.deflect > 0) { fxTimers.deflect -= rawDt; if (fxTimers.deflect <= 0 && DOM.deflectOverlay) DOM.deflectOverlay.style.opacity = '0'; }
   if (fxTimers.hitRing > 0) { fxTimers.hitRing -= rawDt; if (fxTimers.hitRing <= 0 && DOM.hitRing) { DOM.hitRing.style.opacity = '0'; DOM.hitRing.style.transform = 'scale(0.6)'; } }
@@ -12119,18 +12173,68 @@ window.addEventListener('mousemove', e => {
   lobbyMouseY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
 });
 
+function makeMetalScratchBump() {
+  const cv = document.createElement('canvas');
+  cv.width = 256; cv.height = 256;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 420; i++) {
+    const x = Math.random() * 256, y = Math.random() * 256;
+    const len = 18 + Math.random() * 72;
+    const v = Math.random() > 0.5 ? 165 : 92;
+    ctx.strokeStyle = `rgba(${v},${v},${v},0.35)`;
+    ctx.lineWidth = 0.8 + Math.random() * 1.1;
+    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + len, y + (Math.random() - 0.5) * 6); ctx.stroke();
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 2);
+  return tex;
+}
+
 function initLobbyShowcase() {
   if (lobbyStageGroup) return;
   lobbyStageGroup = new THREE.Group();
   lobbyStageGroup.position.set(0, LOBBY_STAGE_Y, 0);
 
-  // Sleek dark hexagonal arena deck + glowing rim
+  // Sleek dark hexagonal arena deck with procedural brushed-metal scratch bump map!
+  const deckBump = makeMetalScratchBump();
   const deck = new THREE.Mesh(
     new THREE.CylinderGeometry(8.8, 9.6, 0.55, 6),
-    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.65 })
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.30, metalness: 0.72, bumpMap: deckBump, bumpScale: 0.035 })
   );
   deck.position.y = -0.28; deck.receiveShadow = true;
   lobbyStageGroup.add(deck);
+
+  // v11.9 PRO: Angled Volumetric Light Shafts descending behind heroes!
+  const shaftMat = new THREE.MeshBasicMaterial({
+    color: 0xe0f2fe, transparent: true, opacity: 0.075, side: THREE.DoubleSide,
+    depthWrite: false, blending: THREE.AdditiveBlending
+  });
+  [-4.2, 0.0, 4.2].forEach((sx, si) => {
+    const shaft = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 16), shaftMat);
+    shaft.position.set(sx, 6.2, -5.2 - si * 0.4);
+    shaft.rotation.set(0.18, 0, si === 0 ? 0.24 : si === 2 ? -0.24 : 0.04);
+    lobbyStageGroup.add(shaft);
+  });
+
+  // v11.9 PRO: Distant Foggy City Skyline Silhouette for AAA background depth!
+  const cityMat = new THREE.MeshBasicMaterial({ color: 0x0b1220, transparent: true, opacity: 0.82 });
+  const cityWinMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.25 });
+  const bldgHeights = [7, 12, 9, 15, 8, 13, 10, 16, 11, 8, 14, 9, 12, 7];
+  bldgHeights.forEach((bh, bi) => {
+    const bx = (bi - bldgHeights.length / 2 + 0.5) * 3.1;
+    const bz = -18.5 - (bi % 3) * 2.2;
+    const bw = 2.2 + (bi % 2) * 0.9;
+    const bm = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, 1.8), cityMat);
+    bm.position.set(bx, bh * 0.5 - 2.2, bz);
+    lobbyStageGroup.add(bm);
+    if (bi % 2 === 0) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.12, bh * 0.68, 1.85), cityWinMat);
+      strip.position.set(bx + bw * 0.22, bh * 0.5 - 1.8, bz);
+      lobbyStageGroup.add(strip);
+    }
+  });
 
   const deckRim = new THREE.Mesh(
     new THREE.RingGeometry(8.1, 8.55, 6),
@@ -12241,6 +12345,7 @@ function initLobbyShowcase() {
 
     // Customize signature 3D weapons per hero!
     const ud = av.userData;
+    if (ud.bodyMat) { ud.bodyMat.bumpMap = deckBump; ud.bodyMat.bumpScale = 0.02; ud.bodyMat.needsUpdate = true; }
     const fx = {};
     if (spec.id === 'infantry') {
       // Mount gleaming steel bayonet under rifle barrel!
@@ -12328,6 +12433,7 @@ function initLobbyShowcase() {
     av.rotation.y = Math.PI;
     if (av.userData.hpSprite) av.userData.hpSprite.visible = false;
     const ud = av.userData;
+    if (ud.bodyMat) { ud.bodyMat.bumpMap = deckBump; ud.bodyMat.bumpScale = 0.02; ud.bodyMat.needsUpdate = true; }
     // Remove standard rifle
     while (ud.gunGroup.children.length) ud.gunGroup.remove(ud.gunGroup.children[0]);
     const steelMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x38bdf8, emissiveIntensity: 0.22, roughness: 0.14, metalness: 0.94 });
