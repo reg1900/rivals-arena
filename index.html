@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>RIVALS ARENA v10.8 PRO — 第6關《瑪利亞奪還戰》獸之巨人×鎧之巨人雙BOSS</title>
+<title>RIVALS ARENA v10.9 PRO — 全模式滑鏟冷卻條・取消雙跳衝刺・弓箭氣流與下墜・冷凍冰牆</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -81,7 +81,7 @@
     will-change: transform;
   }
   #scopeReticle {
-    position: absolute; left: 50%; top: 50%; width: 42vh; height: 42vh;
+    position: absolute; left: 50%; top: 50%; width: 62vh; height: 62vh;
     transform: translate(-50%, -50%);
     will-change: transform;
   }
@@ -149,23 +149,16 @@
   }
   #arSightOverlay.open { opacity: 1; transform: scale(1); }
   #arSightFrame {
-    position: absolute; left: 50%; top: 50%; width: 28vh; height: 22vh;
+    position: absolute; left: 50%; top: 50%; width: 22vh; height: 18vh;
     transform: translate(-50%, -50%);
-    border-radius: 26% 26% 18% 18% / 28% 28% 20% 20%;
-    border: 4px solid rgba(15, 23, 42, 0.88);
-    box-shadow:
-      0 0 0 2px rgba(148, 163, 184, 0.36),
-      0 14px 36px rgba(2, 6, 23, 0.42),
-      inset 0 0 24px rgba(56, 189, 248, 0.08),
-      inset 0 0 0 1.5px rgba(255, 255, 255, 0.16);
-    background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.02) 0 65%, rgba(15, 23, 42, 0.14) 100%);
+    border-radius: 0;
+    border: none;
+    box-shadow: none;
+    background: none;
     will-change: transform;
   }
   #arSightFrame::before {
-    content: ''; position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%);
-    width: 48%; height: 12px; border-radius: 0 0 8px 8px;
-    background: linear-gradient(180deg, rgba(15, 23, 42, 0.92), rgba(30, 41, 59, 0.85));
-    border: 1.5px solid rgba(148, 163, 184, 0.3); border-top: none;
+    display: none;
   }
   .arTick { position: absolute; background: rgba(244, 63, 94, 0.55); border-radius: 1px; }
   .arTick.l { left: 10%; top: 50%; width: 10px; height: 1.5px; transform: translateY(-50%); }
@@ -623,6 +616,9 @@
   #dashTrack { margin-top: 8px; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; }
   #dashFill { height: 100%; width: 100%; background: linear-gradient(90deg, #a78bfa, #38bdf8); transition: width 0.08s linear; }
   #dashText { margin-top: 3px; font-size: 10px; font-weight: 800; letter-spacing: 0.7px; color: #cbd5e1; display: flex; justify-content: space-between; }
+  #slideTrack { margin-top: 5px; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; }
+  #slideFill { height: 100%; width: 100%; background: linear-gradient(90deg, #22d3ee, #4ade80); transition: width 0.08s linear; }
+  #slideText { margin-top: 2px; font-size: 10px; font-weight: 800; letter-spacing: 0.7px; color: #cbd5e1; display: flex; justify-content: space-between; }
 
   /* Bottom-center 4-Slot Loadout Bar */
   #slotBar { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 8px; pointer-events: auto; }
@@ -928,10 +924,10 @@
         <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
       </filter>
     </defs>
-    <!-- Solid pitch-black surround outside the keyhole -->
-    <path fill="#02050c" fill-rule="evenodd" d="M -2000 -2000 H 4000 V 4000 H -2000 Z M 876 720 A 202 202 0 1 1 1044 720 L 1094 930 Q 1096 942 1084 942 H 836 Q 824 942 826 930 Z"/>
+    <!-- Solid pitch-black surround outside the widened keyhole -->
+    <path fill="#02050c" fill-rule="evenodd" d="M -2000 -2000 H 4000 V 4000 H -2000 Z M 830 826 A 314 314 0 1 1 1090 826 L 1168 1030 Q 1172 1044 1156 1044 H 764 Q 748 1044 752 1030 Z"/>
     <!-- Crisp metallic golden keyhole inner rim -->
-    <path fill="none" stroke="#facc15" stroke-width="5" stroke-opacity="0.88" filter="url(#khGlow)" d="M 876 720 A 202 202 0 1 1 1044 720 L 1094 930 Q 1096 942 1084 942 H 836 Q 824 942 826 930 Z"/>
+    <path fill="none" stroke="#facc15" stroke-width="5" stroke-opacity="0.88" filter="url(#khGlow)" d="M 830 826 A 314 314 0 1 1 1090 826 L 1168 1030 Q 1172 1044 1156 1044 H 764 Q 748 1044 752 1030 Z"/>
   </svg>
   <div id="scopeReticle">
     <div class="scopeRing"></div>
@@ -1083,6 +1079,8 @@
     </div>
     <div id="dashTrack"><div id="dashFill"></div></div>
     <div id="dashText"><span id="dashHint">E 衝刺 / C 滑鏟 / X 蹲下</span><span id="dashLabel">READY</span></div>
+    <div id="slideTrack"><div id="slideFill"></div></div>
+    <div id="slideText"><span id="slideHint">C 滑鏟冷卻</span><span id="slideLabel">READY</span></div>
   </div>
 
   <div id="slotBar">
@@ -1118,7 +1116,7 @@
 <div id="menuOverlay" class="overlay show">
   <div class="card">
     <div class="brandTitle">RIVALS ARENA</div>
-    <div class="brandSub">Three.js PBR Pro • v10.8 PRO • 新增第6關：獸之巨人（5連散彈投石）× 鎧之巨人雙BOSS！</div>
+    <div class="brandSub">Three.js PBR Pro • v10.9 PRO • 滑鏟冷卻條・弓箭三段氣流與真實下墜・冷凍槍部署冰牆！</div>
     <div id="careerBanner"></div>
 
     <div class="rowGroup">
@@ -1368,7 +1366,7 @@ const WEAPONS = {
   sniper: {
     id: 'sniper', slot: 0, name: '狙擊槍', en: 'KEY SNIPER', icon: '🎯', stat: '爆頭150一擊・零衰減',
     type: 'hitscan', dmg: 56, headMult: 2.70, fireRate: 1.12, mag: 5, reserve: 25, reload: 1.95,
-    spread: 0.045, adsSpread: 0.0003, recoilY: 0.052, recoilX: 0.006, adsFov: 25, auto: false,
+    spread: 0.045, adsSpread: 0.0003, recoilY: 0.052, recoilX: 0.006, adsFov: 38, auto: false,
     scope: true, pellets: 1, range: 210, moveMult: 0.94, equipSpeed: 9.5,
     tracerColor: 0xfbbf24, color: 0x1e293b, accent: 0xf59e0b, shake: 0.0250
   },
@@ -1394,9 +1392,9 @@ const WEAPONS = {
     moveMult: 0.86, equipSpeed: 8.0, tracerColor: 0xfacc15, color: 0x1e293b, accent: 0xf59e0b, shake: 0.0068
   },
   bow: {
-    id: 'bow', slot: 0, name: '蓄力戰弓', en: 'TACTICAL BOW', icon: '🏹', stat: '長按蓄力・爆頭158一箭',
+    id: 'bow', slot: 0, name: '蓄力戰弓', en: 'TACTICAL BOW', icon: '🏹', stat: '3段氣流蓄力爆破・右鍵拉近瞄準・真實拋物線下墜',
     type: 'bow', dmg: 40, maxDmg: 76, headMult: 2.08, fireRate: 0.42, chargeTime: 0.56, mag: 12, reserve: 48, reload: 1.25,
-    speedMin: 52, speedMax: 118, recoilY: 0.014, recoilX: 0.003, adsFov: 60, auto: false,
+    speedMin: 52, speedMax: 118, recoilY: 0.014, recoilX: 0.003, adsFov: 42, auto: false,
     moveMult: 1.07, equipSpeed: 17.5, tracerColor: 0x38bdf8, color: 0x1e293b, accent: 0x22d3ee, shake: 0.009
   },
   dualist: {
@@ -1454,7 +1452,7 @@ const WEAPONS = {
     moveMult: 1.12, equipSpeed: 19.0, color: 0xe2e8f0, accent: 0x0ea5e9
   },
   knife: {
-    id: 'knife', slot: 2, name: '小刀', en: 'KNIFE', icon: '🔪', stat: '最速移動+15%・寬判定・背刺150',
+    id: 'knife', slot: 2, name: '刺刀', en: 'BAYONET', icon: '🔪', stat: '步槍戰術刺刀・+15%移速・背刺150',
     type: 'melee', dmg: 64, fireRate: 0.27, reach: 4.5, backstabDmg: 150,
     moveMult: 1.15, equipSpeed: 22.0, color: 0x94a3b8, accent: 0xf43f5e
   },
@@ -4578,10 +4576,10 @@ const player = {
   pos: new THREE.Vector3(0, 0, 29), vel: new THREE.Vector3(),
   yaw: 0, pitch: 0, grounded: true, coyote: 0, jumpBuf: 0,
   eyeH: 1.78, targetEyeH: 1.78, hp: MAX_PLAYER_HP, trailHp: MAX_PLAYER_HP, maxHp: MAX_PLAYER_HP,
-  sliding: false, slideTimer: 0, slideCd: 0, maxSlideCd: 2.4, jetCd: 0, lastSpaceTime: 0, slideDir: new THREE.Vector3(), crouching: false,
+  sliding: false, slideTimer: 0, slideCd: 0, maxSlideCd: 1.8, jetCd: 0, lastSpaceTime: 0, slideDir: new THREE.Vector3(), crouching: false,
   airJumpsLeft: 0, bowCharging: false, bowCharge: 0, titanCharging: false, titanCharge: 0, _titanChargeStage: 0, titanSwingSide: -1, titanLastAttack: 'slash', titanThrustAnim: 0, freezeTimer: 0, overchargeTimer: 0,
   odmGas: 100, bladeDur: 6, maxBladeDur: 6, bladeSwapTimer: 0, bladeHeat: 0, bladeHeatDecay: 0, thunderSpears: 0, maxThunderSpears: 2,
-  dashCd: 0, maxDashCd: 2.1, deflectTimer: 0, deflectCd: 0,
+  dashCd: 0, maxDashCd: 2.4, deflectTimer: 0, deflectCd: 0,
   activeSlot: 0, ammo: {}, reserve: {}, utilQty: 2,
   fireCd: 0, fanCount: 0, burstRem: 0, burstTimer: 0,
   reloading: false, reloadTimer: 0, reloadDur: 1, reloadStage: 0,
@@ -4754,6 +4752,7 @@ function clearDynamicFX() {
   if (typeof titanBoulders !== 'undefined') { while (titanBoulders.length) scene.remove(titanBoulders.pop().mesh); }
   while (smokes.length) disposeSmokeCloud(smokes.pop());
   while (fireZones.length) disposeFireZone(fireZones.pop());
+  clearFreezeWalls();
   fxTimers.muzzle = fxTimers.dmgVig = fxTimers.heal = fxTimers.deflect = fxTimers.hitRing = fxTimers.sniperKick = fxTimers.killFlash = fxTimers.killBadge = fxTimers.comboDmg = fxTimers.hitConfirm = fxTimers.slash = fxTimers.jpCallout = fxTimers.slashFlash = fxTimers.jetStream = 0;
   hitComboCount = 0; hitComboDmg = 0;
   meleeSlashMesh.visible = false;
@@ -5150,7 +5149,7 @@ function resetPositionsForRound() {
     releaseOdmHook(); odmHook.aiming = false; odmPreviewArc.visible = false; odmAnchorRing.visible = false;
     updateAmmoHud();
   }
-  else { clearTrainingTargets(); clearFfaBots(); clearTitans(); player.maxDashCd = 2.1; }
+  else { clearTrainingTargets(); clearFfaBots(); clearTitans(); player.maxDashCd = 2.4; }
   resetPowerCoreForRound();
 }
 
@@ -5747,7 +5746,7 @@ function releaseBowArrow() {
   scene.add(mesh);
   arrows.push({
     mesh, vel: dir.clone().multiplyScalar(spd), dmg, headMult: w.headMult || 2.08,
-    life: 2.8, gravity: tier === 3 ? 4.2 : tier === 2 ? 8.5 : 14.0,
+    life: 2.8, gravity: tier === 3 ? 8.5 : tier === 2 ? 12.5 : 18.5,
     charge, tier, splashRad, hitPad, customMat: tier >= 2 ? arrowMat : null
   });
   SFX.bowRelease(charge);
@@ -6144,6 +6143,144 @@ function throwUtilityFrom(origin, dir, type, isEnemy = false) {
   });
   SFX.melee();
 }
+// v10.9 PRO: Solid Deployable Freeze Ice Wall (blocks vision/bullets & freezes nearby enemies!)
+const freezeWalls = [];
+function spawnFreezeWall(hitPt, shotDir) {
+  const fy = getFloorY(hitPt.x, hitPt.z, hitPt.y + 0.8);
+  const w = 5.2, h = 3.2, d = 0.72;
+  const yaw = Math.atan2(shotDir.x, shotDir.z);
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0x7dd3fc, emissive: 0x0284c7, emissiveIntensity: 0.45,
+    transparent: true, opacity: 0.76, roughness: 0.08, metalness: 0.18
+  });
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  mesh.position.set(hitPt.x, fy + h * 0.5, hitPt.z);
+  mesh.rotation.y = yaw;
+  mesh.castShadow = true; mesh.receiveShadow = true;
+  scene.add(mesh);
+  // Register world-aligned bounding box in solids so players & bullets collide solidly!
+  const alongX = Math.abs(Math.cos(yaw)) * (w * 0.5) + Math.abs(Math.sin(yaw)) * (d * 0.5);
+  const alongZ = Math.abs(Math.sin(yaw)) * (w * 0.5) + Math.abs(Math.cos(yaw)) * (d * 0.5);
+  const solidBox = {
+    minX: hitPt.x - alongX, maxX: hitPt.x + alongX,
+    minY: fy, maxY: fy + h,
+    minZ: hitPt.z - alongZ, maxZ: hitPt.z + alongZ
+  };
+  solids.push(solidBox);
+  freezeWalls.push({ mesh, mat, solidBox, pos: new THREE.Vector3(hitPt.x, fy, hitPt.z), life: 7.0, maxLife: 7.0, tick: 0 });
+  spawnSparks(new THREE.Vector3(hitPt.x, fy + 1.4, hitPt.z), 0xbae6fd, 18, 9);
+  spawnImpactRing(new THREE.Vector3(hitPt.x, fy + 0.25, hitPt.z), 0x38bdf8, 3.0);
+  showToast('🧊 已部署實體冰牆！靠近的敵人會被凍結！', '#7dd3fc');
+}
+function clearFreezeWalls() {
+  while (freezeWalls.length) {
+    const fw = freezeWalls.pop();
+    scene.remove(fw.mesh);
+    if (fw.mesh.geometry) fw.mesh.geometry.dispose();
+    if (fw.mat) fw.mat.dispose();
+    const idx = solids.indexOf(fw.solidBox);
+    if (idx >= 0) solids.splice(idx, 1);
+  }
+}
+// v10.9 PRO: Live 3D Parabolic Trajectory Preview Arc for Utility Throwables (grenade/smoke/molotov/flash/freeze)
+const UTIL_ARC_SEGS = 22;
+const utilPreviewArc = (() => {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((UTIL_ARC_SEGS + 1) * 3), 3));
+  const mat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.82 });
+  const line = new THREE.Line(geo, mat);
+  line.frustumCulled = false; line.visible = false;
+  scene.add(line);
+  return line;
+})();
+const utilLandRing = (() => {
+  const m = new THREE.Mesh(
+    new THREE.RingGeometry(0.45, 0.72, 24),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.78 })
+  );
+  m.rotation.x = -Math.PI / 2; m.visible = false; scene.add(m);
+  return m;
+})();
+function updateUtilTrajectoryPreview() {
+  const w = getActiveWeapon();
+  if (appState !== 'playing' || gameMode === 'titan' || !w || w.type !== 'utility' || w.id === 'medkit' || player.utilQty <= 0 || player.hp <= 0) {
+    utilPreviewArc.visible = false; utilLandRing.visible = false; return;
+  }
+  const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+  const start = camera.position.clone().addScaledVector(dir, 0.75);
+  const col = w.id === 'freeze' ? 0x7dd3fc : w.id === 'molotov' ? 0xf97316 : w.id === 'smoke' ? 0xe2e8f0 : w.id === 'flash' ? 0xfef08a : 0xf43f5e;
+  utilPreviewArc.material.color.setHex(col);
+  utilLandRing.material.color.setHex(col);
+  const posAttr = utilPreviewArc.geometry.attributes.position;
+  let endPt = start.clone();
+  if (w.id === 'freeze') {
+    const wHit = raycastWorld(camera.position, dir, w.range || 68);
+    endPt = wHit ? wHit.point.clone() : camera.position.clone().addScaledVector(dir, Math.min(34, w.range || 68));
+    for (let i = 0; i <= UTIL_ARC_SEGS; i++) {
+      const f = i / UTIL_ARC_SEGS;
+      posAttr.setXYZ(i, start.x + (endPt.x - start.x) * f, start.y + (endPt.y - start.y) * f, start.z + (endPt.z - start.z) * f);
+    }
+  } else {
+    const spd = w.id === 'molotov' ? 25 : 22;
+    const vel = dir.clone().multiplyScalar(spd).add(new THREE.Vector3(0, 5.5, 0));
+    const grav = 22.0;
+    const p = start.clone();
+    let hit = false;
+    for (let i = 0; i <= UTIL_ARC_SEGS; i++) {
+      posAttr.setXYZ(i, p.x, p.y, p.z);
+      if (!hit) {
+        const dtS = 0.065;
+        const next = p.clone().addScaledVector(vel, dtS);
+        vel.y -= grav * dtS;
+        if (next.y <= 0.08) { next.y = 0.08; hit = true; endPt.copy(next); }
+        else { endPt.copy(next); }
+        p.copy(next);
+      }
+    }
+  }
+  posAttr.needsUpdate = true;
+  utilPreviewArc.visible = true;
+  utilLandRing.visible = true;
+  utilLandRing.position.set(endPt.x, Math.max(0.12, endPt.y), endPt.z);
+}
+function updateFreezeWalls(dt) {
+  for (let i = freezeWalls.length - 1; i >= 0; i--) {
+    const fw = freezeWalls[i];
+    fw.life -= dt; fw.tick -= dt;
+    if (fw.life <= 0) {
+      scene.remove(fw.mesh);
+      if (fw.mesh.geometry) fw.mesh.geometry.dispose();
+      if (fw.mat) fw.mat.dispose();
+      const idx = solids.indexOf(fw.solidBox);
+      if (idx >= 0) solids.splice(idx, 1);
+      freezeWalls.splice(i, 1);
+      continue;
+    }
+    if (fw.life < 1.8) fw.mat.opacity = 0.76 * (fw.life / 1.8);
+    if (fw.tick <= 0 && appState === 'playing') {
+      fw.tick = 0.35;
+      const fRad = 3.6;
+      if (isDuelActive() && enemy.alive && remoteTeam() !== myTeam() && Math.hypot(enemy.pos.x - fw.pos.x, enemy.pos.z - fw.pos.z) < fRad) {
+        enemy.freezeTimer = Math.max(enemy.freezeTimer || 0, 1.8);
+        spawnSparks(new THREE.Vector3(enemy.pos.x, enemy.pos.y + 1.4, enemy.pos.z), 0x7dd3fc, 4, 4.5);
+      }
+      if (isDuelActive() && (gameMode === 'pvp' || sim3v3Active)) {
+        pvpBots.forEach(b => {
+          if (b.alive && b.team !== myTeam() && Math.hypot(b.pos.x - fw.pos.x, b.pos.z - fw.pos.z) < fRad) {
+            b.freezeTimer = Math.max(b.freezeTimer || 0, 1.8);
+          }
+        });
+      }
+      if (gameMode === 'ffa') {
+        ffaBots.forEach(fb => {
+          if (fb.alive && Math.hypot(fb.pos.x - fw.pos.x, fb.pos.z - fw.pos.z) < fRad) {
+            fb.freezeTimer = Math.max(fb.freezeTimer || 0, 1.8);
+          }
+        });
+      }
+    }
+  }
+}
 function fireFreezeRay(uw) {
   const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
   const muzzle = getMuzzleWorldPos();
@@ -6154,6 +6291,7 @@ function fireFreezeRay(uw) {
   const fDur = uw.freezeDur || 2.2;
   const fDmg = uw.dmg || 18;
   SFX.freeze();
+  spawnFreezeWall(endPt, forward);
   player.shakeAmt = Math.max(player.shakeAmt, 0.012);
   if (isDuelActive()) {
     const canHitRemote = enemy.alive && !(gameMode === 'pvp' && remoteTeam() === myTeam());
@@ -6718,7 +6856,7 @@ function showSpeedLines(dur = 0.25) {
 }
 function startSlide() {
   if (player.sliding) return;
-  if (gameMode === 'titan' && player.slideCd > 0) {
+  if (player.slideCd > 0) {
     SFX.empty();
     showToast(`⏳ 滑鏟冷卻中… (${player.slideCd.toFixed(1)}s)`, '#fbbf24');
     return;
@@ -6726,10 +6864,8 @@ function startSlide() {
   const mv = getMoveInputVector();
   if (mv.lengthSq() < 0.01 && Math.hypot(player.vel.x, player.vel.z) < 3) return;
   player.sliding = true; player.crouching = false; player.slideTimer = 0.56;
-  if (gameMode === 'titan') {
-    player.slideCd = player.maxSlideCd;
-    player.odmGas = Math.max(0, player.odmGas - 8);
-  }
+  player.slideCd = player.maxSlideCd;
+  if (gameMode === 'titan') player.odmGas = Math.max(0, player.odmGas - 8);
   player.slideDir.copy(mv.lengthSq() > 0.01 ? mv : new THREE.Vector3(player.vel.x, 0, player.vel.z).normalize());
   const cMob = (getActiveClass().speedMult || 1.0);
   player.vel.x = player.slideDir.x * 18.8 * cMob; player.vel.z = player.slideDir.z * 18.8 * cMob;
@@ -6737,51 +6873,15 @@ function startSlide() {
 }
 function tryJumpInput() {
   if (player.hp <= 0) return;
-  const nowMs = performance.now();
   if (gameMode === 'titan') {
     if (odmHook.aiming) { cancelOdmAim(); return; }
     if (odmHook.active) {
       releaseOdmHook();
       player.vel.y = Math.max(player.vel.y, 9.6);
-      player.lastSpaceTime = nowMs;
       SFX.jump(1.1);
       showToast('✂️ 已中斷鋼索脫鉤！', '#38bdf8');
       return;
     }
-    // Double-Tap Spacebar (or 2nd Spacebar in mid-air!) -> PURE ODM Waist Gas Jet Boost (NO jump sound!)
-    const isDoubleTap = (nowMs - (player.lastSpaceTime || 0)) < 460 || !player.grounded;
-    if (isDoubleTap && !player.grounded) {
-      if (player.jetCd > 0) {
-        SFX.empty();
-        showToast(`⏳ 噴氣冷卻中… (${player.jetCd.toFixed(1)}s)`, '#fbbf24');
-        return;
-      }
-      if (player.odmGas < 16) {
-        SFX.empty();
-        showToast('⛽ 氣體不足無法噴氣前衝！', '#fb7185');
-        return;
-      }
-      player.jetCd = 1.2;
-      player.odmGas = Math.max(0, player.odmGas - 18);
-      player.lastSpaceTime = 0;
-      const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
-      player.vel.x = fwd.x * 30.5;
-      player.vel.z = fwd.z * 30.5;
-      player.vel.y = Math.max(4.8, fwd.y * 18 + 5.2);
-      player.grounded = false;
-      odmHook.recoilL = 1.0; odmHook.recoilR = 1.0;
-      if (odmHook.inBulletTime) endOdmBulletTime();
-      camera.updateMatrixWorld();
-      // Dramatic visible pressurized white-cyan gas jet stream erupting from BOTH waist thrusters!
-      spawnSparks(new THREE.Vector3(-0.44, -0.42, -0.45).applyMatrix4(camera.matrixWorld), 0xf8fafc, 16, 9.5);
-      spawnSparks(new THREE.Vector3( 0.44, -0.42, -0.45).applyMatrix4(camera.matrixWorld), 0x38bdf8, 16, 9.5);
-      if (DOM.jetStreamOverlay) { DOM.jetStreamOverlay.style.opacity = '0.96'; fxTimers.jetStream = 0.38; }
-      fovPunch = Math.max(fovPunch, 9.5);
-      SFX.odmJet(); showSpeedLines(0.48);
-      showToast('💨 高壓氣體噴射前衝！', '#38bdf8');
-      return;
-    }
-    player.lastSpaceTime = nowMs;
   }
   if (player.grounded || player.coyote > 0) {
     player.jumpBuf = 0.14;
@@ -7060,6 +7160,16 @@ function updatePlayer(dt) {
       DOM.bowChargeWrap.style.opacity = '1';
       DOM.bowChargeFill.style.width = `${Math.round(player.bowCharge * 100)}%`;
       DOM.bowChargeFill.style.background = bStage === 3 ? 'linear-gradient(90deg, #f97316, #f43f5e)' : bStage === 2 ? 'linear-gradient(90deg, #38bdf8, #facc15)' : '#38bdf8';
+    }
+    // v10.9 PRO: 3-Stage Intensifying Airflow Particle Stream around the bow arrow while charging!
+    camera.updateMatrixWorld();
+    const arrowTipW = new THREE.Vector3(0.22, -0.14, -0.95).applyMatrix4(camera.matrixWorld);
+    if (bStage === 1 && Math.random() < 0.38) {
+      spawnSparks(arrowTipW, 0xbae6fd, 1, 2.2);
+    } else if (bStage === 2 && Math.random() < 0.72) {
+      spawnSparks(arrowTipW, Math.random() < 0.5 ? 0x38bdf8 : 0xfacc15, 2, 4.4);
+    } else if (bStage === 3) {
+      spawnSparks(arrowTipW, Math.random() < 0.5 ? 0xfef08a : 0xf43f5e, 3, 6.8);
     }
   } else {
     if (player.bowCharging && aw.type !== 'bow') { player.bowCharging = false; player.bowCharge = 0; player._bowStage = 0; }
@@ -7404,7 +7514,7 @@ function updatePlayer(dt) {
 const DOM = {};
 function cacheDomRefs() {
   const ids = [
-    'hpNum', 'hpFill', 'hpTrail', 'dashFill', 'dashLabel', 'dashHint', 'roundTimer', 'spdBadge',
+    'hpNum', 'hpFill', 'hpTrail', 'dashFill', 'dashLabel', 'dashHint', 'slideFill', 'slideLabel', 'roundTimer', 'spdBadge',
     'fpsBadge', 'moveState', 'reloadTrack', 'reloadFill', 'lowHpPulse', 'flashOverlay',
     'scopeOverlay', 'scopeReticle', 'scopeDist', 'scopeAmmo', 'scopeBreath', 'scopeBoltTrack', 'scopeBoltFill', 'sniperShock',
     'arSightOverlay', 'arSightFrame', 'ffaBoard', 'ffaBoardRows', 'ffaRespawnOverlay', 'ffaRespawnCd',
@@ -9958,7 +10068,8 @@ function updateAmmoHud() {
   }
   const mobPct = Math.round(((w.moveMult || 1.0) - 1.0) * 100);
   const mobTag = mobPct > 0 ? ` • +${mobPct}% SPD` : mobPct < 0 ? ` • ${mobPct}% SPD` : '';
-  document.getElementById('wLabel').textContent = w.en + mobTag;
+  const dualTag = w.dualBlade ? ' • 左鍵射擊 ｜ 右鍵戰刃斬擊' : w.type === 'bow' ? ' • 右鍵拉近 ｜ 3段蓄力下墜' : '';
+  document.getElementById('wLabel').textContent = (w.dualBlade ? '🤠⚔️ 左輪＋戰刃' : w.en) + dualTag + mobTag;
   if (w.type === 'hitscan' || w.type === 'rocket' || w.type === 'bow') {
     const cur = player.ammo[w.id] || 0, res = player.reserve[w.id] || 0;
     ac.innerHTML = `${cur} <span class="res">/ ${res}</span>`;
@@ -10514,8 +10625,8 @@ function updateModeUI(m) {
   if (lht) {
     if (m === 'titan') {
       lht.textContent = isTouchDevice()
-        ? '⚔️ 討伐巨人操作：左搖桿移動｜拖曳空白畫面轉視角｜揮刀鍵輕點左劈右劈、長按雙刺｜鉤爪鍵射雙鉤｜雷槍鍵(命中3秒引爆)｜連按兩下跳躍噴氣前衝'
-        : '⚔️ 討伐巨人按鍵：左鍵 揮刀（輕點左劈右劈／長按蓄力雙刺）｜ 右鍵 / E 雙鉤牽引（左鉤→右鉤）｜ Q 發射雷槍（命中3秒引爆）｜ R 換刀刃 ｜ 空白鍵 跳躍（連按兩下噴氣前衝）｜ C 滑鏟';
+        ? '⚔️ 討伐巨人操作：左搖桿移動｜拖曳空白畫面轉視角｜揮刀鍵輕點左劈右劈、長按雙刺｜鉤爪鍵射雙鉤｜雷槍鍵(命中3秒引爆)｜空白鍵跳躍'
+        : '⚔️ 討伐巨人按鍵：左鍵 揮刀（輕點左劈右劈／長按蓄力雙刺）｜ 右鍵 / E 雙鉤牽引（左鉤→右鉤）｜ Q 發射雷槍（命中3秒引爆）｜ R 換刀刃 ｜ 空白鍵 跳躍｜ C 滑鏟';
       lht.style.color = '#fed7aa';
     } else {
       lht.textContent = isTouchDevice()
@@ -10786,6 +10897,8 @@ function animate(now) {
     updateTitans(dt);
     updatePowerCore(dt);
     updateThunderSpearCrate(dt);
+    updateFreezeWalls(dt);
+    updateUtilTrajectoryPreview();
     if (gameMode === 'pvp' && net.isHost && net.connected && hostHeardGuestRound !== roundId && roundStartRetryTimer > 0) {
       roundStartRetryTimer -= rawDt;
       if (roundStartRetryTimer <= 0) {
@@ -10844,6 +10957,8 @@ function animate(now) {
     updateTitans(dt);
     updatePowerCore(dt);
     updateThunderSpearCrate(dt);
+    updateFreezeWalls(dt);
+    updateUtilTrajectoryPreview();
     updateDeathCamera(rawDt);
     roundEndTimer -= rawDt;
     if (roundEndTimer <= 0) {
@@ -10951,10 +11066,11 @@ function animate(now) {
     if (hitDone || wHit || ar.life <= 0) {
       const blastPt = impactPos || (wHit ? wHit.point.clone() : ar.mesh.position.clone());
       if (ar.splashRad > 0 && (hitDone || wHit)) {
-        // Stage 2 (3.8m) & Stage 3 (6.5m) Charged Arrow Explosive Shockwave!
+        // v10.9 PRO: TRUE-SCALE Explosive Blast Ring matching EXACT splashRad (3.8m Stage 2 / 6.5m Stage 3)!
         const isS3 = ar.tier === 3;
-        spawnImpactRing(blastPt, isS3 ? 0xf43f5e : 0xfacc15, ar.splashRad * 0.55);
-        spawnSparks(blastPt, isS3 ? 0xf97316 : 0x38bdf8, isS3 ? 24 : 14, isS3 ? 14 : 9);
+        spawnImpactRing(blastPt, isS3 ? 0xf43f5e : 0xfacc15, ar.splashRad);
+        spawnImpactRing(blastPt.clone().add(new THREE.Vector3(0, 0.25, 0)), isS3 ? 0xfef08a : 0x38bdf8, ar.splashRad * 0.62);
+        spawnSparks(blastPt, isS3 ? 0xf97316 : 0x38bdf8, isS3 ? 28 : 16, isS3 ? 16 : 10);
         SFX.explode(isS3 ? 0.55 : 0.30);
         const splashDmgBase = Math.round(ar.dmg * (isS3 ? 0.75 : 0.58));
         if (isDuelActive()) {
@@ -11288,6 +11404,16 @@ function animate(now) {
       if (dashStr !== DOM._lastDashStr) { DOM._lastDashStr = dashStr; DOM.dashLabel.textContent = dashStr; }
       const hintStr = player.overchargeTimer > 0 ? '⚡ 高地核心超頻加速 (+15% SPD)' : 'E 衝刺 / C 滑鏟 / X 蹲下';
       if (hintStr !== DOM._lastDashHint && DOM.dashHint) { DOM._lastDashHint = hintStr; DOM.dashHint.textContent = hintStr; }
+    }
+    // v10.9 PRO: Dedicated ALL-MODE Slide Cooldown Indicator Bar!
+    if (DOM.slideFill && DOM.slideLabel) {
+      const sRatio = player.slideCd <= 0.05 ? 1 : Math.max(0, 1 - player.slideCd / (player.maxSlideCd || 1.8));
+      DOM.slideFill.style.width = `${Math.round(sRatio * 100)}%`;
+      DOM.slideFill.style.background = player.slideCd <= 0.05
+        ? 'linear-gradient(90deg, #22d3ee, #4ade80)'
+        : 'linear-gradient(90deg, #f59e0b, #fb923c)';
+      const sStr = player.slideCd <= 0.05 ? 'READY' : `${player.slideCd.toFixed(1)}s`;
+      if (sStr !== DOM._lastSlideStr) { DOM._lastSlideStr = sStr; DOM.slideLabel.textContent = sStr; }
     }
     if (hitmarkerTimer > 0) {
       hitmarkerTimer -= rawDt;
