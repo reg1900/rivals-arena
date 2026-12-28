@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v12.3 PRO — 橫放居合・重甲飯糰動畫・3顆手雷珠狀拋物線・純淨冷凍槍・匕首突刺・受擊方向</title>
+<title>沙盒戰場 v12.4 PRO — 衝刺即居合斬・弓箭手無衝刺・垂直拋物線投擲・2.5秒介紹・紅標警戒</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -870,6 +870,18 @@
     background: radial-gradient(circle at 50% 50%, rgba(15, 23, 42, 0.65), rgba(2, 6, 23, 0.96));
     transition: opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1);
   }
+  /* v12.4 PRO: Roblox RIVALS-style Crimson Threat / Proximity / Aim-Lock Alert Indicator */
+  #threatAlertBadge {
+    position: fixed; left: 50%; top: calc(50% - 82px); transform: translateX(-50%) scale(0.92);
+    z-index: 8; pointer-events: none; opacity: 0;
+    padding: 4px 14px; border-radius: 999px;
+    background: rgba(153, 27, 27, 0.88);
+    border: 1.5px solid #ff4655;
+    color: #fff; font-size: 13px; font-weight: 900; letter-spacing: 1.2px;
+    box-shadow: 0 0 22px rgba(255, 70, 85, 0.72);
+    transition: opacity 0.12s, transform 0.12s;
+  }
+  #threatAlertBadge.show { opacity: 1; transform: translateX(-50%) scale(1.0); }
   .card.narrow { max-width: 450px; }
   .brandTitle {
     font-size: clamp(34px, 5vw, 52px); font-weight: 900; letter-spacing: 5px; line-height: 1.02;
@@ -1244,7 +1256,7 @@
     <div id="slideText"><span id="slideHint">C 滑鏟冷卻</span><span id="slideLabel">READY</span></div>
     <div id="iaidoWrap">
       <div id="iaidoTrack"><div id="iaidoFill"></div></div>
-      <div id="iaidoText"><span>⚔️ 居合斬冷卻（中鍵 / 雙鍵）</span><span id="iaidoLabel">READY</span></div>
+      <div id="iaidoText"><span>⚔️ 居合斬冷卻（E / 雙空白）</span><span id="iaidoLabel">READY</span></div>
     </div>
   </div>
 
@@ -1279,6 +1291,7 @@
 
 <div id="chromaEdgeOverlay"></div>
 <div id="enterFadeOverlay"></div>
+<div id="threatAlertBadge">▲ 敵人接近 / 鎖定！</div>
 <!-- Lobby / Title Screen -->
 <div id="menuOverlay" class="overlay show">
   <!-- Standalone Top-Right DLC Expansion Window: Attack on Titan -->
@@ -1291,7 +1304,7 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v12.3 PRO</div>
+    <div class="brandSub">SANDBOX ARENA • v12.4 PRO</div>
     <div id="careerBanner"></div>
   </div>
 
@@ -5576,13 +5589,15 @@ function startMatch() {
     efo.style.opacity = '0';
   }
   fovPunch = Math.max(fovPunch, 11.5);
-  // Show concise mode-specific control tip right when entering combat (instead of cluttering lobby!)
+  // Show concise mode-specific control tip for 2.5s right when entering combat!
   if (gameMode === 'titan') {
-    showToast('⚔️ 操作：左鍵揮刀/長按雙刺 ｜ E/雙空白 衝刺 ｜ 右鍵 雙鉤 ｜ Q 雷槍 ｜ R 換刀', '#fed7aa');
+    showToast('⚔️ 操作：左鍵揮刀/長按雙刺 ｜ E/雙空白 衝刺 ｜ 右鍵 雙鉤 ｜ Q 雷槍 ｜ R 換刀', '#fed7aa', 2500);
   } else if (selectedClass === 'brawler') {
-    showToast('🛡️ 操作：1 左輪射擊 ｜ 2 武士刀（左右鍵同按居合・左衝砍/右取消）｜ Q 醫療包 ｜ 雙空白 衝刺', '#7dd3fc');
+    showToast('🛡️ 操作：1 左輪射擊 ｜ 2 武士刀 ｜ E/雙空白 直接衝刺居合斬 ｜ 3/Q 吃飯糰', '#7dd3fc', 2500);
+  } else if (selectedClass === 'archer') {
+    showToast('🏹 操作：左鍵蓄力戰弓 ｜ 雙跳（無衝刺）｜ 2 雙飛刀 ｜ 3 匕首 ｜ Q 冷凍槍', '#7dd3fc', 2500);
   } else if (gameMode !== 'train') {
-    showToast('🎮 操作：右鍵開鏡/特技 ｜ E/雙空白 衝刺 ｜ C 滑鏟 ｜ X 蹲下 ｜ B 換裝', '#7dd3fc');
+    showToast('🎮 操作：右鍵開鏡/特技 ｜ E/雙空白 衝刺 ｜ C 滑鏟 ｜ X 蹲下 ｜ Q 道具（按住瞄準）', '#7dd3fc', 2500);
   }
   requestLock();
 }
@@ -6545,7 +6560,19 @@ function doMeleeAttack(meleeId = loadout[2], customStats = null, titanCharge = 0
 }
 
 function doDash(power = 24, upward = 4.4) {
-  if (player.dashCd > 0 || player.hp <= 0) return;
+  if (player.hp <= 0) return;
+  if (selectedClass === 'archer' && gameMode !== 'titan') {
+    // v12.4 PRO: Archer has NO dash (keeps exclusive double jump & 114% speed!)
+    return;
+  }
+  if (selectedClass === 'brawler' && gameMode !== 'titan') {
+    // v12.4 PRO: Brawler Dash directly unleashes Iaijutsu Dash-Slash + golden half-moon wave!
+    if ((player.katanaIaidoCd || 0) > 0) return;
+    player.dashCd = player.maxKatanaIaidoCd || 1.8;
+    triggerKatanaIaidoDash(false);
+    return;
+  }
+  if (player.dashCd > 0) return;
   player.dashCd = player.maxDashCd;
   const move = getMoveInputVector();
   if (move.lengthSq() < 0.01) move.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
@@ -6572,7 +6599,7 @@ function throwUtilityFrom(origin, dir, type, isEnemy = false) {
   const mesh = new THREE.Mesh(sharedProjGeo, sharedProjMats[type] || sharedProjMats.grenade);
   mesh.position.copy(origin).addScaledVector(dir, 0.75); scene.add(mesh);
   projectiles.push({
-    mesh, vel: dir.clone().multiplyScalar(type === 'molotov' ? 25 : 22).add(new THREE.Vector3(0, 5.5, 0)),
+    mesh, vel: dir.clone().multiplyScalar(type === 'molotov' ? 24 : 20).add(new THREE.Vector3(0, 8.8, 0)),
     type, fuse: uw.fuse || (type === 'smoke' ? 0.65 : type === 'flash' ? 0.9 : 1.35),
     radius: uw.radius || (type === 'flash' ? 13.5 : type === 'smoke' ? 6.4 : 7.8),
     dmg: uw.dmg || 95, dps: uw.dps || 26, duration: uw.duration || 9, isEnemy
@@ -6690,16 +6717,17 @@ function updateUtilTrajectoryPreview() {
       pts.push(new THREE.Vector3(px, py, pz));
     }
   } else {
-    const spd = w.id === 'molotov' ? 25 : 22;
-    const vel = dir.clone().multiplyScalar(spd).add(new THREE.Vector3(0, 5.5, 0));
-    const grav = 22.0;
+    // v12.4 PRO: High vertical parabolic arc matching Titan ODM grapple intuition!
+    const spd = w.id === 'molotov' ? 24 : 20;
+    const vel = dir.clone().multiplyScalar(spd).add(new THREE.Vector3(0, 8.8, 0));
+    const grav = 24.0;
     const p = start.clone();
     let hit = false;
     for (let i = 0; i <= UTIL_ARC_SEGS; i++) {
       posAttr.setXYZ(i, p.x, p.y, p.z);
       pts.push(p.clone());
       if (!hit) {
-        const dtS = 0.068;
+        const dtS = 0.072;
         const next = p.clone().addScaledVector(vel, dtS);
         vel.y -= grav * dtS;
         if (next.y <= 0.08) { next.y = 0.08; hit = true; endPt.copy(next); }
@@ -7370,8 +7398,8 @@ function startSlide() {
 function tryJumpInput() {
   if (player.hp <= 0) return;
   const nowSec = performance.now() * 0.001;
-  // v11.9 PRO: Double-tap Space within 0.28s triggers Dash in ALL modes!
-  if (nowSec - (player.lastSpaceTime || 0) < 0.28 && (player.dashCd || 0) <= 0) {
+  // v11.9 / v12.4 PRO: Double-tap Space within 0.28s triggers Dash (disabled for Archer who keeps exclusive double jump!)
+  if (!(selectedClass === 'archer' && gameMode !== 'titan') && nowSec - (player.lastSpaceTime || 0) < 0.28 && (player.dashCd || 0) <= 0) {
     player.lastSpaceTime = 0;
     if (gameMode === 'titan' && odmHook.active) {
       releaseOdmHook();
@@ -8080,7 +8108,7 @@ function cacheDomRefs() {
     'killFlash', 'comboDmg', 'killBadge',
     'crosshair', 's2Cd', 'enemyTag', 'enemyNameText', 'enemyHpFill', 'titanNapeMarker', 'titanNapeText', 'titanJpCallout', 'titanJpMain', 'titanJpSub', 'titanSlashFlash', 'jetStreamOverlay', 'slideBlurOverlay', 'bulletTimeOverlay', 'bulletTimeTag',
     'hitmarker', 'hitRing', 'bowChargeWrap', 'bowChargeFill', 'dmgVignette', 'healOverlay', 'deflectOverlay',
-    'chDot', 'chT', 'chB', 'chL', 'chR', 'teamAliveBar', 'taBlueTxt', 'taRedTxt', 'wLabel', 'chromaEdgeOverlay', 'iaidoWrap', 'iaidoFill', 'iaidoLabel'
+    'chDot', 'chT', 'chB', 'chL', 'chR', 'teamAliveBar', 'taBlueTxt', 'taRedTxt', 'wLabel', 'chromaEdgeOverlay', 'iaidoWrap', 'iaidoFill', 'iaidoLabel', 'threatAlertBadge'
   ];
   ids.forEach(id => { DOM[id] = document.getElementById(id); });
   DOM._lastSpd = -1; DOM._lastScope = null; DOM._lastMoveState = '';
@@ -10759,10 +10787,10 @@ function pushKillFeed(text, cls = '') {
   while (kf.children.length > 4) kf.removeChild(kf.lastChild);
   setTimeout(() => { el.remove(); }, 4500);
 }
-function showToast(msg, color = '#fbbf24') {
+function showToast(msg, color = '#fbbf24', durMs = 850) {
   const t = document.getElementById('toast');
   t.textContent = msg; t.style.color = color; t.style.opacity = '1';
-  clearTimeout(toastHideT); toastHideT = setTimeout(() => { t.style.opacity = '0'; }, 850);
+  clearTimeout(toastHideT); toastHideT = setTimeout(() => { t.style.opacity = '0'; }, durMs);
 }
 function updateEnemyNameplate() {
   const tag = document.getElementById('enemyTag');
@@ -11065,33 +11093,12 @@ window.addEventListener('mousedown', e => {
   if (!pointerLocked && !window.matchMedia('(pointer: coarse)').matches) { requestLock(); return; }
   ensureAudio();
   if (e.button === 1) {
-    // v12.0 PRO: Middle Mouse Button (滾輪中鍵) enters/exits Katana Iaijutsu Stance cleanly!
-    const w = getActiveWeapon();
-    if (gameMode !== 'titan' && hasIaidoWeapon(w)) {
-      if (player.iaidoStance) {
-        player.iaidoStance = false;
-        playTone(420, 210, 0.09, 'triangle', 0.10);
-        showToast('已收刀取消居合架勢', '#94a3b8');
-      } else {
-        enterKatanaIaidoStance(0.06);
-      }
-    }
+    // v12.4 PRO: Brawler Iaijutsu is now triggered directly on Dash (E / double-Space)!
     return;
   }
   if (e.button === 0) {
     if (gameMode === 'titan' && odmHook.aiming) { cancelOdmAim(); return; }
     mouseDownL = true; const w = getActiveWeapon();
-    // v11.7 / v12.1 PRO: Katana OR Brawler Slot 1 dualist enters Iaijutsu Stance; LMB in stance launches dash + half-moon wave!
-    if (gameMode !== 'titan' && hasIaidoWeapon(w)) {
-      if (player.iaidoStance) {
-        if ((player.iaidoStanceLock || 0) <= 0) doMeleeAttack('katana');
-        return;
-      }
-      if (mouseDownR) {
-        enterKatanaIaidoStance(0.14);
-        return;
-      }
-    }
     if (gameMode === 'titan') {
       if (player.fireCd <= 0 && player.bladeSwapTimer <= 0) {
         if (player.bladeDur <= 0) { SFX.empty(); swapTitanBlades(); }
@@ -11116,21 +11123,6 @@ window.addEventListener('mousedown', e => {
     } else useUtility();
   } else if (e.button === 2) {
     mouseDownR = true; const w = getActiveWeapon();
-    // v11.7 PRO: Katana RMB cancels Iaijutsu Stance, or LMB+RMB together enters it!
-    if (gameMode !== 'titan' && hasIaidoWeapon(w)) {
-      if (player.iaidoStance) {
-        if ((player.iaidoStanceLock || 0) <= 0) {
-          player.iaidoStance = false;
-          playTone(420, 210, 0.09, 'triangle', 0.10);
-          showToast('已收刀取消居合架勢', '#94a3b8');
-        }
-        return;
-      }
-      if (mouseDownL) {
-        enterKatanaIaidoStance(0.14);
-        return;
-      }
-    }
     if (gameMode === 'titan') {
       startOdmAim();
     } else if (w.dualBlade) {
@@ -12289,6 +12281,47 @@ function animate(now) {
     else if (loadout[2] === 'scythe' && player.dashCd > 0) s2Cd.style.height = `${(player.dashCd / player.maxDashCd) * 100}%`;
     else s2Cd.style.height = '0%';
 
+    // v12.4 PRO: Roblox RIVALS-style Crimson Threat / Proximity / Aim-Lock Alert!
+    if (DOM.threatAlertBadge) {
+      let threatMsg = '';
+      if (appState === 'playing' && gameMode !== 'titan' && player.hp > 0) {
+        const checkEnemyThreat = (epos, eyaw) => {
+          const dx = player.pos.x - epos.x, dz = player.pos.z - epos.z;
+          const d = Math.hypot(dx, dz);
+          if (d < 11.5) return '▲ 敵人逼近！';
+          if (d < 36) {
+            const dot = (dx / d) * (-Math.sin(eyaw)) + (dz / d) * (-Math.cos(eyaw));
+            if (dot > 0.90) return '▲ 敵人鎖定你！';
+          }
+          return '';
+        };
+        if (isDuelActive() && enemy.alive && remoteTeam() !== myTeam()) {
+          threatMsg = checkEnemyThreat(enemy.pos, enemy.yaw);
+        }
+        if (!threatMsg && gameMode === 'ffa') {
+          for (let fi = 0; fi < ffaBots.length; fi++) {
+            const fb = ffaBots[fi];
+            if (!fb.alive) continue;
+            threatMsg = checkEnemyThreat(fb.pos, fb.yaw);
+            if (threatMsg) break;
+          }
+        }
+        if (!threatMsg && (gameMode === 'pvp' || sim3v3Active)) {
+          for (let bi = 0; bi < pvpBots.length; bi++) {
+            const b = pvpBots[bi];
+            if (!b.alive || b.team === myTeam()) continue;
+            threatMsg = checkEnemyThreat(b.pos, b.yaw);
+            if (threatMsg) break;
+          }
+        }
+      }
+      if (threatMsg) {
+        if (DOM._lastThreatMsg !== threatMsg) { DOM._lastThreatMsg = threatMsg; DOM.threatAlertBadge.textContent = threatMsg; }
+        DOM.threatAlertBadge.classList.add('show');
+      } else {
+        DOM.threatAlertBadge.classList.remove('show');
+      }
+    }
     updateDynamicCrosshair(); updateEnemyNameplate();
     radarAccum += rawDt;
     if (radarAccum >= 0.033) { radarAccum = 0; drawRadar(); }
