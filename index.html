@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v11.4 PRO — 特戰英豪極簡質感・巨人E鍵修正・動態視差粒子舞台</title>
+<title>沙盒戰場 v11.5 PRO — 超巨透明地面蒸氣・巨人互傷機制・各招式專屬吼叫</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1199,7 +1199,7 @@
 <div id="menuOverlay" class="overlay show">
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v11.4 PRO</div>
+    <div class="brandSub">SANDBOX ARENA • v11.5 PRO</div>
     <div id="careerBanner"></div>
   </div>
   <div class="lobbyHeroSpacer">
@@ -2326,6 +2326,39 @@ const SFX = {
     playTone(135, 58, 0.65, 'sawtooth', 0.32);
     playTone(95, 42, 0.72, 'triangle', 0.28, 0.04);
     playNoise(0.55, 420, 'bandpass', 0.28, 1.4, 0.05);
+  },
+  titanMoveRoar(move, titanKind = 'pure') {
+    ensureAudio();
+    // Pitch factor by Titan species: Colossal deepest, Beast raspy ape, Armored metallic grunt, Pure eerie shriek
+    const pm = titanKind === 'colossal' ? 0.62 : titanKind === 'beast' ? 0.88 : titanKind === 'armored' ? 0.74 : 1.12;
+    if (move === 'charge') {
+      // Low predatory accelerating snarl
+      playTone(88 * pm, 165 * pm, 0.42, 'sawtooth', 0.30);
+      playTone(54 * pm, 92 * pm, 0.48, 'triangle', 0.28, 0.03);
+      playNoise(0.38, 340 * pm, 'bandpass', 0.26, 1.2, 0.02);
+    } else if (move === 'throw') {
+      // Deep chesty heave + upward bellow
+      playTone(115 * pm, 210 * pm, 0.36, 'sawtooth', 0.28);
+      playTone(76 * pm, 130 * pm, 0.52, 'triangle', 0.26, 0.06);
+      playNoise(0.45, 520 * pm, 'bandpass', 0.28, 1.0, 0.04);
+    } else if (move === 'steam') {
+      // Pressurized volcanic hiss + booming cavern roar
+      playTone(105 * pm, 36 * pm, 0.88, 'sawtooth', 0.34);
+      playNoise(0.95, 1950, 'bandpass', 0.32, 0.7, 0.02);
+      playNoise(0.85, 320, 'lowpass', 0.28, 0.8, 0.05);
+    } else if (move === 'clap') {
+      // High-tension eerie shriek + sharp air intake
+      playTone(220 * pm, 390 * pm, 0.34, 'sawtooth', 0.26);
+      playTone(165 * pm, 95 * pm, 0.42, 'triangle', 0.22, 0.14);
+      playNoise(0.28, 1400, 'highpass', 0.22, 1.0, 0.04);
+    } else if (move === 'slam') {
+      // Heavy descending bass roar + trembling chest growl
+      playTone(145 * pm, 40 * pm, 0.68, 'sawtooth', 0.34);
+      playTone(92 * pm, 26 * pm, 0.76, 'sine', 0.42, 0.03);
+      playNoise(0.58, 260, 'lowpass', 0.30, 0.9, 0.02);
+    } else {
+      SFX.titanRoar();
+    }
   },
   odmJet() {
     ensureAudio();
@@ -8663,6 +8696,11 @@ function createAuthenticTitanMesh(sp) {
 }
 function clearTitans() {
   while (titanBoulders.length) scene.remove(titanBoulders.pop().mesh);
+  while (groundSteamPuffs.length) {
+    const gp = groundSteamPuffs.pop();
+    scene.remove(gp.mesh);
+    if (gp.mat) gp.mat.dispose();
+  }
   while (activeThunderSpears.length) {
     const sp = activeThunderSpears.pop();
     scene.remove(sp.mesh);
@@ -9605,6 +9643,54 @@ function executeTitanNape(t, hitPt) {
     showBanner(`第 ${titanStage} 關過關！`, nextSub, '#4ade80', 1.9);
   }
 }
+// v11.5 PRO: Low-opacity translucent ground steam puffs (clearly visible without blocking sight!)
+const groundSteamPuffs = [];
+const sharedGroundSteamGeo = new THREE.SphereGeometry(1.0, 10, 7);
+function spawnGroundSteamPuff(x, z, scaleXZ = 2.6, maxOp = 0.28, life = 1.45, tint = 0xf8fafc) {
+  if (groundSteamPuffs.length > 52) {
+    const old = groundSteamPuffs.shift();
+    scene.remove(old.mesh);
+    old.mat.dispose();
+  }
+  const mat = new THREE.MeshBasicMaterial({
+    color: tint, transparent: true, opacity: maxOp, depthWrite: false
+  });
+  const mesh = new THREE.Mesh(sharedGroundSteamGeo, mat);
+  mesh.position.set(x, 0.45 + Math.random() * 0.45, z);
+  mesh.scale.set(scaleXZ, 0.42 + Math.random() * 0.22, scaleXZ);
+  scene.add(mesh);
+  groundSteamPuffs.push({
+    mesh, mat, life, maxLife: life, maxOp,
+    vx: (Math.random() - 0.5) * 3.8,
+    vz: (Math.random() - 0.5) * 3.8,
+    vy: 0.42 + Math.random() * 0.45
+  });
+}
+
+// v11.5 PRO: Titan-vs-Titan Friendly Fire helper (all Titan attacks hurt nearby other Titans!)
+function damageOtherTitans(attacker, centerPt, radius, dmg, moveLabel = '攻擊') {
+  if (!attacker || dmg <= 0) return;
+  for (let oi = 0; oi < titans.length; oi++) {
+    const other = titans[oi];
+    if (!other.alive || other === attacker) continue;
+    const hitRad = radius + (other.scale || 4.2) * 0.58;
+    const d = Math.hypot(other.pos.x - centerPt.x, other.pos.z - centerPt.z);
+    if (d <= hitRad) {
+      const actual = Math.max(8, Math.round(dmg * (other.kind === 'armored' ? 0.85 : 1.0)));
+      other.hp = Math.max(0, other.hp - actual);
+      other.hitFlash = 0.14;
+      other.staggerTimer = Math.max(other.staggerTimer || 0, 0.55);
+      const hitPt = new THREE.Vector3(other.pos.x, other.pos.y + other.scale * 1.15, other.pos.z);
+      spawnDmgPopup(hitPt, actual, false, other.hp <= 0);
+      spawnSparks(hitPt, 0xf97316, 10, 9);
+      showToast(`💥 巨人內鬥！${attacker.name}【${moveLabel}】誤傷 ${other.name} -${actual}`, '#fb923c');
+      if (other.hp <= 0) {
+        executeTitanNape(other, hitPt);
+      }
+    }
+  }
+}
+
 function spawnTitanBoulder(t, targetPos, spreadX = 0, spreadZ = 0) {
   const isMolten = t.kind === 'colossal';
   const m = new THREE.Mesh(TITAN_BOULDER_GEO, isMolten ? TITAN_MAGMA_MAT : TITAN_BOULDER_MAT);
@@ -9632,7 +9718,7 @@ function spawnTitanBoulder(t, targetPos, spreadX = 0, spreadZ = 0) {
     mesh: m, pos: origin, vel, g, life: 4.0,
     rad: isMolten ? 7.8 : t.tier >= 2 ? 6.4 : 5.4,
     dmg: isMolten ? 40 : t.tier >= 2 ? 32 : 24,
-    molten: isMolten, ownerName: t.name
+    molten: isMolten, ownerName: t.name, ownerRef: t
   });
 }
 
@@ -9670,6 +9756,7 @@ function updateTitanBoulders(dt) {
       } else if (splashDist < b.rad * 2.2) {
         player.shakeAmt = Math.max(player.shakeAmt, 0.022);
       }
+      if (b.ownerRef) damageOtherTitans(b.ownerRef, impactPt, b.rad * 1.15, b.dmg * 1.4, '巨石投擲');
       scene.remove(b.mesh);
       titanBoulders.splice(i, 1);
     }
@@ -9680,6 +9767,23 @@ function updateTitans(dt) {
   if (gameMode !== 'titan') return;
   updateTitanBoulders(dt);
   updateActiveThunderSpears(dt);
+  for (let gi = groundSteamPuffs.length - 1; gi >= 0; gi--) {
+    const gp = groundSteamPuffs[gi];
+    gp.life -= dt;
+    if (gp.life <= 0) {
+      scene.remove(gp.mesh);
+      gp.mat.dispose();
+      groundSteamPuffs.splice(gi, 1);
+      continue;
+    }
+    gp.mesh.position.x += gp.vx * dt;
+    gp.mesh.position.z += gp.vz * dt;
+    gp.mesh.position.y += gp.vy * dt;
+    const prog = 1 - gp.life / gp.maxLife;
+    gp.mesh.scale.x += dt * 1.8;
+    gp.mesh.scale.z += dt * 1.8;
+    gp.mat.opacity = gp.maxOp * Math.sin(Math.min(1, prog) * Math.PI);
+  }
   if (titanStageDelay > 0) {
     titanStageDelay -= dt;
     if (titanStageDelay <= 0 && titanStage < 6) spawnTitanStage(titanStage + 1, true);
@@ -9794,7 +9898,7 @@ function updateTitans(dt) {
     } else if (t.kind !== 'colossal' && t.kind !== 'beast' && canSeePlayer && t.chargeTimer <= 0 && t.chargeCd <= 0 && t.throwWindup <= 0 && t.smashWindup <= 0 && (t.clapWindup || 0) <= 0 && t.recoverTimer <= 0 && t.staggerTimer <= 0 && frontDot > 0.48 && dist > 9.0 && dist < 30 && player.pos.y < 5.0) {
       t.chargeWindup = 0.55;
       t.chargeCd = t.tier >= 2 ? 5.6 : 7.4;
-      SFX.titanRoar();
+      SFX.titanMoveRoar('charge', t.kind);
       showToast(`⚡ ${t.name} 壓低身軀蓄力突衝！0.5 秒後猛衝，快閃開或飛上屋頂！`, '#f97316');
     }
     if (t.chargeTimer > 0) {
@@ -9808,7 +9912,11 @@ function updateTitans(dt) {
         SFX.titanHitRush();
         damagePlayer(t.tier >= 2 ? 38 : 28, t.pos, `⚡ ${t.name}【俯身狂奔突衝】正面撞擊`);
       }
-      if (t.chargeTimer <= 0) t.recoverTimer = 1.75; // Open-back recovery after rush!
+      if (!t._chargeTitanHit) {
+        t._chargeTitanHit = true;
+        damageOtherTitans(t, t.pos, rushRad * 0.9, t.tier >= 2 ? 55 : 38, '狂奔突衝');
+      }
+      if (t.chargeTimer <= 0) { t.recoverTimer = 1.75; t._chargeTitanHit = false; } // Open-back recovery after rush!
     }
 
     // Colossal & Beast Titan BOSS Signature: Boulder Volley! (Beast Titan = 5-Rock Shotgun Scatter!)
@@ -9846,7 +9954,7 @@ function updateTitans(dt) {
       }
     } else if ((t.kind === 'colossal' || t.kind === 'beast') && canSeePlayer && t.throwCd <= 0 && t.chargeTimer <= 0 && t.smashWindup <= 0 && (t.clapWindup || 0) <= 0 && (t.steamWindup || 0) <= 0 && t.recoverTimer <= 0 && t.staggerTimer <= 0 && frontDot > TITAN_VISION_DOT && (dist > (t.kind === 'beast' ? 10.0 : 13.5) || player.pos.y >= 3.0)) {
       t.throwWindup = t.kind === 'beast' ? 0.92 : 1.05;
-      SFX.titanRoar();
+      SFX.titanMoveRoar('throw', t.kind);
       showToast(t.kind === 'beast' ? '🐒 獸之巨人拉滿右臂蓄力「散彈碎石齊射」！快找掩體或繞背！' : '🪨 超大型巨人高舉熔岩巨石蓄力！快橫移或繞到背後 130° 盲區！', '#fbbf24');
     }
 
@@ -9985,6 +10093,11 @@ function updateTitans(dt) {
         if (Math.random() < 0.55) {
           spawnSparks(new THREE.Vector3(t.pos.x + (Math.random() - 0.5) * 3.5, t.pos.y + 4.5 + Math.random() * 5, t.pos.z + (Math.random() - 0.5) * 3.5), 0xf97316, 2, 5.5);
         }
+        if (Math.random() < 0.32) {
+          const ang = Math.random() * Math.PI * 2;
+          const r = 2.0 + Math.random() * 6.5;
+          spawnGroundSteamPuff(t.pos.x + Math.cos(ang) * r, t.pos.z + Math.sin(ang) * r, 1.8 + Math.random() * 1.4, 0.22, 1.15, 0xfed7aa);
+        }
         if (t.steamWindup <= 0) {
           t.steamActive = true;
           t.steamCycle = 2.8;
@@ -10004,7 +10117,7 @@ function updateTitans(dt) {
             // Start 1.40s unmistakable pre-eruption windup!
             t.steamWindup = 1.40;
             playTone(170, 460, 0.42, 'sawtooth', 0.15);
-            SFX.titanRoar();
+            SFX.titanMoveRoar('steam', t.kind);
             showToast('⚠️ 超大型巨人全身發紅蓄熱！1.4 秒後噴發高溫蒸氣（快撤出紅圈 16.5m）！', '#fb923c');
           }
         }
@@ -10014,10 +10127,19 @@ function updateTitans(dt) {
         if (Math.random() < 0.5) {
           spawnSparks(new THREE.Vector3(t.pos.x + (Math.random() - 0.5) * 5.5, t.pos.y + 3.5 + Math.random() * 7.5, t.pos.z + (Math.random() - 0.5) * 5.5), 0xf8fafc, 2, 7.5);
         }
-        if (t.steamTick <= 0 && dist < 16.5) {
+        // Translucent low-hugging rolling ground steam around Colossal Titan (keeps sightlines clear!)
+        if (Math.random() < 0.65) {
+          const ang = Math.random() * Math.PI * 2;
+          const r = 2.5 + Math.random() * 11.5;
+          spawnGroundSteamPuff(t.pos.x + Math.cos(ang) * r, t.pos.z + Math.sin(ang) * r, 2.4 + Math.random() * 2.1, 0.28, 1.55, 0xf8fafc);
+        }
+        if (t.steamTick <= 0) {
           t.steamTick = 0.44;
-          SFX.titanHitSteam();
-          damagePlayer(18, t.pos, '🔥 超大型巨人【高溫蒸氣爆發】灼傷');
+          damageOtherTitans(t, t.pos, 16.5, 28, '高溫蒸氣');
+          if (dist < 16.5) {
+            SFX.titanHitSteam();
+            damagePlayer(18, t.pos, '🔥 超大型巨人【高溫蒸氣爆發】灼傷');
+          }
         }
       }
     }
@@ -10041,10 +10163,11 @@ function updateTitans(dt) {
           SFX.titanHitClap();
           damagePlayer(swatDmg, t.pos, `👏 ${t.name}【雙手合掌拍擊】防空重創`);
         }
+        damageOtherTitans(t, clapPt, swatRange * 0.9, Math.round(swatDmg * 1.25), '雙手拍擊');
       }
     } else if (t.swatCd <= 0 && !isColBow && t.staggerTimer <= 0 && t.recoverTimer <= 0 && t.throwWindup <= 0 && t.smashWindup <= 0 && frontDot > TITAN_VISION_DOT && dist < swatRange && player.pos.y >= (isColKneel ? 1.0 : 2.0) && player.pos.y <= t.scale * 2.65) {
       t.clapWindup = 0.58;
-      SFX.titanRoar();
+      SFX.titanMoveRoar('clap', t.kind);
       showToast(`👏 ${t.name} 張開雙手準備拍擊！快閃開或繞背！`, '#fb7185');
     }
 
@@ -10075,12 +10198,13 @@ function updateTitans(dt) {
           damagePlayer(slamDmg, t.pos, `💥 ${t.name}【高舉雙臂砸地重踏】震碎`);
           player.vel.y = 13.0; player.grounded = false;
         }
+        damageOtherTitans(t, slamPt, slamRad, Math.round(slamDmg * 1.45), '砸地重踏');
         t.smashCd = isElite ? 2.6 : 3.5;
         t.recoverTimer = isElite ? 1.6 : 1.9;
       }
     } else if (t.smashCd <= 0 && t.recoverTimer <= 0 && t.chargeTimer <= 0 && (t.chargeWindup || 0) <= 0 && t.throwWindup <= 0 && (t.clapWindup || 0) <= 0 && (t.steamWindup || 0) <= 0 && frontDot > TITAN_VISION_DOT && dist < (isElite ? 11.6 : 9.4) && player.pos.y < t.scale * 1.3 && t.staggerTimer <= 0) {
       t.smashWindup = t.kind === 'colossal' ? 1.05 : isElite ? 0.88 : 1.10;
-      SFX.titanRoar();
+      SFX.titanMoveRoar('slam', t.kind);
       showToast(`⚠️ ${t.name} 高舉雙臂蓄力重踏！快逃出地面紅圈！`, '#fbbf24');
     }
 
