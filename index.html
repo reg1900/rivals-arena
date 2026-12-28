@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v12.0 PRO — 居合優先權修復・滑鼠中鍵一鍵進居合</title>
+<title>沙盒戰場 v12.1 PRO — 第一武器直接中鍵/雙鍵進居合・半月刀波</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1283,7 +1283,7 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v12.0 PRO</div>
+    <div class="brandSub">SANDBOX ARENA • v12.1 PRO</div>
     <div id="careerBanner"></div>
   </div>
 
@@ -7509,7 +7509,7 @@ function updatePlayer(dt) {
   if (player.deflectCd > 0) player.deflectCd = Math.max(0, player.deflectCd - dt);
   if ((player.katanaIaidoCd || 0) > 0) player.katanaIaidoCd = Math.max(0, player.katanaIaidoCd - dt);
   if ((player.iaidoStanceLock || 0) > 0) player.iaidoStanceLock = Math.max(0, player.iaidoStanceLock - dt);
-  if (player.iaidoStance && getActiveWeapon().id !== 'katana') player.iaidoStance = false;
+  if (player.iaidoStance && !hasIaidoWeapon(getActiveWeapon())) player.iaidoStance = false;
   if (player.fireCd > 0) player.fireCd = Math.max(0, player.fireCd - dt);
   if (player.flashAlpha > 0) player.flashAlpha = Math.max(0, player.flashAlpha - dt * 0.9);
 
@@ -7934,7 +7934,7 @@ function updatePlayer(dt) {
   chBloom = Math.max(0, chBloom - 36 * dt);
   let rz = (player.sliding ? -0.28 : 0) + eqRz + boltRz + relRz;
   let ry = (player.vmInspect > 0 ? Math.sin(player.vmInspect * Math.PI * 2) * 0.65 : 0) + eqRy + boltRy + relRy;
-  if (player.iaidoStance && getActiveWeapon().id === 'katana') {
+  if (player.iaidoStance && hasIaidoWeapon(getActiveWeapon())) {
     // v12.0 PRO: Iaijutsu Draw Stance takes priority over deflect so golden ring ALWAYS shows!
     rx = -0.62; ry = 0.95; rz = 1.28;
     vmWeaponMesh.position.set(-0.22, -0.28 + Math.sin(worldTime * 10) * 0.012, -0.44);
@@ -10943,6 +10943,7 @@ window.addEventListener('mousemove', e => {
   player.yaw -= e.movementX * s;
   player.pitch = Math.max(-1.42, Math.min(1.42, player.pitch - e.movementY * s));
 });
+const hasIaidoWeapon = (w) => Boolean(w && (w.id === 'katana' || w.dualBlade));
 function enterKatanaIaidoStance(lockSec = 0.12) {
   if ((player.katanaIaidoCd || 0) > 0) {
     showToast(`⏳ 居合冷卻中 (${player.katanaIaidoCd.toFixed(1)}s)`, '#fbbf24');
@@ -10970,7 +10971,7 @@ window.addEventListener('mousedown', e => {
   if (e.button === 1) {
     // v12.0 PRO: Middle Mouse Button (滾輪中鍵) enters/exits Katana Iaijutsu Stance cleanly!
     const w = getActiveWeapon();
-    if (gameMode !== 'titan' && w.id === 'katana') {
+    if (gameMode !== 'titan' && hasIaidoWeapon(w)) {
       if (player.iaidoStance) {
         player.iaidoStance = false;
         playTone(420, 210, 0.09, 'triangle', 0.10);
@@ -10984,8 +10985,8 @@ window.addEventListener('mousedown', e => {
   if (e.button === 0) {
     if (gameMode === 'titan' && odmHook.aiming) { cancelOdmAim(); return; }
     mouseDownL = true; const w = getActiveWeapon();
-    // v11.7 / v12.0 PRO: Katana LMB+RMB together enters Iaijutsu Stance; LMB in stance launches dash + half-moon wave!
-    if (gameMode !== 'titan' && w.id === 'katana') {
+    // v11.7 / v12.1 PRO: Katana OR Brawler Slot 1 dualist enters Iaijutsu Stance; LMB in stance launches dash + half-moon wave!
+    if (gameMode !== 'titan' && hasIaidoWeapon(w)) {
       if (player.iaidoStance) {
         if ((player.iaidoStanceLock || 0) <= 0) doMeleeAttack('katana');
         return;
@@ -11014,7 +11015,7 @@ window.addEventListener('mousedown', e => {
   } else if (e.button === 2) {
     mouseDownR = true; const w = getActiveWeapon();
     // v11.7 PRO: Katana RMB cancels Iaijutsu Stance, or LMB+RMB together enters it!
-    if (gameMode !== 'titan' && w.id === 'katana') {
+    if (gameMode !== 'titan' && hasIaidoWeapon(w)) {
       if (player.iaidoStance) {
         if ((player.iaidoStanceLock || 0) <= 0) {
           player.iaidoStance = false;
