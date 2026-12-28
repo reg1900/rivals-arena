@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v11.3 PRO — 巨人討伐獨立專區・調查兵團單人3D舞台・四大主角開場</title>
+<title>沙盒戰場 v11.4 PRO — 特戰英豪極簡質感・巨人E鍵修正・動態視差粒子舞台</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -705,37 +705,93 @@
   }
   .overlay.show { display: flex; }
   #menuOverlay {
-    background: radial-gradient(ellipse at 50% 38%, rgba(15, 23, 42, 0.04) 0%, rgba(2, 6, 23, 0.56) 100%);
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(15, 23, 42, 0.0) 0%, rgba(7, 11, 19, 0.44) 70%, rgba(2, 6, 23, 0.78) 100%);
     backdrop-filter: none;
     justify-content: space-between;
-    padding: 12px 14px 14px;
+    padding: 16px 18px 16px;
   }
   .lobbyTopHeader {
-    width: 100%; max-width: 1120px; text-align: center; pointer-events: none;
-    padding: 6px 14px 8px; border-radius: 18px;
-    background: linear-gradient(180deg, rgba(2, 6, 23, 0.72) 0%, rgba(2, 6, 23, 0.0) 100%);
+    width: 100%; max-width: 1180px; text-align: center; pointer-events: none;
+    padding: 4px 18px 10px;
+    background: linear-gradient(180deg, rgba(6, 10, 18, 0.76) 0%, rgba(6, 10, 18, 0.0) 100%);
+  }
+  .lobbyTopHeader .brandTitle {
+    font-size: clamp(38px, 5.4vw, 60px); font-weight: 900; letter-spacing: 10px; line-height: 1.02;
+    background: linear-gradient(90deg, #e0f2fe 0%, #ffffff 50%, #fda4af 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 6px 24px rgba(2, 6, 23, 0.85));
+    position: relative; display: inline-block;
+  }
+  .lobbyTopHeader .brandTitle::after {
+    content: ''; display: block; width: 62%; height: 3px; margin: 7px auto 0;
+    background: linear-gradient(90deg, transparent, #ff4655 30%, #38bdf8 70%, transparent);
+    border-radius: 2px;
+  }
+  .lobbyTopHeader .brandSub {
+    font-size: 11.5px; font-weight: 800; letter-spacing: 4px; color: #94a3b8;
+    margin-top: 6px; text-transform: uppercase;
   }
   .lobbyHeroSpacer {
-    flex: 1; min-height: 190px; width: 100%; max-width: 1120px;
+    flex: 1; min-height: 210px; width: 100%; max-width: 1180px;
     display: flex; align-items: flex-end; justify-content: center;
-    padding-bottom: 10px; pointer-events: none;
+    padding-bottom: 12px; pointer-events: none;
   }
   #lobbyHeroBadge {
-    padding: 6px 18px; border-radius: 999px;
-    background: rgba(15, 23, 42, 0.76); border: 1.5px solid rgba(56, 189, 248, 0.55);
-    color: #f8fafc; font-size: 13.5px; font-weight: 900; letter-spacing: 1px;
-    box-shadow: 0 8px 24px rgba(2, 6, 23, 0.5), 0 0 18px rgba(56, 189, 248, 0.25);
-    text-shadow: 0 1px 6px rgba(0,0,0,0.7);
+    padding: 7px 22px; border-radius: 4px;
+    background: rgba(9, 13, 22, 0.78);
+    border: 1px solid rgba(56, 189, 248, 0.55);
+    border-left: 3.5px solid #38bdf8;
+    color: #f8fafc; font-size: 13px; font-weight: 900; letter-spacing: 1.5px;
+    box-shadow: 0 10px 28px rgba(2, 6, 23, 0.65);
+    text-shadow: 0 1px 6px rgba(0,0,0,0.8);
+    clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
   }
   .card {
-    background: rgba(15, 23, 42, 0.88); border: 1.5px solid rgba(255,255,255,0.22);
-    border-radius: 22px; padding: 20px 28px; width: 100%; max-width: 1120px; margin: auto;
-    box-shadow: 0 24px 64px rgba(2, 6, 23, 0.55); text-align: center; flex-shrink: 0;
+    background: rgba(10, 15, 25, 0.88); border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 16px; padding: 20px 28px; width: 100%; max-width: 1120px; margin: auto;
+    box-shadow: 0 24px 64px rgba(2, 6, 23, 0.62); text-align: center; flex-shrink: 0;
   }
   .card.lobbyDock {
-    background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(10px);
-    padding: 14px 20px; margin: 0 auto; border-radius: 20px;
+    background: linear-gradient(180deg, rgba(10, 15, 25, 0.80) 0%, rgba(7, 10, 18, 0.90) 100%);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-top: 2px solid rgba(56, 189, 248, 0.45);
+    padding: 12px 18px 14px; margin: 0 auto; border-radius: 10px;
+    max-width: 1180px;
+    box-shadow: 0 20px 56px rgba(2, 6, 23, 0.72), inset 0 1px 0 rgba(255,255,255,0.08);
   }
+  .card.lobbyDock .cta {
+    border-radius: 3px;
+    background: linear-gradient(90deg, #ff4655, #e11d48);
+    box-shadow: 0 6px 24px rgba(255, 70, 85, 0.42);
+    letter-spacing: 2.5px;
+    clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+    padding: 12px 42px;
+  }
+  .card.lobbyDock .cta.alt {
+    border-radius: 3px;
+    background: rgba(30, 41, 59, 0.72);
+    border: 1px solid rgba(255,255,255,0.18);
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    padding: 11px 22px; letter-spacing: 1px;
+  }
+  .card.lobbyDock .pillBtn {
+    border-radius: 4px; border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(18, 25, 38, 0.78);
+    padding: 7px 13px; font-size: 13px; letter-spacing: 0.4px;
+  }
+  .card.lobbyDock .classCard {
+    border-radius: 6px; border: 1px solid rgba(255,255,255,0.14);
+    background: linear-gradient(160deg, rgba(22, 30, 46, 0.86), rgba(10, 14, 23, 0.94));
+    padding: 9px 11px;
+  }
+  .card.lobbyDock .classCard.sel {
+    border-color: #38bdf8;
+    border-left: 3px solid #ff4655;
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.28);
+  }
+  #lobbyHintText { display: none; margin-top: 8px; font-size: 12px; opacity: 0.82; }
   .card.narrow { max-width: 450px; }
   .brandTitle {
     font-size: clamp(34px, 5vw, 52px); font-weight: 900; letter-spacing: 5px; line-height: 1.02;
@@ -1023,8 +1079,8 @@
 <!-- In-game HUD -->
 <div id="hud">
   <div id="topLeft">
-    <div><span class="k">WASD</span>移動 <span class="k">Space</span>跳 <span class="k">C</span>滑鏟 <span class="k">X</span>蹲下 <span class="k">E</span>衝刺</div>
-    <div><span class="k">左鍵</span>射擊 <span class="k">右鍵</span>開鏡/特技 <span class="k">R</span>換彈 <span class="k">F</span>近戰 <span class="k">Q</span>道具 <span class="k">I</span>檢視</div>
+    <div id="hudKeyLine1"><span class="k">WASD</span>移動 <span class="k">Space</span>跳 <span class="k">C</span>滑鏟 <span class="k">X</span>蹲下 <span class="k">E</span>衝刺</div>
+    <div id="hudKeyLine2"><span class="k">左鍵</span>射擊 <span class="k">右鍵</span>開鏡/特技 <span class="k">R</span>換彈 <span class="k">F</span>近戰 <span class="k">Q</span>道具 <span class="k">I</span>檢視</div>
     <div id="moveState">READY</div>
     <div style="display:flex; gap:8px; align-items:center; margin-top:2px;"><span id="classBadge">🪖 突擊步兵</span><span id="spdBadge" style="font-size:11px; font-weight:900; padding:2px 7px; border-radius:999px; background:rgba(15,23,42,0.72); color:#e2e8f0; border:1px solid rgba(255,255,255,0.2); letter-spacing:0.5px;">0 SPD</span><span id="fpsBadge" style="font-size:11px; font-weight:800; color:#fde047; text-shadow:0 1px 2px rgba(0,0,0,0.8);">-- FPS</span><span id="netPingBadge" style="display:none; font-size:11px; font-weight:800; color:#4ade80;">P2P -- ms</span></div>
   </div>
@@ -1143,7 +1199,7 @@
 <div id="menuOverlay" class="overlay show">
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v11.3 PRO • 巨人討伐獨立專區・調查兵團單人舞台・四大主角動態開場</div>
+    <div class="brandSub">SANDBOX ARENA • v11.4 PRO</div>
     <div id="careerBanner"></div>
   </div>
   <div class="lobbyHeroSpacer">
@@ -1231,9 +1287,7 @@
       <button class="cta alt" id="fsLobbyBtn">⛶ 全螢幕橫向</button>
       <button class="cta alt" id="openSetBtn">⚙ 設定</button>
     </div>
-    <div class="hintText" id="lobbyHintText" style="font-size:14px; opacity:0.86; margin-top:12px;">
-      右鍵切換開鏡（狙擊鑰匙孔／AR紅點）｜ C 滑鏟 ｜ X 蹲下穩彈道 ｜ E 衝刺/鉤索 ｜ B 換裝
-    </div>
+    <div class="hintText" id="lobbyHintText"></div>
   </div>
 </div>
 
@@ -5289,6 +5343,19 @@ function resetPositionsForRound() {
   resetPowerCoreForRound();
 }
 
+function syncTopLeftKeyHints() {
+  const l1 = document.getElementById('hudKeyLine1');
+  const l2 = document.getElementById('hudKeyLine2');
+  if (!l1 || !l2) return;
+  if (gameMode === 'titan') {
+    l1.innerHTML = '<span class="k">WASD</span>移動 <span class="k">Space</span>跳/脫鉤 <span class="k">C</span>滑鏟 <span class="k">E / 右鍵</span>雙鉤牽引';
+    l2.innerHTML = '<span class="k">左鍵</span>揮刀/長按雙刺 <span class="k">R</span>換刀 <span class="k">Q</span>雷槍(3秒引爆) <span class="k">X</span>取消鉤';
+  } else {
+    l1.innerHTML = '<span class="k">WASD</span>移動 <span class="k">Space</span>跳 <span class="k">C</span>滑鏟 <span class="k">X</span>蹲下 <span class="k">E</span>衝刺';
+    l2.innerHTML = '<span class="k">左鍵</span>射擊 <span class="k">右鍵</span>開鏡/特技 <span class="k">R</span>換彈 <span class="k">F</span>近戰 <span class="k">Q</span>道具 <span class="k">I</span>檢視';
+  }
+}
+
 function startMatch() {
   ensureAudio();
   buildMap(currentMap);
@@ -5314,6 +5381,13 @@ function startMatch() {
     roundTimer = 180; startRound(false, 2.5);
   } else startRound();
   syncMobileTouchLabels();
+  syncTopLeftKeyHints();
+  // Show concise mode-specific control tip right when entering combat (instead of cluttering lobby!)
+  if (gameMode === 'titan') {
+    showToast('⚔️ 操作：左鍵揮刀/長按雙刺 ｜ E/右鍵 雙鉤 ｜ Q 雷槍 ｜ R 換刀 ｜ Space 跳/脫鉤', '#fed7aa');
+  } else if (gameMode !== 'train') {
+    showToast('🎮 操作：右鍵開鏡/特技 ｜ E 衝刺 ｜ C 滑鏟 ｜ X 蹲下 ｜ B 換裝', '#7dd3fc');
+  }
   requestLock();
 }
 
@@ -10832,18 +10906,10 @@ function updateModeUI(m) {
   }
   const lht = document.getElementById('lobbyHintText');
   if (lht) {
-    if (m === 'titan') {
-      lht.textContent = isTouchDevice()
-        ? '⚔️ 討伐巨人操作：左搖桿移動｜拖曳空白畫面轉視角｜揮刀鍵輕點左劈右劈、長按雙刺｜鉤爪鍵射雙鉤｜雷槍鍵(命中3秒引爆)｜空白鍵跳躍'
-        : '⚔️ 討伐巨人按鍵：左鍵 揮刀（輕點左劈右劈／長按蓄力雙刺）｜ 右鍵 / E 雙鉤牽引（左鉤→右鉤）｜ Q 發射雷槍（命中3秒引爆）｜ R 換刀刃 ｜ 空白鍵 跳躍｜ C 滑鏟';
-      lht.style.color = '#fed7aa';
-    } else {
-      lht.textContent = isTouchDevice()
-        ? '📱 建議「橫放手機」或點上方「⛶ 全螢幕橫向」！左搖桿移動｜拖曳空白畫面轉視角｜按住射擊也可拖曳瞄準'
-        : '右鍵切換開鏡（狙擊鑰匙孔／AR紅點）｜ C 滑鏟 ｜ X 蹲下穩彈道 ｜ E 衝刺/鉤索 ｜ B 換裝';
-      lht.style.color = '';
-    }
+    lht.style.display = 'none';
+    lht.textContent = '';
   }
+  syncTopLeftKeyHints();
   document.getElementById('netPanel').style.display = m === 'pvp' ? 'block' : 'none';
   buildMap(currentMap);
   if (m === 'pvp') scanPublicRooms();
@@ -11685,9 +11751,20 @@ const LOBBY_STAGE_Y = 120;
 let lobbyStageGroup = null;
 const lobbyHeroes = {};
 let lobbyTitanHero = null;
+let lobbyTitanWall = null;
+let lobbyParticles = null;
+let lobbyParticleVel = null;
+let lobbyHoloRing = null;
 let lobbySpotBeam = null;
 let lobbySpotRing = null;
 let lobbyCamFocusX = 0;
+let lobbyMouseX = 0, lobbyMouseY = 0;
+let lobbyParallaxX = 0, lobbyParallaxY = 0;
+window.addEventListener('mousemove', e => {
+  if (appState !== 'menu') return;
+  lobbyMouseX = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+  lobbyMouseY = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
+});
 
 function initLobbyShowcase() {
   if (lobbyStageGroup) return;
@@ -11708,6 +11785,47 @@ function initLobbyShowcase() {
   );
   deckRim.rotation.x = -Math.PI / 2; deckRim.position.y = 0.02;
   lobbyStageGroup.add(deckRim);
+
+  // Valorant-style rotating inner holographic ring
+  lobbyHoloRing = new THREE.Mesh(
+    new THREE.RingGeometry(4.65, 4.74, 48),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.34 })
+  );
+  lobbyHoloRing.rotation.x = -Math.PI / 2; lobbyHoloRing.position.y = 0.025;
+  lobbyStageGroup.add(lobbyHoloRing);
+
+  // Lightweight floating ember / dust particles (90 points, zero lag!)
+  const pCount = 90;
+  const pPos = new Float32Array(pCount * 3);
+  lobbyParticleVel = new Float32Array(pCount);
+  for (let i = 0; i < pCount; i++) {
+    pPos[i * 3]     = (Math.random() - 0.5) * 18;
+    pPos[i * 3 + 1] = Math.random() * 7.5;
+    pPos[i * 3 + 2] = (Math.random() - 0.5) * 12;
+    lobbyParticleVel[i] = 0.25 + Math.random() * 0.65;
+  }
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pPos, 3));
+  lobbyParticles = new THREE.Points(
+    pGeo,
+    new THREE.PointsMaterial({ color: 0x7dd3fc, size: 0.14, transparent: true, opacity: 0.72, depthWrite: false, blending: THREE.AdditiveBlending })
+  );
+  lobbyStageGroup.add(lobbyParticles);
+
+  // Dramatic Wall Maria silhouette backdrop (shown ONLY in Titan standalone mode!)
+  lobbyTitanWall = new THREE.Group();
+  const wMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.92, metalness: 0.08 });
+  const mainWall = new THREE.Mesh(new THREE.BoxGeometry(22, 11, 1.4), wMat);
+  mainWall.position.set(0, 5.2, -5.8);
+  const redStrip = new THREE.Mesh(new THREE.BoxGeometry(22, 0.22, 1.45), new THREE.MeshBasicMaterial({ color: 0xef4444, transparent: true, opacity: 0.52 }));
+  redStrip.position.set(0, 0.8, -5.78);
+  const parapetL = new THREE.Mesh(new THREE.BoxGeometry(3.5, 13.2, 1.8), wMat);
+  parapetL.position.set(-7.5, 6.2, -5.6);
+  const parapetR = new THREE.Mesh(new THREE.BoxGeometry(3.5, 13.2, 1.8), wMat);
+  parapetR.position.set(7.5, 6.2, -5.6);
+  lobbyTitanWall.add(mainWall, redStrip, parapetL, parapetR);
+  lobbyTitanWall.visible = false;
+  lobbyStageGroup.add(lobbyTitanWall);
 
   // Rear illuminated tech pylons for dramatic silhouette depth
   const pylonMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.72 });
@@ -11940,6 +12058,23 @@ function updateLobbyShowcase(rawDt) {
   menuCamAngle += rawDt * 0.55;
 
   const isTitanLobby = (gameMode === 'titan');
+  lobbyParallaxX += (lobbyMouseX * 0.72 - lobbyParallaxX) * Math.min(1, rawDt * 4.5);
+  lobbyParallaxY += (lobbyMouseY * 0.34 - lobbyParallaxY) * Math.min(1, rawDt * 4.5);
+  if (lobbyHoloRing) {
+    lobbyHoloRing.rotation.z += rawDt * (isTitanLobby ? 0.55 : 0.28);
+    lobbyHoloRing.material.color.setHex(isTitanLobby ? 0xf97316 : 0x38bdf8);
+  }
+  if (lobbyTitanWall) lobbyTitanWall.visible = isTitanLobby;
+  if (lobbyParticles) {
+    lobbyParticles.material.color.setHex(isTitanLobby ? 0xfb923c : 0x7dd3fc);
+    const pa = lobbyParticles.geometry.attributes.position;
+    for (let i = 0; i < pa.count; i++) {
+      let y = pa.getY(i) + lobbyParticleVel[i] * rawDt * (isTitanLobby ? 1.8 : 0.75);
+      if (y > 7.8) y = 0.1;
+      pa.setY(i, y);
+    }
+    pa.needsUpdate = true;
+  }
   Object.keys(lobbyHeroes).forEach(id => {
     const h = lobbyHeroes[id];
     h.av.visible = !isTitanLobby;
@@ -11961,10 +12096,10 @@ function updateLobbyShowcase(rawDt) {
       lobbySpotRing.position.z = lobbySpotBeam.position.z;
       lobbySpotRing.rotation.z += rawDt * 2.2;
     }
-    const swayX = Math.sin(menuCamAngle * 0.5) * 0.45;
-    const swayY = Math.cos(menuCamAngle * 0.7) * 0.14;
-    camera.position.set(swayX, LOBBY_STAGE_Y + 2.25 + swayY, 6.25);
-    camera.lookAt(0, LOBBY_STAGE_Y + 1.32, 0.55);
+    const swayX = Math.sin(menuCamAngle * 0.5) * 0.35 + lobbyParallaxX;
+    const swayY = Math.cos(menuCamAngle * 0.7) * 0.12 - lobbyParallaxY;
+    camera.position.set(swayX, LOBBY_STAGE_Y + 2.25 + swayY, 6.15);
+    camera.lookAt(lobbyParallaxX * 0.25, LOBBY_STAGE_Y + 1.32, 0.55);
 
     const th = lobbyTitanHero;
     th.idlePhase += rawDt * 2.2;
@@ -12009,10 +12144,10 @@ function updateLobbyShowcase(rawDt) {
   }
 
   // Smooth heroic camera framing all 4 heroes right in the open center viewport!
-  const swayX = Math.sin(menuCamAngle * 0.5) * 0.35;
-  const swayY = Math.cos(menuCamAngle * 0.7) * 0.12;
-  camera.position.set(lobbyCamFocusX + swayX, LOBBY_STAGE_Y + 2.35 + swayY, 7.85);
-  camera.lookAt(lobbyCamFocusX * 0.55, LOBBY_STAGE_Y + 1.25, -0.35);
+  const swayX = Math.sin(menuCamAngle * 0.5) * 0.28 + lobbyParallaxX;
+  const swayY = Math.cos(menuCamAngle * 0.7) * 0.10 - lobbyParallaxY;
+  camera.position.set(lobbyCamFocusX + swayX, LOBBY_STAGE_Y + 2.30 + swayY, 7.75);
+  camera.lookAt(lobbyCamFocusX * 0.55 + lobbyParallaxX * 0.22, LOBBY_STAGE_Y + 1.25, -0.35);
 
   // Animate each of the 4 heroes (idle breathing + step-forward + signature action!)
   Object.keys(lobbyHeroes).forEach(id => {
