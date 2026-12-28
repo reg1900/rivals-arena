@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v11.2 PRO — 四大主角動態開場・居合斬連段CD・3D雙飛刀・戰術匕首圖示</title>
+<title>沙盒戰場 v11.3 PRO — 巨人討伐獨立專區・調查兵團單人3D舞台・四大主角開場</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1143,7 +1143,7 @@
 <div id="menuOverlay" class="overlay show">
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v11.2 PRO • 四大主角動態開場・居合斬連段CD・3D雙飛刀・戰術匕首</div>
+    <div class="brandSub">SANDBOX ARENA • v11.3 PRO • 巨人討伐獨立專區・調查兵團單人舞台・四大主角動態開場</div>
     <div id="careerBanner"></div>
   </div>
   <div class="lobbyHeroSpacer">
@@ -1151,12 +1151,13 @@
   </div>
   <div class="card lobbyDock">
 
-    <div class="rowGroup">
+    <div class="rowGroup" id="modeBar" style="align-items:center; gap:8px;">
       <button class="pillBtn sel" id="modeDuel">⚔️ 1v1 對決（搶 5 勝）</button>
       <button class="pillBtn" id="modeFfa">🔥 8人大亂鬥（搶 10 分）</button>
-      <button class="pillBtn redSel" id="modeTitan">🗡️ 巨人討伐（進擊的巨人）</button>
       <button class="pillBtn" id="modeTrain">🎯 訓練場（靶場練槍）</button>
       <button class="pillBtn" id="modePvp">🌐 3v3 連線對戰（P2P／模擬）</button>
+      <span id="titanModeDivider" style="width:2px; height:26px; background:rgba(248,113,113,0.42); border-radius:2px; margin:0 4px;"></span>
+      <button class="pillBtn redSel" id="modeTitan" style="border-color:rgba(251,146,60,0.72); background:linear-gradient(90deg, rgba(127,29,29,0.78), rgba(154,52,18,0.68)); box-shadow:0 0 14px rgba(249,115,22,0.22);">🗡️ 巨人討伐專區（獨立模式）</button>
     </div>
 
     <div id="netPanel" style="display:none; background:rgba(15,23,42,0.52); border:1px solid rgba(56,189,248,0.28); border-radius:14px; padding:14px 16px; margin:10px 0 14px; text-align:center;">
@@ -1220,8 +1221,8 @@
       <button class="pillBtn redSel" data-diff="hard">高手 AI</button>
     </div>
 
-    <div id="titanClassLockNote" style="display:none; margin:10px auto 4px; padding:10px 16px; border-radius:12px; background:rgba(127,29,29,0.30); border:1px solid rgba(251,146,60,0.65); color:#fed7aa; font-size:14px; font-weight:800; text-align:center;">
-      ⚔️ 巨人討伐固定兵種：調查兵團（立體機動雙刀＋屋頂雷槍，不可切換其他職業）
+    <div id="titanClassLockNote" style="display:none; margin:8px auto 4px; padding:10px 16px; border-radius:12px; background:rgba(127,29,29,0.34); border:1px solid rgba(251,146,60,0.70); color:#fed7aa; font-size:14px; font-weight:800; text-align:center;">
+      ⚔️ 獨立模式・固定單一主角：調查兵團（瑪利亞城牆 ｜ 立體機動雙刀＋屋頂雷槍，不可切換其他兵種）
     </div>
     <div class="classGrid" id="menuClassGrid"></div>
 
@@ -10815,13 +10816,20 @@ function updateModeUI(m) {
   document.getElementById('modeTrain').classList.toggle('sel', m === 'train');
   document.getElementById('modePvp').classList.toggle('sel', m === 'pvp');
   document.getElementById('diffRow').style.display = (m === 'duel' || m === 'ffa') ? 'flex' : 'none';
+  const mapRowEl = document.getElementById('mapRow');
+  if (mapRowEl) mapRowEl.style.display = m === 'titan' ? 'none' : 'flex';
   const tsr = document.getElementById('titanStageRow');
   if (tsr) tsr.style.display = m === 'titan' ? 'flex' : 'none';
-  // v10.7 PRO: Lock out class selection in Titan mode & display Titan-specific control hints!
+  // v10.7 / v11.3 PRO: Standalone Titan mode (solo Survey Corps protagonist & dedicated 3D stage!)
   const mcg = document.getElementById('menuClassGrid');
   const tcln = document.getElementById('titanClassLockNote');
   if (mcg) mcg.style.display = m === 'titan' ? 'none' : '';
   if (tcln) tcln.style.display = m === 'titan' ? 'block' : 'none';
+  if (m === 'titan') {
+    triggerLobbyTitanAction();
+  } else {
+    triggerLobbyHeroAction(selectedClass);
+  }
   const lht = document.getElementById('lobbyHintText');
   if (lht) {
     if (m === 'titan') {
@@ -11676,6 +11684,7 @@ function animate(now) {
 const LOBBY_STAGE_Y = 120;
 let lobbyStageGroup = null;
 const lobbyHeroes = {};
+let lobbyTitanHero = null;
 let lobbySpotBeam = null;
 let lobbySpotRing = null;
 let lobbyCamFocusX = 0;
@@ -11840,8 +11849,75 @@ function initLobbyShowcase() {
     };
   });
 
+  // v11.3 PRO: Standalone Solo Survey Corps Protagonist for Titan Mode!
+  {
+    const av = createFighterAvatar(0x166534); // Survey Corps green mantle
+    av.scale.setScalar(1.08);
+    av.position.set(0, 0, 0.65);
+    av.rotation.y = Math.PI;
+    if (av.userData.hpSprite) av.userData.hpSprite.visible = false;
+    const ud = av.userData;
+    // Remove standard rifle
+    while (ud.gunGroup.children.length) ud.gunGroup.remove(ud.gunGroup.children[0]);
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x38bdf8, emissiveIntensity: 0.22, roughness: 0.14, metalness: 0.94 });
+    const gripMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.72 });
+    const mkBlade = (side) => {
+      const grp = new THREE.Group();
+      const grip = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.24, 0.08), gripMat);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.024, 1.18, 0.085), steelMat);
+      blade.position.set(0, 0.68, -0.02);
+      grp.add(grip, blade);
+      grp.position.set(side * -0.08, -0.46, -0.42);
+      grp.rotation.set(-1.18, 0, side * 0.22);
+      return grp;
+    };
+    const bladeR = mkBlade(1);
+    const bladeL = mkBlade(-1);
+    ud.armR.add(bladeR);
+    ud.armL.add(bladeL);
+    // Waist ODM gas cylinders
+    const odmMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.28, metalness: 0.85 });
+    [-0.46, 0.46].forEach(ox => {
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.72, 10), odmMat);
+      cyl.rotation.x = Math.PI / 2;
+      cyl.position.set(ox, 0.05, 0.10);
+      ud.pelvis.add(cyl);
+    });
+    // Crimson Titan-mode dual-blade X-slash arc
+    const slashMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false });
+    const slashArc = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.95, 28, 1, 0, Math.PI * 1.25), slashMat);
+    slashArc.rotation.x = -Math.PI / 2;
+    slashArc.position.set(0, 1.25, 0);
+    av.add(slashArc);
+    const pad = new THREE.Mesh(
+      new THREE.RingGeometry(0.92, 1.16, 32),
+      new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
+    );
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.set(0, 0.03, 0.65);
+    av.visible = false;
+    pad.visible = false;
+    lobbyStageGroup.add(av, pad);
+    lobbyTitanHero = {
+      av, pad, bladeR, bladeL, slashArc, slashMat,
+      actionTimer: 0, actionDur: 1.35, idlePhase: 0
+    };
+  }
+
   scene.add(lobbyStageGroup);
-  triggerLobbyHeroAction(selectedClass);
+  if (gameMode === 'titan') triggerLobbyTitanAction();
+  else triggerLobbyHeroAction(selectedClass);
+}
+
+function triggerLobbyTitanAction() {
+  const badgeEl = document.getElementById('lobbyHeroBadge');
+  if (badgeEl) {
+    badgeEl.textContent = '⚔️ 調查兵團（獨立模式）— 立體機動雙刀 × 屋頂雷槍';
+    badgeEl.style.borderColor = '#f97316';
+  }
+  if (lobbyTitanHero) lobbyTitanHero.actionTimer = lobbyTitanHero.actionDur;
+  if (lobbySpotBeam) lobbySpotBeam.material.color.setHex(0xf97316);
+  if (lobbySpotRing) lobbySpotRing.material.color.setHex(0xf97316);
 }
 
 function triggerLobbyHeroAction(clsId) {
@@ -11862,6 +11938,61 @@ function updateLobbyShowcase(rawDt) {
   if (!lobbyStageGroup) initLobbyShowcase();
   lobbyStageGroup.visible = true;
   menuCamAngle += rawDt * 0.55;
+
+  const isTitanLobby = (gameMode === 'titan');
+  Object.keys(lobbyHeroes).forEach(id => {
+    const h = lobbyHeroes[id];
+    h.av.visible = !isTitanLobby;
+    h.pad.visible = !isTitanLobby;
+  });
+  if (lobbyTitanHero) {
+    lobbyTitanHero.av.visible = isTitanLobby;
+    lobbyTitanHero.pad.visible = isTitanLobby;
+  }
+
+  if (isTitanLobby && lobbyTitanHero) {
+    lobbyCamFocusX += (0 - lobbyCamFocusX) * Math.min(1, rawDt * 5.0);
+    if (lobbySpotBeam) {
+      lobbySpotBeam.position.x += (0 - lobbySpotBeam.position.x) * Math.min(1, rawDt * 7);
+      lobbySpotBeam.position.z += (0.65 - lobbySpotBeam.position.z) * Math.min(1, rawDt * 7);
+    }
+    if (lobbySpotRing) {
+      lobbySpotRing.position.x = lobbySpotBeam.position.x;
+      lobbySpotRing.position.z = lobbySpotBeam.position.z;
+      lobbySpotRing.rotation.z += rawDt * 2.2;
+    }
+    const swayX = Math.sin(menuCamAngle * 0.5) * 0.45;
+    const swayY = Math.cos(menuCamAngle * 0.7) * 0.14;
+    camera.position.set(swayX, LOBBY_STAGE_Y + 2.25 + swayY, 6.25);
+    camera.lookAt(0, LOBBY_STAGE_Y + 1.32, 0.55);
+
+    const th = lobbyTitanHero;
+    th.idlePhase += rawDt * 2.2;
+    const breathe = Math.sin(th.idlePhase) * 0.038;
+    const ud = th.av.userData;
+    ud.pelvis.position.y = 0.94 + breathe;
+    ud.upperBody.rotation.set(0.08, 0, 0);
+    ud.head.rotation.set(-0.04, Math.sin(th.idlePhase * 0.5) * 0.08, 0);
+    ud.legL.rotation.set(0.10, 0, 0);
+    ud.legR.rotation.set(-0.10, 0, 0);
+    ud.armL.rotation.set(0.32 + breathe * 0.6, 0.35, 0.25);
+    ud.armR.rotation.set(0.32 + breathe * 0.6, -0.35, -0.25);
+    th.slashMat.opacity = 0;
+
+    if (th.actionTimer > 0) {
+      th.actionTimer = Math.max(0, th.actionTimer - rawDt);
+      const p = 1 - (th.actionTimer / th.actionDur);
+      const leap = p < 0.7 ? Math.sin((p / 0.7) * Math.PI) : 0;
+      ud.pelvis.position.y = 0.94 + leap * 0.58;
+      ud.upperBody.rotation.y = Math.sin(p * Math.PI * 2) * 1.15;
+      ud.armR.rotation.set(0.75 + leap * 1.05, -0.65 + p * 1.6, -0.45);
+      ud.armL.rotation.set(0.75 + leap * 1.05, 0.65 - p * 1.6, 0.45);
+      th.slashMat.opacity = leap * 0.88;
+      th.slashArc.rotation.z = p * 7.5;
+      th.slashArc.scale.setScalar(0.9 + leap * 0.45);
+    }
+    return;
+  }
 
   const sel = lobbyHeroes[selectedClass] || lobbyHeroes.infantry;
   if (sel) {
