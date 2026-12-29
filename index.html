@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v12.7 PRO — 重甲1.5倍居合與正面刀盾・弓箭手捕獸夾・拉弓蓄力加長・突擊兵上/卸刺刀動畫</title>
+<title>沙盒戰場 v12.8 PRO — 捕獸夾蹲放與自踩・Q鍵手雷拋物線與精緻爆炸・步槍上卸刺刀動畫・反手匕首・刀盾護盾</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1429,7 +1429,7 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v12.7 PRO</div>
+    <div class="brandSub">SANDBOX ARENA • v12.8 PRO</div>
     <div id="careerBanner"></div>
     <div id="saveSlotBar">
       <button type="button" class="saveSlotBtn sel" data-slot="0">💾 存檔 1</button>
@@ -1690,7 +1690,7 @@ const CLASSES = {
     hp: 130, speedMult: 1.14, reloadMult: 0.92, dmgResist: 0.0, sniperDmgMult: 1.0,
     canDoubleJump: true, breathMax: 3.5, meleeKillHeal: 0,
     desc: 'HP 130 ｜ 移速 114%', perk: '🌪️ 唯一兩段跳！蓄力弓爆頭 158 一箭必殺',
-    defaultLoadout: ['bow', 'trap', 'knife', 'freeze']
+    defaultLoadout: ['bow', 'handgun', 'knife', 'trap']
   },
   brawler: {
     id: 'brawler', name: '重甲近戰', icon: '🛡️', tag: '厚血・左輪刀',
@@ -1769,8 +1769,8 @@ const WEAPONS = {
     moveMult: 1.04, equipSpeed: 16.5, tracerColor: 0xfef08a, color: 0x64748b, accent: 0xfbbf24, shake: 0.0216
   },
   trap: {
-    id: 'trap', slot: 1, name: '捕獸夾', en: 'BEAR TRAP', icon: '🪤', stat: '地上持續15秒・定身2.6秒・45傷',
-    type: 'trap', qty: 2, cooldown: 7.5, duration: 15.0, dmg: 45, rootDur: 2.6,
+    id: 'trap', slot: 3, name: '捕獸夾', en: 'BEAR TRAP', icon: '🪤', stat: '地上15秒・定身4.2秒・敵我皆會觸發',
+    type: 'utility', qty: 2, cooldown: 7.5, duration: 15.0, dmg: 45, rootDur: 4.2,
     moveMult: 1.08, equipSpeed: 18.0, color: 0x334155, accent: 0xf59e0b
   },
   daggers: {
@@ -1820,8 +1820,8 @@ const WEAPONS = {
     type: 'utility', qty: 2, cooldown: 1.1, fuse: 2.4, radius: 5.6, dps: 26, duration: 6.5, moveMult: 1.08, equipSpeed: 17.5
   },
   grenade: {
-    id: 'grenade', slot: 3, name: '手雷', en: 'GRENADE', icon: '💣', stat: '拋物線爆破95傷（3顆）',
-    type: 'utility', qty: 3, cooldown: 1.1, fuse: 1.35, radius: 7.8, dmg: 95, moveMult: 1.08, equipSpeed: 17.5
+    id: 'grenade', slot: 3, name: '手雷', en: 'GRENADE', icon: '💣', stat: '大範圍拋物線爆破105傷（3顆）',
+    type: 'utility', qty: 3, cooldown: 1.1, fuse: 1.35, radius: 11.2, dmg: 105, moveMult: 1.08, equipSpeed: 17.5
   },
   flash: {
     id: 'flash', slot: 3, name: '閃光彈', en: 'FLASHBANG', icon: '✨', stat: '致盲干擾對手',
@@ -2868,21 +2868,22 @@ scene.fog = new THREE.Fog(0xd9ecff, 80, 220);
 
 const camera = new THREE.PerspectiveCamera(settings.fov, window.innerWidth / window.innerHeight, 0.08, 280);
 scene.add(camera);
-// v11.0 PRO: Visible 3D Deflect / Parry Energy Shield Ring mounted on camera when Katana deflects!
+// v12.8 PRO: Visible 3D Front-Cone Energy Shield Panel right on the blade when Brawler blocks!
 const katanaGuardRing = (() => {
   const g = new THREE.Group();
   const outer = new THREE.Mesh(
-    new THREE.RingGeometry(0.24, 0.285, 28),
-    new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.88 })
+    new THREE.RingGeometry(0.28, 0.33, 6),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.92, depthWrite: false })
   );
-  const inner = new THREE.Mesh(
-    new THREE.RingGeometry(0.11, 0.23, 24),
-    new THREE.MeshBasicMaterial({ color: 0x7dd3fc, side: THREE.DoubleSide, transparent: true, opacity: 0.22 })
+  const pane = new THREE.Mesh(
+    new THREE.CircleGeometry(0.29, 6),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.28, depthWrite: false })
   );
-  const crossH = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.016), new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
-  crossH.rotation.z = 0.62;
-  g.add(outer, inner, crossH);
-  g.position.set(0, -0.02, -0.68);
+  const crossH = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.018), new THREE.MeshBasicMaterial({ color: 0xe0f2fe, side: THREE.DoubleSide, transparent: true, opacity: 0.85, depthWrite: false }));
+  crossH.rotation.z = 0.04;
+  g.add(pane, outer, crossH);
+  g.material = outer.material;
+  g.position.set(0, -0.02, -0.62);
   g.visible = false;
   camera.add(g);
   return g;
@@ -4104,15 +4105,18 @@ function buildViewmodel(weaponId) {
       box(0.044, 0.028, 0.004, 0, 0.082, -0.08, new THREE.MeshBasicMaterial({ color: weaponId === 'burst' ? 0x22d3ee : 0x38bdf8, transparent: true, opacity: 0.22 }));
       box(0.006, 0.006, 0.008, 0, 0.082, -0.078, new THREE.MeshBasicMaterial({ color: weaponId === 'burst' ? 0x22d3ee : 0xf43f5e }));
       if (weaponId === 'ar' && selectedClass === 'infantry') {
-        // v12.2 PRO: Gleaming tactical bayonet mounted directly under Infantry's primary AR barrel!
-        box(0.026, 0.056, 0.032, 0, -0.042, -0.45, mat(0x334155, 0.32, 0.78)); // lug guard
-        const bayoBlade = box(0.014, 0.042, 0.30, 0, -0.052, -0.62, new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x38bdf8, emissiveIntensity: 0.22, roughness: 0.12, metalness: 0.94 }));
-        const bayoTip = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.095, 4), new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x7dd3fc, emissiveIntensity: 0.3, roughness: 0.12, metalness: 0.94 }));
-        bayoTip.rotation.x = -Math.PI / 2; bayoTip.rotation.y = Math.PI / 4;
-        bayoTip.position.set(0, -0.052, -0.81);
-        g.add(bayoTip);
-        g.userData.hasArBayonet = true;
-        bayoBlade.scale.z = 1.0;
+        // v12.8 PRO: Detachable bayonet group (animates sliding off when switching Slot 3 -> Slot 1!)
+        const dBayo = new THREE.Group();
+        const lug = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.056, 0.032), mat(0x334155, 0.32, 0.78));
+        lug.position.set(0, -0.042, -0.45);
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.042, 0.30), new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x38bdf8, emissiveIntensity: 0.22, roughness: 0.12, metalness: 0.94 }));
+        blade.position.set(0, -0.052, -0.62);
+        const tip = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.095, 4), new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x7dd3fc, emissiveIntensity: 0.3, roughness: 0.12, metalness: 0.94 }));
+        tip.rotation.x = -Math.PI / 2; tip.rotation.y = Math.PI / 4; tip.position.set(0, -0.052, -0.81);
+        dBayo.add(lug, blade, tip);
+        dBayo.visible = false;
+        g.add(dBayo);
+        g.userData.detachBayonetGroup = dBayo;
       }
       muzzleFlashMesh.position.set(0.28, -0.2, -1.1);
     } else if (weaponId === 'minigun') {
@@ -4269,29 +4273,43 @@ function buildViewmodel(weaponId) {
       box(0.095, 0.026, 0.095, 0, 0.09, -0.04, mat(0xfbbf24, 0.22, 0.85));
       box(0.016, 0.72, 0.05, 0, 0.46, -0.06, new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x38bdf8, emissiveIntensity: 0.26, roughness: 0.14, metalness: 0.92 }));
     } else if (weaponId === 'knife' && selectedClass === 'infantry') {
-      // v11.0 PRO: Rifle-Mounted Tactical Bayonet (Infantry ONLY — Archer/Sniper/Brawler hold a real dagger!)
-      box(0.068, 0.086, 0.46, 0, -0.02, -0.18, darkMat); // rifle fore-end body
-      box(0.072, 0.022, 0.34, 0, 0.032, -0.16, accMat); // upper rail
-      box(0.034, 0.034, 0.26, 0, -0.01, -0.46, mat(0x0f172a, 0.28, 0.76)); // barrel
-      box(0.016, 0.052, 0.34, 0, -0.052, -0.58, new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xf43f5e, emissiveIntensity: 0.18, roughness: 0.14, metalness: 0.94 })); // steel bayonet blade
-      box(0.022, 0.082, 0.022, 0, -0.036, -0.41, mat(0x334155, 0.35, 0.75)); // bayonet lug guard
+      // v12.8 PRO: Exact same Assault Rifle + Animated Mounting Bayonet (slides & snaps onto barrel on Slot 3!)
+      box(0.076, 0.096, 0.49, 0, -0.01, -0.16, mat(0x334155, 0.38, 0.52));
+      box(0.082, 0.024, 0.36, 0, 0.045, -0.14, mat(0x0ea5e9, 0.24, 0.65));
+      box(0.038, 0.038, 0.28, 0, 0.0, -0.47, mat(0x0f172a, 0.28, 0.72));
+      box(0.052, 0.052, 0.055, 0, 0.0, -0.59, mat(0x334155, 0.35, 0.7));
+      box(0.048, 0.135, 0.068, 0, -0.11, -0.18, mat(0x0f172a, 0.45, 0.35));
+      box(0.058, 0.010, 0.055, 0, 0.062, -0.08, mat(0x1e293b));
+      box(0.007, 0.036, 0.016, -0.026, 0.082, -0.08, mat(0x1e293b));
+      box(0.007, 0.036, 0.016,  0.026, 0.082, -0.08, mat(0x1e293b));
+      const mBayo = new THREE.Group();
+      const lug = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.056, 0.032), mat(0x334155, 0.32, 0.78));
+      lug.position.set(0, -0.042, -0.45);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.044, 0.32), new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x38bdf8, emissiveIntensity: 0.26, roughness: 0.12, metalness: 0.94 }));
+      blade.position.set(0, -0.052, -0.63);
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.095, 4), new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x7dd3fc, emissiveIntensity: 0.34, roughness: 0.12, metalness: 0.94 }));
+      tip.rotation.x = -Math.PI / 2; tip.rotation.y = Math.PI / 4; tip.position.set(0, -0.052, -0.83);
+      mBayo.add(lug, blade, tip);
+      g.add(mBayo);
+      g.userData.bayonetGroup = mBayo;
     } else {
-      // v12.2 PRO: Redesigned sleek tactical combat dagger (wrapped grip, pommel, crossguard, beveled double-edge blade, tapered tip!)
+      // v12.8 PRO: Reverse-Grip (反手握持) Tactical Combat Dagger oriented forward for crisp stabbing!
       const dGrp = new THREE.Group();
       const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.16, 8), mat(0x0f172a, 0.65, 0.2));
       grip.position.set(0, -0.04, -0.04); dGrp.add(grip);
       const pommel = new THREE.Mesh(new THREE.OctahedronGeometry(0.024, 0), mat(0x94a3b8, 0.22, 0.88));
       pommel.position.set(0, -0.125, -0.04); dGrp.add(pommel);
       const guard = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.018, 0.032), mat(0x334155, 0.28, 0.85));
-      guard.position.set(0, 0.045, -0.04); guard.rotation.z = 0.08; dGrp.add(guard);
-      const bladeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0x38bdf8, emissiveIntensity: 0.18, roughness: 0.12, metalness: 0.95 });
-      const bladeBody = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.24, 0.056), bladeMat);
-      bladeBody.position.set(0, 0.17, -0.04); dGrp.add(bladeBody);
-      const bladeTip = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.13, 4), bladeMat);
-      bladeTip.position.set(0, 0.35, -0.04); bladeTip.rotation.y = Math.PI / 4; bladeTip.scale.set(0.35, 1, 1.0); dGrp.add(bladeTip);
-      const fuller = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.19, 0.012), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
-      fuller.position.set(0, 0.16, -0.04); dGrp.add(fuller);
-      dGrp.rotation.x = -0.32; dGrp.rotation.z = 0.12;
+      guard.position.set(0, 0.045, -0.04); dGrp.add(guard);
+      const bladeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0x38bdf8, emissiveIntensity: 0.22, roughness: 0.12, metalness: 0.95 });
+      const bladeBody = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.26, 0.056), bladeMat);
+      bladeBody.position.set(0, 0.18, -0.04); dGrp.add(bladeBody);
+      const bladeTip = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.14, 4), bladeMat);
+      bladeTip.position.set(0, 0.37, -0.04); bladeTip.rotation.y = Math.PI / 4; bladeTip.scale.set(0.35, 1, 1.0); dGrp.add(bladeTip);
+      const fuller = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.20, 0.012), new THREE.MeshBasicMaterial({ color: 0x22d3ee }));
+      fuller.position.set(0, 0.17, -0.04); dGrp.add(fuller);
+      dGrp.rotation.set(-Math.PI * 0.44, 0.12, -0.22);
+      dGrp.position.set(0.02, -0.04, -0.12);
       g.add(dGrp);
     }
   } else {
@@ -5143,7 +5161,7 @@ const player = {
   sliding: false, slideTimer: 0, slideCd: 0, maxSlideCd: 1.8, jetCd: 0, lastSpaceTime: 0, slideDir: new THREE.Vector3(), crouching: false,
   airJumpsLeft: 0, bowCharging: false, bowCharge: 0, titanCharging: false, titanCharge: 0, _titanChargeStage: 0, titanSwingSide: -1, titanLastAttack: 'slash', titanThrustAnim: 0, freezeTimer: 0, overchargeTimer: 0,
   odmGas: 100, bladeDur: 6, maxBladeDur: 6, bladeSwapTimer: 0, bladeHeat: 0, bladeHeatDecay: 0, thunderSpears: 0, maxThunderSpears: 2,
-  dashCd: 0, maxDashCd: 2.4, deflectTimer: 0, deflectCd: 0, iaidoTimer: 0, iaidoStance: false, iaidoStanceLock: 0, katanaIaidoCd: 0, maxKatanaIaidoCd: 2.4, trapCd: 0, daggerThrowR: 0, daggerThrowL: 0, utilAiming: false, eatAnim: 0,
+  dashCd: 0, maxDashCd: 2.4, deflectTimer: 0, deflectCd: 0, iaidoTimer: 0, iaidoStance: false, iaidoStanceLock: 0, katanaIaidoCd: 0, maxKatanaIaidoCd: 2.4, trapCd: 0, trapPlaceAnim: 0, bayonetMountAnim: 0, bayonetDetachAnim: 0, daggerThrowR: 0, daggerThrowL: 0, utilAiming: false, eatAnim: 0,
   activeSlot: 0, ammo: {}, reserve: {}, utilQty: 2,
   fireCd: 0, fanCount: 0, burstRem: 0, burstTimer: 0,
   reloading: false, reloadTimer: 0, reloadDur: 1, reloadStage: 0,
@@ -5343,34 +5361,48 @@ function spawnBearTrap() {
   group.add(base, pan);
   group.position.set(tx, ty, tz);
   scene.add(group);
-  activeTraps.push({ group, pos: new THREE.Vector3(tx, ty, tz), life: 15.0, maxLife: 15.0 });
+  activeTraps.push({ group, pos: new THREE.Vector3(tx, ty, tz), life: 15.0, maxLife: 15.0, armTimer: 1.4 });
   player.trapCd = WEAPONS.trap.cooldown || 7.5;
-  player.fireCd = 0.45;
+  player.trapPlaceAnim = 0.55;
+  player.fireCd = 0.55;
   playTone(260, 140, 0.12, 'square', 0.14);
   playTone(980, 620, 0.08, 'triangle', 0.12, 0.03);
-  showToast('🪤 已放置捕獸夾！（持續 15 秒・冷卻 7.5 秒）', '#fbbf24', 1500);
+  showToast('🪤 蹲下放置捕獸夾！（持續 15 秒・小心別自己踩到！）', '#fbbf24', 1600);
 }
 function clearBearTraps() {
   while (activeTraps.length) scene.remove(activeTraps.pop().group);
 }
 function updateBearTraps(dt) {
   if ((player.trapCd || 0) > 0) player.trapCd = Math.max(0, player.trapCd - dt);
+  if ((player.trapPlaceAnim || 0) > 0) player.trapPlaceAnim = Math.max(0, player.trapPlaceAnim - dt);
   for (let i = activeTraps.length - 1; i >= 0; i--) {
     const tr = activeTraps[i];
     tr.life -= dt;
+    if (tr.armTimer > 0) tr.armTimer = Math.max(0, tr.armTimer - dt);
     if (tr.life <= 0) { scene.remove(tr.group); activeTraps.splice(i, 1); continue; }
     if (appState !== 'playing') continue;
     let triggered = false;
+    const rDur = WEAPONS.trap.rootDur || 4.2;
     const hitTrap = (tPos) => Math.hypot(tPos.x - tr.pos.x, tPos.z - tr.pos.z) < 2.15 && Math.abs(tPos.y - tr.pos.y) < 2.0;
+    // v12.8 PRO: Self-trigger! Stepping on your own armed trap hurts & roots YOU too!
+    if (tr.armTimer <= 0 && player.hp > 0 && Math.hypot(player.pos.x - tr.pos.x, player.pos.z - tr.pos.z) < 1.85 && Math.abs(player.pos.y - tr.pos.y) < 1.8) {
+      player.freezeTimer = Math.max(player.freezeTimer || 0, 2.8);
+      damagePlayer(35, tr.pos, '🪤 誤踩自己的捕獸夾');
+      playTone(180, 62, 0.18, 'sawtooth', 0.28);
+      spawnSparks(tr.pos.clone().add(new THREE.Vector3(0, 0.4, 0)), 0xef4444, 16, 10);
+      showToast('🪤 哎呀！你自己踩到捕獸夾了！（-35 HP・定身 2.8 秒）', '#fb7185', 1800);
+      scene.remove(tr.group); activeTraps.splice(i, 1);
+      continue;
+    }
     if (isDuelActive() && enemy.alive && remoteTeam() !== myTeam() && hitTrap(enemy.pos)) {
-      enemy.freezeTimer = Math.max(enemy.freezeTimer || 0, 2.6);
+      enemy.freezeTimer = Math.max(enemy.freezeTimer || 0, rDur);
       damageEnemy(45, false, enemy.pos.clone().add(new THREE.Vector3(0, 1.1, 0)));
       triggered = true;
     } else if (gameMode === 'ffa') {
       for (let fi = 0; fi < ffaBots.length; fi++) {
         const fb = ffaBots[fi]; if (!fb.alive) continue;
         if (hitTrap(fb.pos)) {
-          fb.freezeTimer = Math.max(fb.freezeTimer || 0, 2.6);
+          fb.freezeTimer = Math.max(fb.freezeTimer || 0, rDur);
           damageFfaBot(fi, 45, false, fb.pos.clone().add(new THREE.Vector3(0, 1.1, 0)), 'player', -1);
           triggered = true; break;
         }
@@ -5379,7 +5411,7 @@ function updateBearTraps(dt) {
       for (const tt of trainingTargets) {
         if (tt.respawn > 0) continue;
         if (hitTrap(tt.pos)) {
-          tt.freezeTimer = 2.6; tt.hp -= 45; tt.hitFlash = 0.12;
+          tt.freezeTimer = rDur; tt.hp -= 45; tt.hitFlash = 0.12;
           spawnDmgNum(tt.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 45, 'normal');
           if (tt.hp <= 0) { tt.respawn = 2.0; tt.group.visible = false; }
           triggered = true; break;
@@ -5390,7 +5422,7 @@ function updateBearTraps(dt) {
       playTone(180, 62, 0.18, 'sawtooth', 0.28);
       playNoise(0.10, 2400, 'highpass', 0.26, 1.4, 0.01);
       spawnSparks(tr.pos.clone().add(new THREE.Vector3(0, 0.4, 0)), 0xf59e0b, 18, 11);
-      showToast('🪤 捕獸夾命中！敵人定身 2.6 秒（-45 HP）', '#facc15', 1600);
+      showToast(`🪤 捕獸夾命中！敵人定身 ${rDur.toFixed(1)} 秒（-45 HP）`, '#facc15', 1600);
       scene.remove(tr.group); activeTraps.splice(i, 1);
     }
   }
@@ -5407,10 +5439,14 @@ function equipSlot(slotIdx, force = false) {
   const wid = loadout[slotIdx];
   if (!force && appState === 'playing' && selectedClass === 'infantry' && gameMode !== 'titan') {
     if (prevWid === 'ar' && wid === 'knife') {
+      player.bayonetMountAnim = 1.0;
+      player.bayonetDetachAnim = 0;
       playTone(900, 1950, 0.10, 'triangle', 0.18);
       playNoise(0.06, 3600, 'highpass', 0.18, 1.2, 0.04);
       showToast('🔪 咔嚓！已將刺刀裝上步槍！', '#38bdf8', 1100);
     } else if (prevWid === 'knife' && wid === 'ar') {
+      player.bayonetDetachAnim = 1.0;
+      player.bayonetMountAnim = 0;
       playTone(1450, 680, 0.09, 'triangle', 0.14);
       showToast('已卸下刺刀恢復步槍射擊', '#94a3b8', 950);
     }
@@ -6397,9 +6433,23 @@ function fireGun(w, isFanShot = false) {
   updateAmmoHud();
 }
 
+// v12.8 PRO: Refined 3D Multi-Layer Explosion Fireball & Flash Core!
+const activeExplosions = [];
+const sharedExpGeo = new THREE.SphereGeometry(1.0, 14, 10);
+function spawnExplosionVisual(pos, radius) {
+  const coreMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3, transparent: true, opacity: 0.96, depthWrite: false, blending: THREE.AdditiveBlending });
+  const fireMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.82, depthWrite: false, blending: THREE.AdditiveBlending });
+  const core = new THREE.Mesh(sharedExpGeo, coreMat);
+  const fire = new THREE.Mesh(sharedExpGeo, fireMat);
+  core.position.copy(pos); fire.position.copy(pos);
+  core.scale.setScalar(0.5); fire.scale.setScalar(0.8);
+  scene.add(core, fire);
+  activeExplosions.push({ core, fire, coreMat, fireMat, life: 0.42, maxLife: 0.42, maxR: Math.max(2.6, radius * 0.45) });
+}
 function explodeAt(pos, radius, dmg, isPlayerSelfAllowed = true) {
   const isHeavy = radius >= 10 || dmg >= 100;
   SFX.explosion(isHeavy);
+  spawnExplosionVisual(pos, radius);
   const distToMe = pos.distanceTo(camera.position);
   const shakePow = Math.max(0.018, (isHeavy ? 0.055 : 0.032) * Math.max(0.25, 1 - distToMe / 38));
   player.shakeAmt = Math.max(player.shakeAmt, shakePow);
@@ -7081,8 +7131,10 @@ for (let bi = 0; bi < 18; bi++) {
   utilPreviewBeads.push(bm);
 }
 function updateUtilTrajectoryPreview() {
-  const w = getActiveWeapon();
-  if (appState !== 'playing' || gameMode === 'titan' || !w || w.type !== 'utility' || w.id === 'medkit' || player.utilQty <= 0 || player.hp <= 0) {
+  const activeW = getActiveWeapon();
+  const slotUtil = WEAPONS[loadout[3]];
+  const w = player.utilAiming ? slotUtil : (activeW && activeW.type === 'utility' ? activeW : null);
+  if (appState !== 'playing' || gameMode === 'titan' || !w || w.type !== 'utility' || w.id === 'medkit' || w.id === 'trap' || player.utilQty <= 0 || player.hp <= 0) {
     utilPreviewArc.visible = false; utilLandRing.visible = false;
     for (let bi = 0; bi < utilPreviewBeads.length; bi++) utilPreviewBeads[bi].visible = false;
     return;
@@ -7261,7 +7313,9 @@ function fireFreezeRay(uw) {
 }
 function useUtility() {
   if (gameMode === 'titan') { fireThunderSpear(); return; }
-  const uw = WEAPONS[loadout[3]]; if (!uw || player.utilQty <= 0 || player.fireCd > 0 || player.hp <= 0) return;
+  const uw = WEAPONS[loadout[3]]; if (!uw || player.hp <= 0) return;
+  if (uw.id === 'trap') { spawnBearTrap(); updateHudSlots(); updateAmmoHud(); return; }
+  if (player.utilQty <= 0 || player.fireCd > 0) return;
   player.utilQty--; player.fireCd = uw.cooldown; updateHudSlots(); updateAmmoHud();
   if (uw.id === 'medkit') {
     // v12.3 PRO: Hand-raised Rice Ball eating animation + heal!
@@ -8159,7 +8213,8 @@ function updatePlayer(dt) {
   // Camera + Micro-shake + Landing dip
   const shX = (Math.random() - 0.5) * player.shakeAmt * 1.4;
   const shY = (Math.random() - 0.5) * player.shakeAmt * 1.4;
-  camera.position.set(player.pos.x, player.pos.y + player.eyeH - player.landDip, player.pos.z);
+  const trapDip = (player.trapPlaceAnim || 0) > 0 ? Math.sin((player.trapPlaceAnim / 0.55) * Math.PI) * 0.58 : 0;
+  camera.position.set(player.pos.x, player.pos.y + player.eyeH - player.landDip - trapDip, player.pos.z);
   // Update Gunplay Lab spring-damper recoil (view & weapon decoupled)
   viewKickSpring.pv += (-195 * viewKickSpring.p - 19 * viewKickSpring.pv) * dt;
   viewKickSpring.p  += viewKickSpring.pv * dt;
@@ -8459,6 +8514,26 @@ function updatePlayer(dt) {
   chBloom = Math.max(0, chBloom - 36 * dt);
   let rz = (player.sliding ? -0.28 : 0) + eqRz + boltRz + relRz;
   let ry = (player.vmInspect > 0 ? Math.sin(player.vmInspect * Math.PI * 2) * 0.65 : 0) + eqRy + boltRy + relRy;
+  // v12.8 PRO: Animate Infantry Bayonet sliding ON / OFF the Assault Rifle barrel!
+  if (activeVmGroup && activeVmGroup.userData.bayonetGroup) {
+    if ((player.bayonetMountAnim || 0) > 0) {
+      player.bayonetMountAnim = Math.max(0, player.bayonetMountAnim - dt * 2.8);
+      const t = player.bayonetMountAnim;
+      activeVmGroup.userData.bayonetGroup.position.set(0, -0.18 * t, 0.28 * t);
+    } else {
+      activeVmGroup.userData.bayonetGroup.position.set(0, 0, 0);
+    }
+  }
+  if (activeVmGroup && activeVmGroup.userData.detachBayonetGroup) {
+    if ((player.bayonetDetachAnim || 0) > 0) {
+      player.bayonetDetachAnim = Math.max(0, player.bayonetDetachAnim - dt * 3.0);
+      const t = 1 - player.bayonetDetachAnim;
+      activeVmGroup.userData.detachBayonetGroup.visible = true;
+      activeVmGroup.userData.detachBayonetGroup.position.set(0, -0.22 * t, 0.30 * t);
+    } else {
+      activeVmGroup.userData.detachBayonetGroup.visible = false;
+    }
+  }
   if (player.eatAnim > 0) {
     // v12.3 PRO: Hand-raised Rice Ball eating animation (raises toward mouth with gentle bite bounce!)
     player.eatAnim = Math.max(0, player.eatAnim - dt * 1.65);
@@ -8486,9 +8561,10 @@ function updatePlayer(dt) {
     if (player.vmSwing > 0) {
       const sw = Math.sin(player.vmSwing * Math.PI);
       if (loadout[player.activeSlot] === 'knife' || (loadout[player.activeSlot] === 'ar' && selectedClass === 'infantry')) {
-        // v12.3 PRO: Forward stab thrust lunge for BOTH Infantry AR/Bayonet AND Archer Tactical Dagger!
-        vmWeaponMesh.position.z -= sw * 0.44;
-        rx -= sw * 0.08;
+        // v12.8 PRO: Crisp forward stab thrust lunge (Reverse-Grip Dagger & Infantry AR Bayonet!)
+        vmWeaponMesh.position.z -= sw * 0.56;
+        vmWeaponMesh.position.y += sw * 0.06;
+        rx -= sw * 0.16;
       } else {
         rx -= sw * 0.9; ry += sw * 0.7; rz += sw * 0.85;
       }
@@ -11180,7 +11256,7 @@ function updateHudSlots() {
     const disp = getWeaponDisplay(loadout[i], selectedClass);
     slotEl.classList.toggle('active', player.activeSlot === i);
     const keyEl = slotEl.querySelector('.sKey');
-    if (keyEl) keyEl.textContent = (isBrawlerTrim && i === 2) ? '3 / Q' : (i === 3 ? '4 / Q' : String(i + 1));
+    if (keyEl) keyEl.textContent = (isBrawlerTrim && i === 1) ? '2 / E' : (isBrawlerTrim && i === 2) ? '3 / Q' : (i === 3 ? '4 / Q' : String(i + 1));
     document.getElementById(`s${i}Ico`).textContent = disp.icon;
     document.getElementById(`s${i}Name`).textContent = (isBrawlerTrim && i === 2) ? `${disp.name}(${player.utilQty})` : disp.name;
   }
@@ -11513,10 +11589,21 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyE' && !e.repeat) doDash(24);
   if (e.code === 'KeyX' && gameMode === 'titan' && odmHook.aiming) cancelOdmAim();
   if (e.code === 'KeyF' || e.code === 'KeyV') doMeleeAttack();
-  if (e.code === 'KeyQ' || e.code === 'KeyG') useUtility();
+  if ((e.code === 'KeyQ' || e.code === 'KeyG') && !e.repeat) {
+    const uw = WEAPONS[loadout[3]];
+    if (gameMode !== 'titan' && uw && ['grenade', 'smoke', 'molotov', 'flash'].includes(uw.id)) {
+      if (player.utilQty > 0 && player.fireCd <= 0) player.utilAiming = true;
+    } else {
+      useUtility();
+    }
+  }
 });
 window.addEventListener('keyup', e => {
   keys[e.code] = false;
+  if ((e.code === 'KeyQ' || e.code === 'KeyG') && player.utilAiming) {
+    player.utilAiming = false;
+    useUtility();
+  }
 });
 window.addEventListener('mousemove', e => {
   if (!pointerLocked || (appState !== 'playing' && appState !== 'countdown')) return;
@@ -12246,6 +12333,22 @@ function animate(now) {
     }
   }
 
+  // Update 3D Multi-Layer Explosion Fireballs!
+  for (let ei = activeExplosions.length - 1; ei >= 0; ei--) {
+    const ex = activeExplosions[ei];
+    ex.life -= dt;
+    if (ex.life <= 0) {
+      scene.remove(ex.core, ex.fire);
+      ex.coreMat.dispose(); ex.fireMat.dispose();
+      activeExplosions.splice(ei, 1);
+      continue;
+    }
+    const p = 1 - ex.life / ex.maxLife;
+    ex.core.scale.setScalar(0.5 + p * ex.maxR * 0.72);
+    ex.fire.scale.setScalar(0.8 + p * ex.maxR * 1.15);
+    ex.coreMat.opacity = 0.96 * (1 - p);
+    ex.fireMat.opacity = 0.80 * (1 - p * p);
+  }
   // Update Flying Golden Katana Iaijutsu Half-Moon Waves!
   for (let i = iaidoWaves.length - 1; i >= 0; i--) {
     const iw = iaidoWaves[i];
