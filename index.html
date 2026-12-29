@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v12.4 PRO — 衝刺即居合斬・弓箭手無衝刺・垂直拋物線投擲・2.5秒介紹・紅標警戒</title>
+<title>沙盒戰場 v12.5 PRO — 選角互動音效・難度選中修復・Q鍵提示・四大兵種獨立大亂鬥AI</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -847,6 +847,24 @@
     border-radius: 4px; border: 1px solid rgba(255,255,255,0.16);
     background: rgba(18, 25, 38, 0.78);
     padding: 7px 13px; font-size: 13px; letter-spacing: 0.4px;
+    transition: all 0.14s ease;
+  }
+  .card.lobbyDock .pillBtn.sel {
+    border-color: #38bdf8;
+    background: linear-gradient(90deg, rgba(14,165,233,0.58), rgba(56,189,248,0.34));
+    color: #fff;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.42), inset 0 1px 0 rgba(255,255,255,0.22);
+    transform: translateY(-1px);
+  }
+  .card.lobbyDock .pillBtn.redSel.sel {
+    border-color: #ff4655;
+    background: linear-gradient(90deg, rgba(244,63,94,0.62), rgba(251,113,133,0.36));
+    box-shadow: 0 0 16px rgba(255, 70, 85, 0.45), inset 0 1px 0 rgba(255,255,255,0.22);
+  }
+  .card.lobbyDock .pillBtn.mapSel.sel {
+    border-color: #a78bfa;
+    background: linear-gradient(90deg, rgba(139,92,246,0.58), rgba(56,189,248,0.34));
+    box-shadow: 0 0 16px rgba(167, 139, 250, 0.40);
   }
   .card.lobbyDock .classCard {
     border-radius: 6px; border: 1px solid rgba(255,255,255,0.14);
@@ -1304,7 +1322,7 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v12.4 PRO</div>
+    <div class="brandSub">SANDBOX ARENA • v12.5 PRO</div>
     <div id="careerBanner"></div>
   </div>
 
@@ -2433,6 +2451,26 @@ const SFX = {
     playTone(135, 58, 0.65, 'sawtooth', 0.32);
     playTone(95, 42, 0.72, 'triangle', 0.28, 0.04);
     playNoise(0.55, 420, 'bandpass', 0.28, 1.4, 0.05);
+  },
+  uiClick() {
+    ensureAudio();
+    playTone(620, 880, 0.055, 'triangle', 0.14);
+  },
+  classSelect(clsId = 'infantry') {
+    ensureAudio();
+    if (clsId === 'sniper_cls') {
+      playTone(980, 1480, 0.09, 'sine', 0.16);
+      playTone(1650, 1280, 0.07, 'triangle', 0.12, 0.05);
+    } else if (clsId === 'archer') {
+      playTone(320, 720, 0.11, 'triangle', 0.18);
+      playNoise(0.06, 2800, 'highpass', 0.12, 1.2, 0.02);
+    } else if (clsId === 'brawler') {
+      playTone(210, 840, 0.14, 'sawtooth', 0.12);
+      playTone(1480, 2240, 0.16, 'sine', 0.14, 0.04);
+    } else {
+      playTone(520, 760, 0.075, 'square', 0.10);
+      playTone(760, 1040, 0.09, 'triangle', 0.14, 0.045);
+    }
   },
   titanMoveRoar(move, titanKind = 'pure') {
     ensureAudio();
@@ -8473,13 +8511,17 @@ function pickSafeFfaSpawn(avoidList) {
 function ensureFfaBots() {
   while (ffaBots.length < FFA_BOT_PROFILES.length) {
     const prof = FFA_BOT_PROFILES[ffaBots.length];
+    const clsId = CLASS_ORDER[ffaBots.length % CLASS_ORDER.length];
+    const clsSpec = CLASSES[clsId] || CLASSES.infantry;
+    const wChoice = clsId === 'sniper_cls' ? 'sniper' : clsId === 'archer' ? 'bow' : clsId === 'brawler' ? 'katana' : 'ar';
     const mesh = createFighterAvatar(prof.color);
     mesh.visible = false; scene.add(mesh);
     ffaBots.push({
-      mesh, name: prof.name, color: prof.color,
-      pos: new THREE.Vector3(), yaw: 0, vy: 0, grounded: true,
-      hp: MAX_PLAYER_HP, maxHp: MAX_PLAYER_HP, alive: false, score: 0, respawnTimer: 0,
-      weapon: 'ar', fireCd: 0.8, strafeDir: 1, strafeTimer: 1.2,
+      mesh, name: `${clsSpec.icon} ${prof.name}`, baseName: prof.name, color: prof.color,
+      clsId, spdMult: clsSpec.speedMult || 1.0,
+      pos: new THREE.Vector3(), yaw: 0, vy: 0, grounded: true, airJumpLeft: clsId === 'archer' ? 1 : 0,
+      hp: clsSpec.hp || MAX_PLAYER_HP, maxHp: clsSpec.hp || MAX_PLAYER_HP, alive: false, score: 0, respawnTimer: 0,
+      weapon: wChoice, fireCd: 0.8, dashCd: 1.5, strafeDir: 1, strafeTimer: 1.2,
       slideTimer: 0, slideCd: 2.0, jumpCd: 1.5, stunTimer: 0, freezeTimer: 0,
       hitFlash: 0, hitFlashHead: false, impactPop: 0, deathAnim: 0,
       walkPhase: 0, lastShotTime: -10, knockTimer: 0, knockDir: new THREE.Vector3()
@@ -8500,7 +8542,15 @@ function spawnFfaBotAtSafeSpot(b, usedList) {
   b.pos.copy(sp);
   b.yaw = Math.atan2(-sp.x, -sp.z);
   b.vy = 0; b.grounded = true;
-  b.hp = b.maxHp; b.alive = true; b.respawnTimer = 0;
+  // v12.5 PRO: Re-roll class behavior & weapon cleanly on every respawn!
+  const clsId = CLASS_ORDER[Math.floor(Math.random() * CLASS_ORDER.length)];
+  const clsSpec = CLASSES[clsId] || CLASSES.infantry;
+  b.clsId = clsId; b.spdMult = clsSpec.speedMult || 1.0;
+  b.maxHp = clsSpec.hp || MAX_PLAYER_HP; b.hp = b.maxHp;
+  b.name = `${clsSpec.icon} ${b.baseName || b.name}`;
+  b.weapon = clsId === 'sniper_cls' ? 'sniper' : clsId === 'archer' ? 'bow' : clsId === 'brawler' ? 'katana' : 'ar';
+  b.airJumpLeft = clsId === 'archer' ? 1 : 0; b.dashCd = 1.8;
+  b.alive = true; b.respawnTimer = 0;
   b.deathAnim = 0; b.hitFlash = 0; b.impactPop = 0; b.knockTimer = 0;
   b.stunTimer = 0; b.freezeTimer = 0; b.slideTimer = 0; b.fireCd = 0.55 + Math.random() * 0.45;
   b.weapon = BOT_WEAPONS[Math.floor(Math.random() * BOT_WEAPONS.length)];
@@ -8724,21 +8774,35 @@ function updateFfaBots(dt, rawDt) {
     if (tgtCanSee && b.grounded && b.slideCd <= 0 && Math.random() < (aiDiff === 'hard' ? 0.024 : 0.012)) {
       b.slideTimer = 0.40; b.slideCd = 2.5 + Math.random() * 1.4;
     }
-    if (b.grounded && b.jumpCd <= 0 && Math.random() < (aiDiff === 'hard' ? 0.014 : 0.007)) {
-      b.vy = 10.5; b.grounded = false; b.jumpCd = 2.4 + Math.random() * 1.8;
+    if (b.grounded && b.jumpCd <= 0 && Math.random() < (b.clsId === 'archer' ? 0.028 : aiDiff === 'hard' ? 0.014 : 0.007)) {
+      b.vy = 10.5; b.grounded = false; b.jumpCd = b.clsId === 'archer' ? 1.5 : 2.4 + Math.random() * 1.8;
+      if (b.clsId === 'archer') b.airJumpLeft = 1;
+    } else if (!b.grounded && b.clsId === 'archer' && b.airJumpLeft > 0 && b.vy < 1.2 && Math.random() < 0.09) {
+      // Archer exclusive mid-air double jump!
+      b.airJumpLeft = 0; b.vy = 12.2;
+      spawnImpactRing(new THREE.Vector3(b.pos.x, b.pos.y + 0.15, b.pos.z), 0x38bdf8);
     }
 
     const fwd = _scratchV4.set(-Math.sin(b.yaw), 0, -Math.cos(b.yaw));
     const right = _scratchV5.set(Math.cos(b.yaw), 0, -Math.sin(b.yaw));
     const blockedAhead = Boolean(raycastWorld(myEye, fwd, 2.5));
-    const mv = _scratchV6.copy(right).multiplyScalar(b.strafeDir * (tgtCanSee ? 0.95 : 1.35));
+    const mv = _scratchV6.copy(right).multiplyScalar(b.strafeDir * (tgtCanSee ? (b.clsId === 'archer' ? 1.25 : 0.95) : 1.35));
+    const prefFar = b.clsId === 'sniper_cls' ? 24 : b.clsId === 'brawler' ? 5.5 : 16;
+    const prefNear = b.clsId === 'sniper_cls' ? 16 : b.clsId === 'brawler' ? 1.5 : 7;
     if (blockedAhead) mv.addScaledVector(fwd, -0.18);
     else if (!tgtCanSee) mv.addScaledVector(fwd, 1.05);
-    else if (dist > 16) mv.addScaledVector(fwd, 0.85);
-    else if (dist < 7) mv.addScaledVector(fwd, -0.75);
+    else if (dist > prefFar) mv.addScaledVector(fwd, b.clsId === 'brawler' ? 1.25 : 0.85);
+    else if (dist < prefNear) mv.addScaledVector(fwd, -0.82);
     if (mv.lengthSq() > 0.001) mv.normalize();
 
-    const curSpd = b.slideTimer > 0 ? baseSpd * 1.38 : baseSpd;
+    b.dashCd = Math.max(0, (b.dashCd || 0) - dt);
+    const cSpdBase = baseSpd * (b.spdMult || 1.0);
+    // Brawler Katana Iaijutsu dash-slash lunge at close range!
+    let curSpd = b.slideTimer > 0 ? cSpdBase * 1.38 : cSpdBase;
+    if (b.clsId === 'brawler' && tgtCanSee && dist > 3.5 && dist < 12.5 && b.dashCd <= 0) {
+      b.dashCd = 3.2; curSpd = cSpdBase * 2.5;
+      spawnSparks(new THREE.Vector3(b.pos.x, b.pos.y + 1.2, b.pos.z), 0xfacc15, 10, 9);
+    }
     const prevX = b.pos.x, prevZ = b.pos.z;
     b.pos.x += mv.x * curSpd * dt; b.pos.z += mv.z * curSpd * dt;
     if (b.knockTimer > 0) { b.knockTimer -= dt; b.pos.x += b.knockDir.x * 11 * dt; b.pos.z += b.knockDir.z * 11 * dt; }
@@ -8762,18 +8826,22 @@ function updateFfaBots(dt, rawDt) {
       b.lastShotTime = worldTime;
       if (ud) { ud.recoilKick = 0.95; ud.aimHold = 0.65; }
       const bw = b.weapon || 'ar';
-      const isSnp = bw === 'sniper' && dist > 12;
+      const isSnp = b.clsId === 'sniper_cls' || (bw === 'sniper' && dist > 12);
+      const isBow = b.clsId === 'archer';
+      const isBruiser = b.clsId === 'brawler';
+      const isKatanaClose = isBruiser && dist < 8.5;
       const isSg = bw === 'shotgun' && dist < 15;
-      const rateMin = isSnp ? (aiDiff === 'hard' ? 1.45 : 1.95) : isSg ? 0.85 : (aiDiff === 'hard' ? 0.45 : aiDiff === 'normal' ? 0.68 : 0.95);
+      const rateMin = isSnp ? (aiDiff === 'hard' ? 1.55 : 2.05) : isBow ? 0.95 : isKatanaClose ? 0.72 : isSg ? 0.85 : (aiDiff === 'hard' ? 0.45 : aiDiff === 'normal' ? 0.68 : 0.95);
       b.fireCd = rateMin + Math.random() * 0.30;
       const o = _scratchV4.set(b.pos.x, b.pos.y + 1.55, b.pos.z);
       const e = _scratchV5.set(tgt.pos.x + (Math.random() - 0.5) * 0.55, tgt.pos.y + 1.35 + (Math.random() - 0.5) * 0.3, tgt.pos.z + (Math.random() - 0.5) * 0.55);
-      spawnTracer(o, e, isSnp ? 0xfbbf24 : b.color, isSnp ? 0.04 : 0.024, isSnp ? 0.24 : 0.11);
-      if (Math.hypot(player.pos.x - b.pos.x, player.pos.z - b.pos.z) < 36) SFX.shot(isSnp ? 'sniper' : isSg ? 'shotgun' : 'ar', 0.96, 0.22);
+      const trCol = isSnp ? 0xfbbf24 : isBow ? 0x22d3ee : isKatanaClose ? 0xfacc15 : b.color;
+      spawnTracer(o, e, trCol, isSnp ? 0.042 : isBow ? 0.032 : isKatanaClose ? 0.055 : 0.024, isSnp ? 0.24 : 0.14);
+      if (Math.hypot(player.pos.x - b.pos.x, player.pos.z - b.pos.z) < 36) SFX.shot(isSnp ? 'sniper' : isBow ? 'daggers' : isSg ? 'shotgun' : 'ar', 0.96, 0.22);
       const crouchMult = (tgt.kind === 'player' && player.crouching) ? 0.72 : 1.0;
-      const hitChance = (aiDiff === 'hard' ? 0.48 : aiDiff === 'normal' ? 0.36 : 0.24) * (isSnp ? 0.72 : 1.0) * crouchMult;
-      const isHead = Math.random() < (aiDiff === 'hard' ? 0.17 : aiDiff === 'normal' ? 0.10 : 0.05);
-      const baseDmg = isSnp ? 36 : isSg ? 18 : (aiDiff === 'hard' ? 12 : aiDiff === 'normal' ? 9 : 6);
+      const hitChance = (aiDiff === 'hard' ? 0.48 : aiDiff === 'normal' ? 0.36 : 0.24) * (isSnp ? 0.72 : isKatanaClose ? 1.15 : 1.0) * crouchMult;
+      const isHead = !isKatanaClose && Math.random() < (aiDiff === 'hard' ? 0.17 : aiDiff === 'normal' ? 0.10 : 0.05);
+      const baseDmg = isSnp ? 36 : isBow ? 24 : isKatanaClose ? 28 : isSg ? 18 : (aiDiff === 'hard' ? 12 : aiDiff === 'normal' ? 9 : 6);
       const dmg = Math.round(baseDmg * (isHead ? 1.45 : 1));
       if (Math.random() < hitChance) {
         if (tgt.kind === 'player' && player.hp > 0) {
@@ -10731,7 +10799,7 @@ function updateHudSlots() {
     const disp = getWeaponDisplay(loadout[i], selectedClass);
     slotEl.classList.toggle('active', player.activeSlot === i);
     const keyEl = slotEl.querySelector('.sKey');
-    if (keyEl) keyEl.textContent = (isBrawlerTrim && i === 2) ? '3 / Q' : String(i + 1);
+    if (keyEl) keyEl.textContent = (isBrawlerTrim && i === 2) ? '3 / Q' : (i === 3 ? '4 / Q' : String(i + 1));
     document.getElementById(`s${i}Ico`).textContent = disp.icon;
     document.getElementById(`s${i}Name`).textContent = (isBrawlerTrim && i === 2) ? `${disp.name}(${player.utilQty})` : disp.name;
   }
@@ -10903,7 +10971,7 @@ function selectPlayerClass(clsId, silent = false) {
   renderLoadoutGrid('menuLoadout'); renderLoadoutGrid('modalLoadout');
   triggerLobbyHeroAction(clsId);
   if (!silent) {
-    SFX.playerJoin();
+    SFX.classSelect(clsId);
     if (gameMode === 'train' && appState !== 'menu') {
       loadout = [...pendingLoadout];
       player.maxHp = cls.hp; player.hp = cls.hp; player.trailHp = cls.hp;
@@ -11501,12 +11569,14 @@ document.getElementById('netCopyBtn').addEventListener('click', () => {
 });
 document.querySelectorAll('#mapRow .pillBtn').forEach(btn => {
   btn.addEventListener('click', () => {
+    SFX.uiClick();
     currentMap = btn.dataset.map; buildMap(currentMap);
     document.querySelectorAll('#mapRow .pillBtn').forEach(b => b.classList.remove('sel')); btn.classList.add('sel');
   });
 });
 document.querySelectorAll('#diffRow .pillBtn').forEach(btn => {
   btn.addEventListener('click', () => {
+    SFX.uiClick();
     aiDiff = btn.dataset.diff;
     document.querySelectorAll('#diffRow .pillBtn').forEach(b => b.classList.remove('sel')); btn.classList.add('sel');
   });
