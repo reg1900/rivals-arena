@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v12.6 PRO — 大亂鬥獲勝獎勵畫面・3v3獨立視窗・三存檔槽系統</title>
+<title>沙盒戰場 v12.7 PRO — 重甲1.5倍居合與正面刀盾・弓箭手捕獸夾・拉弓蓄力加長・突擊兵上/卸刺刀動畫</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1429,7 +1429,7 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v12.6 PRO</div>
+    <div class="brandSub">SANDBOX ARENA • v12.7 PRO</div>
     <div id="careerBanner"></div>
     <div id="saveSlotBar">
       <button type="button" class="saveSlotBtn sel" data-slot="0">💾 存檔 1</button>
@@ -1690,7 +1690,7 @@ const CLASSES = {
     hp: 130, speedMult: 1.14, reloadMult: 0.92, dmgResist: 0.0, sniperDmgMult: 1.0,
     canDoubleJump: true, breathMax: 3.5, meleeKillHeal: 0,
     desc: 'HP 130 ｜ 移速 114%', perk: '🌪️ 唯一兩段跳！蓄力弓爆頭 158 一箭必殺',
-    defaultLoadout: ['bow', 'daggers', 'knife', 'freeze']
+    defaultLoadout: ['bow', 'trap', 'knife', 'freeze']
   },
   brawler: {
     id: 'brawler', name: '重甲近戰', icon: '🛡️', tag: '厚血・左輪刀',
@@ -1742,7 +1742,7 @@ const WEAPONS = {
   },
   bow: {
     id: 'bow', slot: 0, name: '蓄力戰弓', en: 'TACTICAL BOW', icon: '🏹', stat: '3段氣流蓄力爆破・右鍵拉近瞄準・真實拋物線下墜',
-    type: 'bow', dmg: 40, maxDmg: 76, headMult: 2.08, fireRate: 0.42, chargeTime: 0.56, mag: 12, reserve: 48, reload: 1.25,
+    type: 'bow', dmg: 40, maxDmg: 76, headMult: 2.08, fireRate: 0.42, chargeTime: 1.05, mag: 12, reserve: 48, reload: 1.25,
     speedMin: 52, speedMax: 118, recoilY: 0.014, recoilX: 0.003, adsFov: 42, auto: false,
     moveMult: 1.07, equipSpeed: 17.5, tracerColor: 0x38bdf8, color: 0x1e293b, accent: 0x22d3ee, shake: 0.009
   },
@@ -1767,6 +1767,11 @@ const WEAPONS = {
     spread: 0.008, adsSpread: 0.002, recoilY: 0.04, recoilX: 0.011, adsFov: 60, auto: false,
     fanFire: true, pellets: 1, range: 105, falloffStart: 28, falloffEnd: 78, minFalloff: 0.55,
     moveMult: 1.04, equipSpeed: 16.5, tracerColor: 0xfef08a, color: 0x64748b, accent: 0xfbbf24, shake: 0.0216
+  },
+  trap: {
+    id: 'trap', slot: 1, name: '捕獸夾', en: 'BEAR TRAP', icon: '🪤', stat: '地上持續15秒・定身2.6秒・45傷',
+    type: 'trap', qty: 2, cooldown: 7.5, duration: 15.0, dmg: 45, rootDur: 2.6,
+    moveMult: 1.08, equipSpeed: 18.0, color: 0x334155, accent: 0xf59e0b
   },
   daggers: {
     id: 'daggers', slot: 1, name: '雙飛刀', en: 'TWIN DAGGERS', icon: '🗡️🗡️', stat: '雙刀連發・高機動+10%',
@@ -4021,6 +4026,12 @@ function buildViewmodel(weaponId) {
     mesh.position.set(x, y, z); g.add(mesh); return mesh;
   };
 
+  if (w.type === 'trap') {
+    const cd = player.trapCd || 0;
+    ac.innerHTML = cd > 0.05 ? `${cd.toFixed(1)}s <span class="res">CD</span>` : `READY <span class="res">(${activeTraps.length}/2)</span>`;
+    ac.classList.toggle('low', cd > 0.05);
+    return;
+  }
   if (w.type === 'hitscan' || w.type === 'rocket' || w.type === 'bow') {
     // Dual blocky Roblox hands (Right trigger + Left support hand!)
     if (weaponId !== 'dualist' && weaponId !== 'bow') {
@@ -4287,7 +4298,19 @@ function buildViewmodel(weaponId) {
     const uColor = weaponId === 'grenade' ? 0x1e293b : weaponId === 'flash' ? 0xe2e8f0 : weaponId === 'smoke' ? 0x64748b : 0xef4444;
     const uAcc = weaponId === 'grenade' ? 0xf43f5e : weaponId === 'flash' ? 0xfbbf24 : weaponId === 'smoke' ? 0x38bdf8 : 0xffffff;
     box(0.085, 0.085, 0.09, 0, -0.08, 0.02, skinMat);
-    if (weaponId === 'medkit') {
+    if (weaponId === 'trap') {
+      // v12.7 PRO: Handheld 3D Metallic Bear Trap
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.032, 12), mat(0x334155, 0.35, 0.78));
+      base.position.set(0, 0.01, -0.08); g.add(base);
+      const pan = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.048, 0.04, 10), mat(0xf59e0b, 0.25, 0.85));
+      pan.position.set(0, 0.025, -0.08); g.add(pan);
+      for (let ti = 0; ti < 6; ti++) {
+        const ang = (ti / 6) * Math.PI * 2;
+        const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.06, 4), mat(0xe2e8f0, 0.18, 0.92));
+        tooth.position.set(Math.cos(ang) * 0.095, 0.045, -0.08 + Math.sin(ang) * 0.095);
+        g.add(tooth);
+      }
+    } else if (weaponId === 'medkit') {
       // v12.3 PRO: 3D Onigiri Rice Ball (white triangular rice + dark nori seaweed strip!)
       const riceMat = mat(0xf8fafc, 0.72, 0.04);
       const noriMat = mat(0x0f172a, 0.85, 0.05);
@@ -5120,7 +5143,7 @@ const player = {
   sliding: false, slideTimer: 0, slideCd: 0, maxSlideCd: 1.8, jetCd: 0, lastSpaceTime: 0, slideDir: new THREE.Vector3(), crouching: false,
   airJumpsLeft: 0, bowCharging: false, bowCharge: 0, titanCharging: false, titanCharge: 0, _titanChargeStage: 0, titanSwingSide: -1, titanLastAttack: 'slash', titanThrustAnim: 0, freezeTimer: 0, overchargeTimer: 0,
   odmGas: 100, bladeDur: 6, maxBladeDur: 6, bladeSwapTimer: 0, bladeHeat: 0, bladeHeatDecay: 0, thunderSpears: 0, maxThunderSpears: 2,
-  dashCd: 0, maxDashCd: 2.4, deflectTimer: 0, deflectCd: 0, iaidoTimer: 0, iaidoStance: false, iaidoStanceLock: 0, katanaIaidoCd: 0, maxKatanaIaidoCd: 1.8, daggerThrowR: 0, daggerThrowL: 0, utilAiming: false, eatAnim: 0,
+  dashCd: 0, maxDashCd: 2.4, deflectTimer: 0, deflectCd: 0, iaidoTimer: 0, iaidoStance: false, iaidoStanceLock: 0, katanaIaidoCd: 0, maxKatanaIaidoCd: 2.4, trapCd: 0, daggerThrowR: 0, daggerThrowL: 0, utilAiming: false, eatAnim: 0,
   activeSlot: 0, ammo: {}, reserve: {}, utilQty: 2,
   fireCd: 0, fanCount: 0, burstRem: 0, burstTimer: 0,
   reloading: false, reloadTimer: 0, reloadDur: 1, reloadStage: 0,
@@ -5273,35 +5296,125 @@ function spawnIaidoWave(fwd) {
 function triggerKatanaIaidoDash(isDraw = false) {
   const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
   player.iaidoStance = false;
-  player.iaidoTimer = 0.28;
-  player.katanaIaidoCd = player.maxKatanaIaidoCd || 1.8;
-  player.vel.x = fwd.x * 27.5;
-  player.vel.z = fwd.z * 27.5;
-  player.vel.y = Math.max(player.vel.y, 3.8);
+  // v12.7 PRO: Brawler dash-slash distance boosted 1.5x (vel 36 m/s, timer 0.36s, CD 2.4s)!
+  player.iaidoTimer = 0.36;
+  player.katanaIaidoCd = 2.4;
+  player.vel.x = fwd.x * 36.0;
+  player.vel.z = fwd.z * 36.0;
+  player.vel.y = Math.max(player.vel.y, 4.0);
   player.grounded = false;
   meleeSlashMat.color.setHex(0xfacc15);
   meleeSlashMat.opacity = 1.0;
   meleeSlashMesh.visible = true;
-  meleeSlashMesh.scale.setScalar(1.65);
+  meleeSlashMesh.scale.setScalar(1.85);
   meleeSlashMesh.rotation.set(0.10, 0, -0.22);
-  fxTimers.slash = 0.28;
-  fovPunch = Math.max(fovPunch, 9.2);
+  fxTimers.slash = 0.32;
+  fovPunch = Math.max(fovPunch, 10.5);
   player.vmSwing = 1.0;
   spawnIaidoWave(fwd);
-  showSpeedLines(0.42);
+  showSpeedLines(0.48);
   playTone(280, 1120, 0.13, 'sawtooth', 0.16);
   playTone(760, 1680, 0.10, 'triangle', 0.12, 0.03);
-  showToast(isDraw ? '⚡ 居合斬・拔刀突進！' : '⚡ 居合斬・半月衝砍！', '#facc15');
+  showToast(isDraw ? '⚡ 居合斬・超長距拔刀！' : '⚡ 居合斬・1.5倍疾風半月！', '#facc15');
+}
+
+// v12.7 PRO: Archer Deployable 15s Bear Trap (snaps shut on enemies for 45 DMG + 2.6s root!)
+const activeTraps = [];
+const sharedTrapBaseGeo = new THREE.CylinderGeometry(0.62, 0.68, 0.14, 12);
+const sharedTrapPanGeo  = new THREE.CylinderGeometry(0.26, 0.26, 0.18, 10);
+const sharedTrapBaseMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.78 });
+const sharedTrapPanMat  = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0x92400e, emissiveIntensity: 0.35, roughness: 0.22, metalness: 0.85 });
+function spawnBearTrap() {
+  if ((player.trapCd || 0) > 0 || player.hp <= 0) {
+    if ((player.trapCd || 0) > 0) showToast(`⏳ 捕獸夾冷卻中 (${player.trapCd.toFixed(1)}s)`, '#fbbf24', 900);
+    return;
+  }
+  while (activeTraps.length >= 2) {
+    const old = activeTraps.shift();
+    scene.remove(old.group);
+  }
+  const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+  const tx = player.pos.x + fwd.x * 2.1;
+  const tz = player.pos.z + fwd.z * 2.1;
+  const ty = getFloorY(tx, tz, player.pos.y + 0.6);
+  const group = new THREE.Group();
+  const base = new THREE.Mesh(sharedTrapBaseGeo, sharedTrapBaseMat); base.position.y = 0.07;
+  const pan  = new THREE.Mesh(sharedTrapPanGeo, sharedTrapPanMat);  pan.position.y = 0.10;
+  group.add(base, pan);
+  group.position.set(tx, ty, tz);
+  scene.add(group);
+  activeTraps.push({ group, pos: new THREE.Vector3(tx, ty, tz), life: 15.0, maxLife: 15.0 });
+  player.trapCd = WEAPONS.trap.cooldown || 7.5;
+  player.fireCd = 0.45;
+  playTone(260, 140, 0.12, 'square', 0.14);
+  playTone(980, 620, 0.08, 'triangle', 0.12, 0.03);
+  showToast('🪤 已放置捕獸夾！（持續 15 秒・冷卻 7.5 秒）', '#fbbf24', 1500);
+}
+function clearBearTraps() {
+  while (activeTraps.length) scene.remove(activeTraps.pop().group);
+}
+function updateBearTraps(dt) {
+  if ((player.trapCd || 0) > 0) player.trapCd = Math.max(0, player.trapCd - dt);
+  for (let i = activeTraps.length - 1; i >= 0; i--) {
+    const tr = activeTraps[i];
+    tr.life -= dt;
+    if (tr.life <= 0) { scene.remove(tr.group); activeTraps.splice(i, 1); continue; }
+    if (appState !== 'playing') continue;
+    let triggered = false;
+    const hitTrap = (tPos) => Math.hypot(tPos.x - tr.pos.x, tPos.z - tr.pos.z) < 2.15 && Math.abs(tPos.y - tr.pos.y) < 2.0;
+    if (isDuelActive() && enemy.alive && remoteTeam() !== myTeam() && hitTrap(enemy.pos)) {
+      enemy.freezeTimer = Math.max(enemy.freezeTimer || 0, 2.6);
+      damageEnemy(45, false, enemy.pos.clone().add(new THREE.Vector3(0, 1.1, 0)));
+      triggered = true;
+    } else if (gameMode === 'ffa') {
+      for (let fi = 0; fi < ffaBots.length; fi++) {
+        const fb = ffaBots[fi]; if (!fb.alive) continue;
+        if (hitTrap(fb.pos)) {
+          fb.freezeTimer = Math.max(fb.freezeTimer || 0, 2.6);
+          damageFfaBot(fi, 45, false, fb.pos.clone().add(new THREE.Vector3(0, 1.1, 0)), 'player', -1);
+          triggered = true; break;
+        }
+      }
+    } else if (gameMode === 'train') {
+      for (const tt of trainingTargets) {
+        if (tt.respawn > 0) continue;
+        if (hitTrap(tt.pos)) {
+          tt.freezeTimer = 2.6; tt.hp -= 45; tt.hitFlash = 0.12;
+          spawnDmgNum(tt.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 45, 'normal');
+          if (tt.hp <= 0) { tt.respawn = 2.0; tt.group.visible = false; }
+          triggered = true; break;
+        }
+      }
+    }
+    if (triggered) {
+      playTone(180, 62, 0.18, 'sawtooth', 0.28);
+      playNoise(0.10, 2400, 'highpass', 0.26, 1.4, 0.01);
+      spawnSparks(tr.pos.clone().add(new THREE.Vector3(0, 0.4, 0)), 0xf59e0b, 18, 11);
+      showToast('🪤 捕獸夾命中！敵人定身 2.6 秒（-45 HP）', '#facc15', 1600);
+      scene.remove(tr.group); activeTraps.splice(i, 1);
+    }
+  }
 }
 
 function getActiveWeapon() { return WEAPONS[loadout[player.activeSlot]]; }
 function equipSlot(slotIdx, force = false) {
   if (slotIdx < 0 || slotIdx > 3) return;
   if (!force && player.activeSlot === slotIdx) return;
+  const prevWid = loadout[player.activeSlot];
   player.activeSlot = slotIdx; player.reloading = false; player.burstRem = 0;
   player.ads = false; player.scopeBlend = 0; player.vmEquip = 1.0; player.vmInspect = 0;
   player.boltAnim = 0; player.pumpAnim = 0; player.utilAiming = false;
   const wid = loadout[slotIdx];
+  if (!force && appState === 'playing' && selectedClass === 'infantry' && gameMode !== 'titan') {
+    if (prevWid === 'ar' && wid === 'knife') {
+      playTone(900, 1950, 0.10, 'triangle', 0.18);
+      playNoise(0.06, 3600, 'highpass', 0.18, 1.2, 0.04);
+      showToast('🔪 咔嚓！已將刺刀裝上步槍！', '#38bdf8', 1100);
+    } else if (prevWid === 'knife' && wid === 'ar') {
+      playTone(1450, 680, 0.09, 'triangle', 0.14);
+      showToast('已卸下刺刀恢復步槍射擊', '#94a3b8', 950);
+    }
+  }
   if (!force && appState === 'playing') {
     SFX.equip(wid);
     if (wid === 'katana' || wid === 'scythe') {
@@ -5709,8 +5822,8 @@ function resetPositionsForRound() {
   const hpMaxEl = document.getElementById('hpMax'); if (hpMaxEl) hpMaxEl.textContent = `/ ${cls.hp} HP`;
   const cbEl = document.getElementById('classBadge'); if (cbEl) cbEl.textContent = `${cls.icon} ${cls.name}`;
   DOM._lastHpInt = -1;
-  player.sliding = false; player.slideTimer = 0; player.slideCd = 0; player.iaidoTimer = 0; player.iaidoStance = false; player.iaidoStanceLock = 0; player.katanaIaidoCd = 0; player.daggerThrowR = 0; player.daggerThrowL = 0; player.jetCd = 0; player.lastSpaceTime = 0; player.crouching = false; player.eyeH = player.targetEyeH = 1.78; player.spawnProt = 0;
-  clearFreezeWalls();
+  player.sliding = false; player.slideTimer = 0; player.slideCd = 0; player.iaidoTimer = 0; player.iaidoStance = false; player.iaidoStanceLock = 0; player.katanaIaidoCd = 0; player.trapCd = 0; player.daggerThrowR = 0; player.daggerThrowL = 0; player.jetCd = 0; player.lastSpaceTime = 0; player.crouching = false; player.eyeH = player.targetEyeH = 1.78; player.spawnProt = 0;
+  clearFreezeWalls(); clearBearTraps();
   player.dashCd = 0; player.deflectTimer = 0; player.deflectCd = 0;
   player.reloading = false; player.ads = false; player.fireCd = 0; player.burstRem = 0;
   player.flashAlpha = 0; player.shakeAmt = 0; player.fanCount = 0; player.deadNotified = false;
@@ -7224,6 +7337,22 @@ function recordPlayerDamage(amount, reason) {
 }
 function damagePlayer(amount, srcPos, deathReason = '遭到敵方攻擊', killerFfaIdx = -1) {
   if (appState !== 'playing' || player.spawnProt > 0) return;
+  // v12.7 PRO: Brawler Front-Cone Blade Shield (0.8s block ONLY from front ±70°, side/rear still hit!)
+  if (player.deflectTimer > 0 && srcPos) {
+    const toSrc = new THREE.Vector3().subVectors(srcPos, player.pos).setY(0);
+    if (toSrc.lengthSq() > 0.01) {
+      toSrc.normalize();
+      const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+      if (toSrc.dot(fwd) > 0.35) {
+        SFX.deflect(); matchStats.deflects++;
+        player.shakeAmt = Math.max(player.shakeAmt, 0.012);
+        if (DOM.deflectOverlay) { DOM.deflectOverlay.style.opacity = '0.85'; fxTimers.deflect = 0.16; }
+        spawnSparks(camera.position.clone().addScaledVector(fwd, 1.2), 0x38bdf8, 12, 9);
+        showToast('🛡️ 正面持刀格擋成功！', '#38bdf8', 900);
+        return;
+      }
+    }
+  }
   const resist = (getActiveClass().dmgResist || 0);
   amount *= (1 - resist);
   recordPlayerDamage(amount, deathReason);
@@ -8345,10 +8474,11 @@ function updatePlayer(dt) {
     vmWeaponMesh.position.set(0.16, -0.34 + sw, -0.44);
     katanaGuardRing.visible = false;
   } else if (player.deflectTimer > 0) {
-    rx = -0.35; rz = 1.15; vmWeaponMesh.position.set(0.02, -0.05, -0.52);
+    // v12.7 PRO: Crisp horizontal blade shield guard in front of player (0.8s front-cone block!)
+    rx = -0.18; ry = 0.08; rz = 1.46; vmWeaponMesh.position.set(0.04, -0.06, -0.50);
     katanaGuardRing.visible = (appState === 'playing' && gameMode !== 'titan');
     katanaGuardRing.material.color.setHex(0x38bdf8);
-    const gPulse = 0.92 + Math.sin(worldTime * 22) * 0.12;
+    const gPulse = 0.94 + Math.sin(worldTime * 22) * 0.12;
     katanaGuardRing.scale.setScalar(gPulse);
     katanaGuardRing.rotation.z += dt * 3.2;
   } else {
@@ -11079,6 +11209,12 @@ function updateAmmoHud() {
   const disp = getWeaponDisplay(w.id, selectedClass);
   const dualTag = w.dualBlade ? ' • 左鍵射擊 ｜ 右鍵戰刃斬擊' : w.type === 'bow' ? ' • 右鍵拉近 ｜ 3段蓄力下墜' : w.id === 'katana' ? ((player.katanaIaidoCd || 0) > 0.05 ? ` • 居合冷卻 ${player.katanaIaidoCd.toFixed(1)}s` : ' • ⚡ 居合斬就緒！') : '';
   document.getElementById('wLabel').textContent = (w.dualBlade ? '🤠⚔️ 左輪＋戰刃' : disp.en) + dualTag + mobTag;
+  if (w.type === 'trap') {
+    const cd = player.trapCd || 0;
+    ac.innerHTML = cd > 0.05 ? `${cd.toFixed(1)}s <span class="res">CD</span>` : `READY <span class="res">(${activeTraps.length}/2)</span>`;
+    ac.classList.toggle('low', cd > 0.05);
+    return;
+  }
   if (w.type === 'hitscan' || w.type === 'rocket' || w.type === 'bow') {
     const cur = player.ammo[w.id] || 0, res = player.reserve[w.id] || 0;
     ac.innerHTML = `${cur} <span class="res">/ ${res}</span>`;
@@ -11435,7 +11571,8 @@ window.addEventListener('mousedown', e => {
         if (w.burstCount) { fireGun(w); player.burstRem = w.burstCount - 1; player.burstTimer = w.burstGap; }
         else fireGun(w);
       }
-    } else if (w.type === 'melee') doMeleeAttack(w.id);
+    } else if (w.type === 'trap') spawnBearTrap();
+    else if (w.type === 'melee') doMeleeAttack(w.id);
     else if (w.type === 'utility' && ['grenade', 'smoke', 'molotov', 'flash'].includes(w.id)) {
       if (player.utilQty > 0 && player.fireCd <= 0) {
         player.utilAiming = true;
@@ -11447,7 +11584,15 @@ window.addEventListener('mousedown', e => {
     if (gameMode === 'titan') {
       startOdmAim();
     } else if (w.dualBlade) {
-      doMeleeAttack('katana', { id: 'katana', dmg: w.bladeDmg || 86, fireRate: 0.38, reach: w.bladeReach || 4.3, backstabDmg: w.bladeBackstab || 180, accent: 0xfbbf24 });
+      // v12.7 PRO: Right-hand blade horizontal 0.8s front-cone shield block (side/rear still hit!)
+      if (player.deflectCd > 0) {
+        showToast(`⏳ 刀盾冷卻中 (${player.deflectCd.toFixed(1)}s)`, '#94a3b8', 850);
+      } else {
+        player.deflectTimer = 0.80;
+        player.deflectCd = 3.2;
+        SFX.deflect();
+        showToast('🛡️ 持刀橫擋！（正面護盾 0.8 秒・側／後方可穿透）', '#38bdf8', 1100);
+      }
     } else if (w.fanFire) { if (player.fireCd <= 0 && !player.reloading) fireGun(w, true); }
     else if (w.type === 'melee') doMeleeSpecial();
     else if (w.type === 'hitscan' || w.type === 'rocket' || w.type === 'bow') {
@@ -11576,7 +11721,8 @@ if (_fsHudBtn) _fsHudBtn.addEventListener('click', toggleFullscreenLandscape);
         if (w.burstCount) { fireGun(w); player.burstRem = w.burstCount - 1; player.burstTimer = w.burstGap; }
         else fireGun(w);
       }
-    } else if (w.type === 'melee') doMeleeAttack(w.id);
+    } else if (w.type === 'trap') spawnBearTrap();
+    else if (w.type === 'melee') doMeleeAttack(w.id);
     else if (w.type === 'utility' && ['grenade', 'smoke', 'molotov', 'flash'].includes(w.id)) {
       if (player.utilQty > 0 && player.fireCd <= 0) {
         player.utilAiming = true;
@@ -12008,6 +12154,7 @@ function animate(now) {
     updatePowerCore(dt);
     updateThunderSpearCrate(dt);
     updateFreezeWalls(dt);
+    updateBearTraps(dt);
     updateUtilTrajectoryPreview();
     if (gameMode === 'pvp' && net.isHost && net.connected && hostHeardGuestRound !== roundId && roundStartRetryTimer > 0) {
       roundStartRetryTimer -= rawDt;
@@ -12068,6 +12215,7 @@ function animate(now) {
     updatePowerCore(dt);
     updateThunderSpearCrate(dt);
     updateFreezeWalls(dt);
+    updateBearTraps(dt);
     updateUtilTrajectoryPreview();
     updateDeathCamera(rawDt);
     roundEndTimer -= rawDt;
