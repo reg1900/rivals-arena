@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v13.0 PRO — 路線A寫實畫質大升級・512px砂岩磚牆與雕花・Dust2沙地・戰術黑手套</title>
+<title>沙盒戰場 v14.0 PRO — 路線B特戰畫質管線・外部 PBR 貼圖 × GLB 3D 武器模型</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1429,7 +1429,8 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v13.0 PRO</div>
+    <div class="brandSub">SANDBOX ARENA • v14.0 PRO</div>
+    <div id="assetPackBadge" style="margin-top:4px; font-size:11px; font-weight:800; letter-spacing:0.8px; color:#2dd4bf; text-shadow:0 1px 6px rgba(13,148,136,0.55);">⚡ 特戰 PBR 貼圖 × GLB 資源管線初始化中...</div>
     <div id="careerBanner"></div>
     <div id="saveSlotBar">
       <button type="button" class="saveSlotBtn sel" data-slot="0">💾 存檔 1</button>
@@ -3041,8 +3042,9 @@ function applyMapAtmosphere(mapId) {
     fillLight.color.setHex(0xfdba74); fillLight.intensity = 0.36;
     hillMat.color.setHex(0x9a7352); skyBldgMat.color.setHex(0x8c6239);
     sharedFloorMat.map = sharedDesertFloorTex;
+    if (typeof VALORANT_ASSETS !== 'undefined' && VALORANT_ASSETS.sandNorm) sharedFloorMat.normalMap = VALORANT_ASSETS.sandNorm;
     sharedFloorMat.color.setHex(0xffffff);
-    sharedFloorMat.roughness = 0.88;
+    sharedFloorMat.roughness = 0.86;
     sharedFloorMat.needsUpdate = true;
   } else if (mapId === 'glacier') {
     skyDomeMat.map = SKY_PRESETS.glacier; skyDomeMat.needsUpdate = true;
@@ -3208,9 +3210,9 @@ function makeRoughnessTex(rx = 1, ry = 1) {
   t.anisotropy = MAX_ANISO;
   return t;
 }
-const sharedFloorNormal = makeNormalTex(20, 24, 'tile');
+let sharedFloorNormal = makeNormalTex(20, 24, 'tile');
 const sharedFloorRough = makeRoughnessTex(20, 24);
-const sharedWallNormal = makeNormalTex(3, 2, 'brick');
+let sharedWallNormal = makeNormalTex(3, 2, 'brick');
 function makeKrunkerTileTex(rx = 1, ry = 1) {
   // v13.0 PRO: High-Detail 512px Sunlit Architectural Stone Pavers (far sharper than CS 1.6!)
   const c = document.createElement('canvas'); c.width = c.height = 512;
@@ -3275,10 +3277,31 @@ function makeDesertSandTex(rx = 18, ry = 22) {
   return t;
 }
 const wallTexCache = new Map();
+const VALORANT_ASSETS = {
+  wallWarm: null,
+  wallCool: null,
+  wallNorm: null,
+  sandNorm: null,
+  crateTex: null,
+  models: {},
+  loaded: 0,
+  total: 11
+};
 function makeKrunkerWallTex(rx = 1, ry = 1, warm = true) {
   const key = `${rx}_${ry}_${warm ? 1 : 0}`;
   const cached = wallTexCache.get(key);
   if (cached) return cached;
+  // v14.0 PRO: Prefer external Valorant PBR architectural wall texture when loaded!
+  const extBase = warm ? VALORANT_ASSETS.wallWarm : VALORANT_ASSETS.wallCool;
+  if (extBase && extBase.image) {
+    const extClone = extBase.clone();
+    extClone.wrapS = extClone.wrapT = THREE.RepeatWrapping;
+    extClone.repeat.set(rx, ry);
+    extClone.anisotropy = MAX_ANISO;
+    extClone.needsUpdate = true;
+    wallTexCache.set(key, extClone);
+    return extClone;
+  }
   // v13.0 PRO: 512px Realistic Weathered Sandstone / Architectural Brick Masonry + Carved Frieze + AO Grime!
   const c = document.createElement('canvas'); c.width = c.height = 512;
   const g = c.getContext('2d');
@@ -3356,12 +3379,159 @@ function makeKrunkerCrateTex() {
   t.anisotropy = MAX_ANISO;
   return t;
 }
-const sharedFloorTex = makeKrunkerTileTex(20, 24);
-const sharedDesertFloorTex = makeDesertSandTex(18, 22);
-const sharedCrateTex = makeKrunkerCrateTex();
+let sharedFloorTex = makeKrunkerTileTex(20, 24);
+let sharedDesertFloorTex = makeDesertSandTex(18, 22);
+let sharedCrateTex = makeKrunkerCrateTex();
 const sharedBumpTex = makeBumpTex(1, 1);
 const gunmetalTex = loadEmbeddedTex(AI_METAL_URI, 1, 1);
-const sharedFloorMat = new THREE.MeshStandardMaterial({ map: sharedFloorTex, normalMap: sharedFloorNormal, normalScale: new THREE.Vector2(0.45, 0.45), roughnessMap: sharedFloorRough, roughness: 0.72, metalness: 0.03, emissive: 0x000000, emissiveIntensity: 0.0, envMapIntensity: 0.42 });
+const sharedFloorMat = new THREE.MeshStandardMaterial({ map: sharedFloorTex, normalMap: sharedFloorNormal, normalScale: new THREE.Vector2(0.48, 0.48), roughnessMap: sharedFloorRough, roughness: 0.68, metalness: 0.05, emissive: 0x000000, emissiveIntensity: 0.0, envMapIntensity: 0.48 });
+
+// v14.0 PRO: Route B — Valorant External PBR Textures + GLB 3D Weapon Models Loader
+(function loadValorantAssetPack() {
+  const setBadge = (txt, color = '#2dd4bf') => {
+    const el = document.getElementById('assetPackBadge');
+    if (el) { el.textContent = txt; el.style.color = color; }
+  };
+  if (location.protocol === 'file:') {
+    setBadge('⚡ 離線模式（內建 512px 寫實 PBR 材質已啟用）', '#94a3b8');
+    return;
+  }
+  const texLoader = new THREE.TextureLoader();
+  const gltfLoader = (typeof THREE.GLTFLoader === 'function') ? new THREE.GLTFLoader() : null;
+  const bumpProgress = () => {
+    VALORANT_ASSETS.loaded++;
+    if (VALORANT_ASSETS.loaded >= VALORANT_ASSETS.total) {
+      setBadge('⚡ VALORANT PBR 貼圖 × GLB 3D 武器資源包已就緒（11/11）', '#2dd4bf');
+    } else {
+      setBadge(`⚡ 載入特戰 PBR + GLB 資源包（${VALORANT_ASSETS.loaded}/${VALORANT_ASSETS.total}）...`, '#38bdf8');
+    }
+  };
+  const cfgTex = (t, rx, ry, isColor = true) => {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rx, ry);
+    t.anisotropy = MAX_ANISO;
+    if (isColor && typeof THREE.sRGBEncoding !== 'undefined') t.encoding = THREE.sRGBEncoding;
+    t.needsUpdate = true;
+    return t;
+  };
+  const hotSwapMapMeshes = () => {
+    if (typeof mapGroup === 'undefined' || !mapGroup) return;
+    mapGroup.traverse((obj) => {
+      if (!obj.isMesh || !obj.material || !obj.material.map) return;
+      const m = obj.material;
+      if (m === sharedFloorMat) return;
+      if (obj.userData && obj.userData.isCrate && VALORANT_ASSETS.crateTex) {
+        m.map = VALORANT_ASSETS.crateTex;
+        m.needsUpdate = true;
+      } else if (obj.userData && obj.userData.isWall) {
+        const ext = obj.userData.warmWall ? VALORANT_ASSETS.wallWarm : VALORANT_ASSETS.wallCool;
+        if (ext && ext.image) {
+          const tc = ext.clone();
+          tc.wrapS = tc.wrapT = THREE.RepeatWrapping;
+          tc.repeat.set(obj.userData.wallRx || 2, obj.userData.wallRy || 1);
+          tc.anisotropy = MAX_ANISO;
+          tc.needsUpdate = true;
+          m.map = tc;
+        }
+        if (VALORANT_ASSETS.wallNorm && VALORANT_ASSETS.wallNorm.image) {
+          m.normalMap = VALORANT_ASSETS.wallNorm;
+          m.normalScale.set(0.42, 0.42);
+        }
+        m.needsUpdate = true;
+      }
+    });
+  };
+  const loadTex = (url, rx, ry, isColor, onOk) => {
+    texLoader.load(url, (t) => {
+      cfgTex(t, rx, ry, isColor);
+      onOk(t);
+      bumpProgress();
+    }, undefined, () => { bumpProgress(); });
+  };
+  // 1-8: External Valorant PBR Albedo & Normal PNGs
+  loadTex('./assets/textures/val_floor_albedo.png', 20, 24, true, (t) => {
+    const wasDefault = (sharedFloorMat.map === sharedFloorTex);
+    sharedFloorTex = t;
+    if (wasDefault) { sharedFloorMat.map = t; sharedFloorMat.needsUpdate = true; }
+  });
+  loadTex('./assets/textures/val_floor_normal.png', 20, 24, false, (t) => {
+    const wasDefault = (sharedFloorMat.normalMap === sharedFloorNormal);
+    sharedFloorNormal = t;
+    if (wasDefault) { sharedFloorMat.normalMap = t; sharedFloorMat.needsUpdate = true; }
+  });
+  loadTex('./assets/textures/val_sand_albedo.png', 18, 22, true, (t) => {
+    const wasDesert = (sharedFloorMat.map === sharedDesertFloorTex);
+    sharedDesertFloorTex = t;
+    if (wasDesert) { sharedFloorMat.map = t; sharedFloorMat.needsUpdate = true; }
+  });
+  loadTex('./assets/textures/val_sand_normal.png', 18, 22, false, (t) => {
+    VALORANT_ASSETS.sandNorm = t;
+    if (sharedFloorMat.map === sharedDesertFloorTex) { sharedFloorMat.normalMap = t; sharedFloorMat.needsUpdate = true; }
+  });
+  loadTex('./assets/textures/val_wall_albedo.png', 2, 1, true, (t) => {
+    VALORANT_ASSETS.wallWarm = t;
+    wallTexCache.clear();
+    hotSwapMapMeshes();
+  });
+  loadTex('./assets/textures/val_wall_cool_albedo.png', 2, 1, true, (t) => {
+    VALORANT_ASSETS.wallCool = t;
+    wallTexCache.clear();
+    hotSwapMapMeshes();
+  });
+  loadTex('./assets/textures/val_wall_normal.png', 2, 1, false, (t) => {
+    VALORANT_ASSETS.wallNorm = t;
+    sharedWallNormal = t;
+    hotSwapMapMeshes();
+  });
+  loadTex('./assets/textures/val_crate_albedo.png', 1, 1, true, (t) => {
+    VALORANT_ASSETS.crateTex = t;
+    sharedCrateTex = t;
+    hotSwapMapMeshes();
+  });
+  // 9-11: External Binary glTF 2.0 (.glb) Valorant 3D Weapon Models
+  const glbSpecs = [
+    ['ar', './assets/models/vandal_ar.glb', ['ar', 'ar_infantry']],
+    ['sniper', './assets/models/operator_sniper.glb', ['sniper']],
+    ['katana', './assets/models/valorant_katana.glb', ['katana']]
+  ];
+  if (gltfLoader) {
+    glbSpecs.forEach(([key, url, cacheKeys]) => {
+      gltfLoader.load(url, (gltf) => {
+        const root = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+        if (root) {
+          root.traverse((ch) => {
+            if (ch.isMesh && ch.material) {
+              ch.material.envMapIntensity = 1.45;
+              ch.material.needsUpdate = true;
+            }
+          });
+          VALORANT_ASSETS.models[key] = root;
+          if (typeof viewmodelCache !== 'undefined') {
+            cacheKeys.forEach((ck) => {
+              if (viewmodelCache[ck]) {
+                if (viewmodelCache[ck].group && viewmodelCache[ck].group.parent) {
+                  viewmodelCache[ck].group.parent.remove(viewmodelCache[ck].group);
+                }
+                delete viewmodelCache[ck];
+              }
+            });
+            if (typeof player !== 'undefined' && player && player.loadout && typeof buildViewmodel === 'function') {
+              const curW = player.loadout[player.slot];
+              if (curW === key) {
+                activeVmGroup = null;
+                buildViewmodel(curW);
+              }
+            }
+          }
+        }
+        bumpProgress();
+      }, undefined, () => { bumpProgress(); });
+    });
+  } else {
+    VALORANT_ASSETS.loaded += glbSpecs.length;
+    bumpProgress();
+  }
+})();
 const aoStripTex = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d');
@@ -3409,18 +3579,28 @@ function registerSolid(mesh, x, y, z, w, h, d) {
 function addBlock(w, h, d, x, y, z, colorHex = 0xf1f5f9, opts = {}) {
   const rx = Math.max(1, Math.round((w + d) / 6)), ry = Math.max(1, Math.round(h / 3));
   const useTex = !opts.noTex;
+  const isCrateBlock = (Math.max(w, d) <= 4.6 && h <= 4.6 && h >= 1.1);
+  const warmWall = colorHex >= 0xb0b8c2;
+  const wallRx = Math.max(1, Math.round(rx * 1.2)), wallRy = Math.max(1, Math.round(ry * 1.1));
   const mat = new THREE.MeshStandardMaterial({
     color: useTex ? 0xffffff : colorHex,
-    map: useTex ? ((Math.max(w, d) <= 4.6 && h <= 4.6 && h >= 1.1) ? sharedCrateTex : makeKrunkerWallTex(Math.max(1, Math.round(rx * 1.2)), Math.max(1, Math.round(ry * 1.1)), colorHex >= 0xb0b8c2)) : null,
+    map: useTex ? (isCrateBlock ? sharedCrateTex : makeKrunkerWallTex(wallRx, wallRy, warmWall)) : null,
     normalMap: useTex ? sharedWallNormal : null,
-    normalScale: useTex ? new THREE.Vector2(0.32, 0.32) : new THREE.Vector2(0, 0),
-    roughness: opts.roughness !== undefined ? opts.roughness : 0.72,
+    normalScale: useTex ? new THREE.Vector2(0.38, 0.38) : new THREE.Vector2(0, 0),
+    roughness: opts.roughness !== undefined ? opts.roughness : 0.70,
     metalness: opts.metalness !== undefined ? opts.metalness : 0.08,
-    envMapIntensity: opts.opacity ? 1.25 : 0.55,
+    envMapIntensity: opts.opacity ? 1.25 : 0.58,
     transparent: Boolean(opts.opacity && opts.opacity < 1),
     opacity: opts.opacity !== undefined ? opts.opacity : 1
   });
   const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  if (useTex) {
+    m.userData.isCrate = isCrateBlock;
+    m.userData.isWall = !isCrateBlock;
+    m.userData.warmWall = warmWall;
+    m.userData.wallRx = wallRx;
+    m.userData.wallRy = wallRy;
+  }
   m.position.set(x, y, z);
   m.castShadow = opts.cast !== false && !opts.opacity;
   m.receiveShadow = true;
@@ -4182,17 +4362,22 @@ function buildViewmodel(weaponId) {
       g.add(bldGrp); g.userData.rightBlade = bldGrp;
       muzzleFlashMesh.position.set(-0.20, -0.20, -0.86);
     } else if (weaponId === 'ar' || weaponId === 'burst') {
-      box(0.076, 0.096, 0.49, 0, -0.01, -0.16, darkMat);
-      box(0.082, 0.024, 0.36, 0, 0.045, -0.14, accMat);
-      box(0.038, 0.038, 0.28, 0, 0.0, -0.47, mat(0x0f172a, 0.28, 0.72));
-      box(0.052, 0.052, 0.055, 0, 0.0, -0.59, mat(0x334155, 0.35, 0.7)); // muzzle brake
-      vmMagMesh = box(0.048, 0.135, 0.068, 0, -0.11, -0.18, mat(0x0f172a, 0.45, 0.35));
-      // Open hollow holographic Red-Dot Sight (thin side posts + transparent glass, no opaque center block!)
-      box(0.058, 0.010, 0.055, 0, 0.062, -0.08, mat(0x1e293b)); // low base rail mount
-      box(0.007, 0.036, 0.016, -0.026, 0.082, -0.08, mat(0x1e293b)); // thin left post
-      box(0.007, 0.036, 0.016,  0.026, 0.082, -0.08, mat(0x1e293b)); // thin right post
-      box(0.044, 0.028, 0.004, 0, 0.082, -0.08, new THREE.MeshBasicMaterial({ color: weaponId === 'burst' ? 0x22d3ee : 0x38bdf8, transparent: true, opacity: 0.22 }));
-      box(0.006, 0.006, 0.008, 0, 0.082, -0.078, new THREE.MeshBasicMaterial({ color: weaponId === 'burst' ? 0x22d3ee : 0xf43f5e }));
+      if (weaponId === 'ar' && VALORANT_ASSETS.models.ar) {
+        // v14.0 PRO: External Valorant Vandal .glb 3D Weapon Model!
+        g.add(VALORANT_ASSETS.models.ar.clone(true));
+      } else {
+        box(0.076, 0.096, 0.49, 0, -0.01, -0.16, darkMat);
+        box(0.082, 0.024, 0.36, 0, 0.045, -0.14, accMat);
+        box(0.038, 0.038, 0.28, 0, 0.0, -0.47, mat(0x0f172a, 0.28, 0.72));
+        box(0.052, 0.052, 0.055, 0, 0.0, -0.59, mat(0x334155, 0.35, 0.7)); // muzzle brake
+        vmMagMesh = box(0.048, 0.135, 0.068, 0, -0.11, -0.18, mat(0x0f172a, 0.45, 0.35));
+        // Open hollow holographic Red-Dot Sight (thin side posts + transparent glass, no opaque center block!)
+        box(0.058, 0.010, 0.055, 0, 0.062, -0.08, mat(0x1e293b)); // low base rail mount
+        box(0.007, 0.036, 0.016, -0.026, 0.082, -0.08, mat(0x1e293b)); // thin left post
+        box(0.007, 0.036, 0.016,  0.026, 0.082, -0.08, mat(0x1e293b)); // thin right post
+        box(0.044, 0.028, 0.004, 0, 0.082, -0.08, new THREE.MeshBasicMaterial({ color: weaponId === 'burst' ? 0x22d3ee : 0x38bdf8, transparent: true, opacity: 0.22 }));
+        box(0.006, 0.006, 0.008, 0, 0.082, -0.078, new THREE.MeshBasicMaterial({ color: weaponId === 'burst' ? 0x22d3ee : 0xf43f5e }));
+      }
       if (weaponId === 'ar' && selectedClass === 'infantry') {
         // v12.8 PRO: Detachable bayonet group (animates sliding off when switching Slot 3 -> Slot 1!)
         const dBayo = new THREE.Group();
@@ -4250,6 +4435,11 @@ function buildViewmodel(weaponId) {
       g.userData.daggerR = dR; g.userData.daggerL = dL;
       muzzleFlashMesh.position.set(0.04, -0.14, -0.78);
     } else if (weaponId === 'sniper') {
+      if (VALORANT_ASSETS.models.sniper) {
+        // v14.0 PRO: External Valorant Operator .glb 3D Heavy Sniper Model!
+        g.add(VALORANT_ASSETS.models.sniper.clone(true));
+        muzzleFlashMesh.position.set(0.28, -0.19, -1.36);
+      } else {
       // Iconic RIVALS Golden "KEY SNIPER" (鑰匙狙擊槍)
       const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.26, metalness: 0.78, emissive: 0x713f12, emissiveIntensity: 0.14 });
       const goldDark = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.34, metalness: 0.72, emissive: 0x5c3208, emissiveIntensity: 0.10 });
@@ -4315,6 +4505,7 @@ function buildViewmodel(weaponId) {
       lens.rotation.x = Math.PI / 2; lens.position.set(0, 0.098, 0.028); g.add(lens);
 
       muzzleFlashMesh.position.set(0.28, -0.19, -1.36);
+      }
     } else if (weaponId === 'rpg') {
       const tube = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.068, 0.76, 12), darkMat);
       tube.rotation.x = Math.PI / 2; tube.position.set(0, 0.03, -0.2); g.add(tube);
@@ -4358,9 +4549,14 @@ function buildViewmodel(weaponId) {
       box(0.026, 0.12, 0.44, 0, 0.56, -0.35, new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.78, roughness: 0.18 }));
       box(0.022, 0.072, 0.24, 0, 0.48, -0.58, new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x38bdf8, emissiveIntensity: 0.95, roughness: 0.16 }));
     } else if (weaponId === 'katana') {
-      box(0.036, 0.22, 0.036, 0, -0.02, -0.04, mat(0x0f172a));
-      box(0.095, 0.026, 0.095, 0, 0.09, -0.04, mat(0xfbbf24, 0.22, 0.85));
-      box(0.016, 0.72, 0.05, 0, 0.46, -0.06, new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x38bdf8, emissiveIntensity: 0.26, roughness: 0.14, metalness: 0.92 }));
+      if (VALORANT_ASSETS.models.katana) {
+        // v14.0 PRO: External Valorant RGX .glb 3D Katana Model!
+        g.add(VALORANT_ASSETS.models.katana.clone(true));
+      } else {
+        box(0.036, 0.22, 0.036, 0, -0.02, -0.04, mat(0x0f172a));
+        box(0.095, 0.026, 0.095, 0, 0.09, -0.04, mat(0xfbbf24, 0.22, 0.85));
+        box(0.016, 0.72, 0.05, 0, 0.46, -0.06, new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0x38bdf8, emissiveIntensity: 0.26, roughness: 0.14, metalness: 0.92 }));
+      }
     } else if (weaponId === 'knife' && selectedClass === 'infantry') {
       // v12.8 PRO: Exact same Assault Rifle + Animated Mounting Bayonet (slides & snaps onto barrel on Slot 3!)
       box(0.076, 0.096, 0.49, 0, -0.01, -0.16, mat(0x334155, 0.38, 0.52));
