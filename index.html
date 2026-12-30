@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v14.0 PRO — 路線B特戰畫質管線・外部 PBR 貼圖 × GLB 3D 武器模型</title>
+<title>沙盒戰場 v15.0 PRO — Venge.io 地中海陽光競技場・暖陽冷影 PBR・鏡頭微傾・極簡競技 HUD</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -599,43 +599,49 @@
     text-shadow: 0 2px 10px rgba(0,0,0,0.88); opacity: 0; transition: opacity 0.16s;
   }
 
-  /* Bottom-left HP panel */
+  /* Bottom-left HP panel (v15.0 PRO: Venge.io Sleek Minimal Esports Glass) */
   #hpPanel {
-    position: absolute; left: 20px; bottom: 20px; width: 256px;
-    background: var(--dark); backdrop-filter: blur(12px);
-    padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--border);
-    box-shadow: 0 10px 28px rgba(15,23,42,0.32);
+    position: absolute; left: 22px; bottom: 20px; width: 262px;
+    background: linear-gradient(135deg, rgba(10, 15, 28, 0.78), rgba(15, 23, 42, 0.64));
+    backdrop-filter: blur(14px);
+    padding: 11px 15px; border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-left: 4px solid #38bdf8;
+    box-shadow: 0 12px 30px rgba(2, 6, 23, 0.42);
   }
   #hpTop { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
-  #hpNum { font-size: 30px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
-  #hpMax { font-size: 12px; color: #94a3b8; font-weight: 800; }
-  #hpTrack { position: relative; height: 11px; border-radius: 999px; background: rgba(255,255,255,0.14); overflow: hidden; }
-  #hpTrail { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: #fef08a; transition: width 0.42s ease-out; }
-  #hpFill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: linear-gradient(90deg, #4ade80, #65e61e); transition: width 0.08s linear; }
-  #hpFill.danger { background: linear-gradient(90deg, #e11d48, #fb7185); }
-  #dashTrack { margin-top: 8px; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; }
-  #dashFill { height: 100%; width: 100%; background: linear-gradient(90deg, #a78bfa, #38bdf8); transition: width 0.08s linear; }
+  #hpNum { font-size: 32px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; text-shadow: 0 2px 10px rgba(56,189,248,0.28); }
+  #hpMax { font-size: 11.5px; color: #94a3b8; font-weight: 800; letter-spacing: 0.6px; }
+  #hpTrack { position: relative; height: 10px; border-radius: 3px; background: rgba(255,255,255,0.12); overflow: hidden; }
+  #hpTrail { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: #fde68a; transition: width 0.42s ease-out; }
+  #hpFill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: linear-gradient(90deg, #10b981, #4ade80, #a3e635); transition: width 0.08s linear; box-shadow: 0 0 12px rgba(74, 222, 128, 0.45); }
+  #hpFill.danger { background: linear-gradient(90deg, #e11d48, #fb7185); box-shadow: 0 0 12px rgba(244, 63, 94, 0.6); }
+  #dashTrack { margin-top: 8px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.11); overflow: hidden; }
+  #dashFill { height: 100%; width: 100%; background: linear-gradient(90deg, #38bdf8, #818cf8); transition: width 0.08s linear; }
   #dashText { margin-top: 3px; font-size: 10px; font-weight: 800; letter-spacing: 0.7px; color: #cbd5e1; display: flex; justify-content: space-between; }
-  #slideTrack { margin-top: 5px; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; }
+  #slideTrack { margin-top: 5px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.11); overflow: hidden; }
   #iaidoWrap { display: none; margin-top: 5px; }
-  #iaidoTrack { height: 5px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; }
-  #iaidoFill { height: 100%; width: 100%; background: linear-gradient(90deg, #facc15, #f97316); border-radius: 999px; transition: width 0.06s linear; }
+  #iaidoTrack { height: 4px; border-radius: 2px; background: rgba(255,255,255,0.11); overflow: hidden; }
+  #iaidoFill { height: 100%; width: 100%; background: linear-gradient(90deg, #facc15, #f97316); border-radius: 2px; transition: width 0.06s linear; }
   #iaidoText { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 900; color: #fde047; margin-top: 2px; }
-  #slideFill { height: 100%; width: 100%; background: linear-gradient(90deg, #22d3ee, #4ade80); transition: width 0.08s linear; }
+  #slideFill { height: 100%; width: 100%; background: linear-gradient(90deg, #22d3ee, #34d399); transition: width 0.08s linear; }
   #slideText { margin-top: 2px; font-size: 10px; font-weight: 800; letter-spacing: 0.7px; color: #cbd5e1; display: flex; justify-content: space-between; }
 
-  /* Bottom-center 4-Slot Loadout Bar */
-  #slotBar { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 8px; pointer-events: auto; }
+  /* Bottom-center 4-Slot Loadout Bar (v15.0 PRO: Venge.io Sharp Bevel Slots) */
+  #slotBar { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; gap: 7px; pointer-events: auto; }
   .slot {
-    position: relative; width: 80px; height: 68px; border-radius: 12px; cursor: pointer; pointer-events: auto;
-    background: var(--dark); backdrop-filter: blur(12px);
-    border: 1.5px solid rgba(255,255,255,0.18);
+    position: relative; width: 78px; height: 64px; border-radius: 6px; cursor: pointer; pointer-events: auto;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.76), rgba(9, 14, 26, 0.82));
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.16);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    overflow: hidden; transition: transform 0.12s, border-color 0.12s, background 0.12s;
+    overflow: hidden; transition: transform 0.12s, border-color 0.12s, background 0.12s, box-shadow 0.12s;
   }
   .slot.active {
-    border-color: var(--blue-bright); background: rgba(14, 165, 233, 0.3);
-    transform: translateY(-6px); box-shadow: 0 8px 22px rgba(14, 165, 233, 0.4);
+    border-color: rgba(56, 189, 248, 0.9);
+    background: linear-gradient(180deg, rgba(14, 165, 233, 0.34), rgba(15, 23, 42, 0.86));
+    transform: translateY(-5px);
+    box-shadow: 0 8px 22px rgba(14, 165, 233, 0.36), inset 0 -3px 0 #38bdf8;
   }
   .slot .sKey { position: absolute; left: 6px; top: 4px; font-size: 10px; font-weight: 900; color: rgba(255,255,255,0.68); }
   .slot .sIcon { font-size: 22px; line-height: 1.1; }
@@ -643,12 +649,15 @@
   .slot .sCd { position: absolute; left: 0; right: 0; bottom: 0; height: 0%; background: rgba(15, 23, 42, 0.72); pointer-events: none; }
   .slot .sQty { position: absolute; right: 6px; top: 4px; font-size: 10px; font-weight: 900; color: var(--gold); }
 
-  /* Bottom-right Ammo Panel */
+  /* Bottom-right Ammo Panel (v15.0 PRO: Venge.io Slanted Accent) */
   #ammoPanel {
-    position: absolute; right: 20px; bottom: 20px; min-width: 176px;
-    background: var(--dark); backdrop-filter: blur(12px);
-    padding: 12px 16px; border-radius: 14px; border: 1.5px solid var(--border);
-    text-align: right; box-shadow: 0 10px 28px rgba(15,23,42,0.32);
+    position: absolute; right: 22px; bottom: 20px; min-width: 178px;
+    background: linear-gradient(225deg, rgba(10, 15, 28, 0.78), rgba(15, 23, 42, 0.64));
+    backdrop-filter: blur(14px);
+    padding: 11px 16px; border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-right: 4px solid #f43f5e;
+    text-align: right; box-shadow: 0 12px 30px rgba(2, 6, 23, 0.42);
   }
   #wLabel { font-size: 11px; font-weight: 900; letter-spacing: 1px; color: var(--blue-bright); text-transform: uppercase; }
   #ammoCount { font-size: 36px; font-weight: 900; line-height: 1.05; font-variant-numeric: tabular-nums; }
@@ -1429,8 +1438,8 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v14.0 PRO</div>
-    <div id="assetPackBadge" style="margin-top:4px; font-size:11px; font-weight:800; letter-spacing:0.8px; color:#2dd4bf; text-shadow:0 1px 6px rgba(13,148,136,0.55);">⚡ 特戰 PBR 貼圖 × GLB 資源管線初始化中...</div>
+    <div class="brandSub">SANDBOX ARENA • v15.0 PRO</div>
+    <div id="assetPackBadge" style="margin-top:4px; font-size:11px; font-weight:800; letter-spacing:0.8px; color:#fbbf24; text-shadow:0 1px 6px rgba(180,83,9,0.55);">☀️ VENGE.IO 地中海 PBR × GLB 資源管線初始化中...</div>
     <div id="careerBanner"></div>
     <div id="saveSlotBar">
       <button type="button" class="saveSlotBtn sel" data-slot="0">💾 存檔 1</button>
@@ -2969,15 +2978,16 @@ if (THREE.PMREMGenerator) {
     envCanvas.width = 256; envCanvas.height = 128;
     const eg = envCanvas.getContext('2d');
     const eGrad = eg.createLinearGradient(0, 0, 0, 128);
-    eGrad.addColorStop(0.0, '#1e40af');
-    eGrad.addColorStop(0.38, '#7dd3fc');
-    eGrad.addColorStop(0.5, '#f8fafc');
-    eGrad.addColorStop(0.56, '#cbd5e1');
-    eGrad.addColorStop(1.0, '#475569');
+    // v15.0 PRO: Venge.io Sunlit Mediterranean Sky IBL (azure zenith + luminous cream horizon + warm limestone bounce!)
+    eGrad.addColorStop(0.0, '#0284c7');
+    eGrad.addColorStop(0.36, '#7dd3fc');
+    eGrad.addColorStop(0.50, '#fff7ed');
+    eGrad.addColorStop(0.58, '#e7dcc8');
+    eGrad.addColorStop(1.0, '#8c7862');
     eg.fillStyle = eGrad; eg.fillRect(0, 0, 256, 128);
-    // Bright sun highlight patch for crisp metallic specular
-    eg.fillStyle = 'rgba(255, 251, 235, 0.92)';
-    eg.beginPath(); eg.arc(185, 34, 18, 0, Math.PI * 2); eg.fill();
+    // Warm golden sun disc reflection for crisp metallic gun highlights
+    eg.fillStyle = 'rgba(255, 245, 210, 0.96)';
+    eg.beginPath(); eg.arc(188, 32, 20, 0, Math.PI * 2); eg.fill();
     const envTex = new THREE.CanvasTexture(envCanvas);
     envTex.mapping = THREE.EquirectangularReflectionMapping;
     scene.environment = pmrem.fromEquirectangular(envTex).texture;
@@ -3069,16 +3079,17 @@ function applyMapAtmosphere(mapId) {
     sharedFloorMat.map = sharedFloorTex; sharedFloorMat.roughness = 0.78; sharedFloorMat.needsUpdate = true;
     sharedFloorMat.color.setHex(0xe7e5e4);
   } else {
+    // v15.0 PRO: Venge.io Sierra Warm Golden Sun × Cool Sky-Blue Shadow Lighting!
     skyDomeMat.map = SKY_PRESETS.day; skyDomeMat.needsUpdate = true;
-    scene.background.setHex(0x69b8ff); scene.fog.color.setHex(0xd9ecff);
-    sunDiscMat.color.setHex(0xfffbeb); sunHaloMat.color.setHex(0xfef08a); sunHaloMat.opacity = 0.25;
-    starField.visible = false; cloudMat.color.setHex(0xffffff); cloudMat.opacity = 0.80;
-    hemiLight.color.setHex(0xf0f9ff); hemiLight.groundColor.setHex(0x94a3b8); hemiLight.intensity = 0.78;
-    sun.color.setHex(0xfff5db); sun.intensity = 1.05;
-    fillLight.color.setHex(0x93c5fd); fillLight.intensity = 0.48;
-    hillMat.color.setHex(0xaed4f8); skyBldgMat.color.setHex(0xcbe5fc);
-    sharedFloorMat.map = sharedFloorTex; sharedFloorMat.roughness = 0.72; sharedFloorMat.needsUpdate = true;
-    sharedFloorMat.color.setHex(0xffffff);
+    scene.background.setHex(0x4ea8f5); scene.fog.color.setHex(0xeae2d6);
+    sunDiscMat.color.setHex(0xfffbeb); sunHaloMat.color.setHex(0xfde68a); sunHaloMat.opacity = 0.34;
+    starField.visible = false; cloudMat.color.setHex(0xfffaf0); cloudMat.opacity = 0.84;
+    hemiLight.color.setHex(0xcbeafe); hemiLight.groundColor.setHex(0xb89b7a); hemiLight.intensity = 0.80;
+    sun.color.setHex(0xffe7b3); sun.intensity = 1.28;
+    fillLight.color.setHex(0x7dd3fc); fillLight.intensity = 0.54;
+    hillMat.color.setHex(0x9dc2e0); skyBldgMat.color.setHex(0xe8dfd1);
+    sharedFloorMat.map = sharedFloorTex; sharedFloorMat.normalMap = sharedFloorNormal; sharedFloorMat.roughness = 0.74; sharedFloorMat.needsUpdate = true;
+    sharedFloorMat.color.setHex(0xfffdf8);
   }
 }
 
@@ -3283,9 +3294,10 @@ const VALORANT_ASSETS = {
   wallNorm: null,
   sandNorm: null,
   crateTex: null,
+  roofTex: null,
   models: {},
   loaded: 0,
-  total: 11
+  total: 12
 };
 function makeKrunkerWallTex(rx = 1, ry = 1, warm = true) {
   const key = `${rx}_${ry}_${warm ? 1 : 0}`;
@@ -3401,9 +3413,9 @@ const sharedFloorMat = new THREE.MeshStandardMaterial({ map: sharedFloorTex, nor
   const bumpProgress = () => {
     VALORANT_ASSETS.loaded++;
     if (VALORANT_ASSETS.loaded >= VALORANT_ASSETS.total) {
-      setBadge('⚡ VALORANT PBR 貼圖 × GLB 3D 武器資源包已就緒（11/11）', '#2dd4bf');
+      setBadge('☀️ VENGE.IO 地中海 PBR × GLB 3D 武器資源包已就緒（12/12）', '#fbbf24');
     } else {
-      setBadge(`⚡ 載入特戰 PBR + GLB 資源包（${VALORANT_ASSETS.loaded}/${VALORANT_ASSETS.total}）...`, '#38bdf8');
+      setBadge(`☀️ 載入 Venge.io 地中海 PBR + GLB（${VALORANT_ASSETS.loaded}/${VALORANT_ASSETS.total}）...`, '#38bdf8');
     }
   };
   const cfgTex = (t, rx, ry, isColor = true) => {
@@ -3422,6 +3434,9 @@ const sharedFloorMat = new THREE.MeshStandardMaterial({ map: sharedFloorTex, nor
       if (m === sharedFloorMat) return;
       if (obj.userData && obj.userData.isCrate && VALORANT_ASSETS.crateTex) {
         m.map = VALORANT_ASSETS.crateTex;
+        m.needsUpdate = true;
+      } else if (obj.userData && obj.userData.isRoof && VALORANT_ASSETS.roofTex) {
+        m.map = VALORANT_ASSETS.roofTex;
         m.needsUpdate = true;
       } else if (obj.userData && obj.userData.isWall) {
         const ext = obj.userData.warmWall ? VALORANT_ASSETS.wallWarm : VALORANT_ASSETS.wallCool;
@@ -3486,6 +3501,10 @@ const sharedFloorMat = new THREE.MeshStandardMaterial({ map: sharedFloorTex, nor
   loadTex('./assets/textures/val_crate_albedo.png', 1, 1, true, (t) => {
     VALORANT_ASSETS.crateTex = t;
     sharedCrateTex = t;
+    hotSwapMapMeshes();
+  });
+  loadTex('./assets/textures/venge_roof_albedo.png', 3, 1, true, (t) => {
+    VALORANT_ASSETS.roofTex = t;
     hotSwapMapMeshes();
   });
   // 9-11: External Binary glTF 2.0 (.glb) Valorant 3D Weapon Models
@@ -4203,6 +4222,47 @@ function buildMap(mapId) {
     // Iconic RIVALS Arena shoot-through windowed walls
     addWindowWall(-13.5, 16, 5.6, 3.8, 1.2, 2.4, 1.45, 2.0, 0xd5dde8, 0);
     addWindowWall( 13.5, -16, 5.6, 3.8, 1.2, 2.4, 1.45, 2.0, 0xd5dde8, 0);
+    // v15.0 PRO: Venge.io Sierra Mediterranean Architecture Props (Terracotta Roof Eaves, Striped Awnings & Olive Planters!)
+    const addVengeAwning = (x, y, z, w, d, col = 0x0ea5e9, rotY = 0, useRoof = false) => {
+      const m = new THREE.Mesh(
+        new THREE.BoxGeometry(w, 0.24, d),
+        new THREE.MeshStandardMaterial({
+          color: useRoof ? 0xffffff : col,
+          map: useRoof ? (VALORANT_ASSETS.roofTex || null) : null,
+          roughness: useRoof ? 0.78 : 0.62,
+          metalness: 0.06
+        })
+      );
+      if (useRoof) m.userData.isRoof = true;
+      m.position.set(x, y, z);
+      m.rotation.set(0.18, rotY, 0);
+      m.castShadow = true; m.receiveShadow = true;
+      mapGroup.add(m);
+    };
+    const addVengePlanter = (x, y, z) => {
+      const pot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.68, 0.50, 0.85, 8),
+        new THREE.MeshStandardMaterial({ color: 0xc26d4a, roughness: 0.82 })
+      );
+      pot.position.set(x, y + 0.425, z);
+      pot.castShadow = true; pot.receiveShadow = true;
+      const bush = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.82, 0),
+        new THREE.MeshStandardMaterial({ color: 0x4d7c4f, roughness: 0.88 })
+      );
+      bush.position.set(x, y + 1.32, z);
+      bush.castShadow = true;
+      mapGroup.add(pot, bush);
+    };
+    // Terracotta barrel-tile eaves crowning the spawn arches & blue/terracotta awnings on side decks
+    addVengeAwning(0, 6.0, 39.5, 17.4, 2.8, 0xc2410c, 0, true);
+    addVengeAwning(0, 6.0, -39.5, 17.4, 2.8, 0xc2410c, Math.PI, true);
+    addVengeAwning(-25.5, 5.2, -7.2, 5.6, 2.4, 0x0284c7, 0, false);
+    addVengeAwning( 25.5, 5.2,  7.2, 5.6, 2.4, 0xe11d48, Math.PI, false);
+    addVengeAwning(-11.5, 3.6, 23.0, 5.8, 1.8, 0xc2410c, 0, true);
+    addVengeAwning( 11.5, 3.6, -23.0, 5.8, 1.8, 0xc2410c, Math.PI, true);
+    // Mediterranean courtyard olive/cypress planters framing central plaza & spawns
+    [[-10.2, 0, 29], [10.2, 0, 29], [-10.2, 0, -29], [10.2, 0, -29], [-25.5, PLAT_H, 8.8], [25.5, PLAT_H, -8.8]].forEach(([px, py, pz]) => addVengePlanter(px, py, pz));
     mapWaypoints = [new THREE.Vector3(0, 2.4, 0), new THREE.Vector3(-25.5, 2.4, 0), new THREE.Vector3(25.5, 2.4, 0), new THREE.Vector3(-11, 0, 15), new THREE.Vector3(11, 0, -15)];
   } else if (mapId === 'crossroads') {
     // High central skybridge + 4 tall towers + Jump Pads (expanded 34x44)
@@ -8331,8 +8391,8 @@ function updatePlayer(dt) {
   player.landDip *= Math.pow(0.002, dt);
   player.shakeAmt *= Math.pow(0.0005, dt);
   player.eyeH += (player.targetEyeH - player.eyeH) * Math.min(1, dt * 16);
-  const targetRoll = player.sliding ? 0.135 : ((-(keys['KeyD'] ? 1 : 0) + (keys['KeyA'] ? 1 : 0)) * 0.025 + (odmHook ? odmHook.rollKick : 0));
-  player.rollTilt += (targetRoll - player.rollTilt) * Math.min(1, dt * 12);
+  const targetRoll = player.sliding ? 0.14 : ((-(keys['KeyD'] ? 1 : 0) + (keys['KeyA'] ? 1 : 0)) * 0.042 + (odmHook ? odmHook.rollKick : 0));
+  player.rollTilt += (targetRoll - player.rollTilt) * Math.min(1, dt * 14);
   if (odmHook && odmHook.rollKick) odmHook.rollKick *= Math.pow(0.015, dt);
 
   // Recoil recovery
