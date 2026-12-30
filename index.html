@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v15.2 PRO — 修復坡道穿牆死角 × 新世代流線戰術主角重製</title>
+<title>沙盒戰場 v15.3 PRO — AI Studio 專屬主角立繪 × 流線戰術造型 × 坡道零死角</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1438,7 +1438,7 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v15.2 PRO</div>
+    <div class="brandSub">SANDBOX ARENA • v15.3 PRO</div>
     <div id="assetPackBadge" style="margin-top:4px; font-size:11px; font-weight:800; letter-spacing:0.8px; color:#fbbf24; text-shadow:0 1px 6px rgba(180,83,9,0.55);">✨ 載入 1024px AI Studio 地中海超清貼圖 × GLB 資源包...</div>
     <div id="careerBanner"></div>
     <div id="saveSlotBar">
@@ -11860,16 +11860,16 @@ function renderClassGrid(cid) {
     const c = CLASSES[id], btn = document.createElement('button');
     btn.className = 'classCard' + (selectedClass === id ? ' sel' : '');
     if (cid === 'menuClassGrid') {
-      // v11.7 PRO: Ultra-clean direct hero selector (traits displayed in top banner badge — NO bottom card text!)
+      // v15.3 PRO: Crisp custom AI Studio hero portrait badge inside clean top selector!
       btn.style.textAlign = 'center';
-      btn.style.padding = '10px 8px';
-      btn.innerHTML = `<div class="cTop" style="justify-content:center; gap:6px; margin-bottom:0;"><span class="cName">${c.icon} ${c.name}</span><span class="cTag">${c.tag}</span></div>`;
+      btn.style.padding = '7px 8px';
+      btn.innerHTML = `<div style="display:flex; align-items:center; justify-content:center; gap:8px;"><img src="./assets/heroes/${id}.png" alt="${c.name}" style="width:42px; height:42px; object-fit:contain; filter:drop-shadow(0 2px 6px rgba(0,0,0,0.65)); border-radius:6px;" onerror="this.style.display='none'"><div style="text-align:left;"><div class="cName" style="font-size:14px; line-height:1.15;">${c.name}</div><span class="cTag" style="display:inline-block; margin-top:2px;">${c.tag}</span></div></div>`;
     } else {
       const kitHtml = c.defaultLoadout.map(wid => {
         const disp = getWeaponDisplay(wid, id);
         return disp ? `<span>${disp.icon}${disp.name}</span>` : '';
       }).join('');
-      btn.innerHTML = `<div class="cTop"><span class="cName">${c.icon} ${c.name}</span><span class="cTag">${c.tag}</span></div><div class="cBars">${c.desc}</div><div class="cPerk">${c.perk}</div><div class="cKit">${kitHtml}</div>`;
+      btn.innerHTML = `<div style="display:flex; gap:10px; align-items:center;"><img src="./assets/heroes/${id}.png" alt="${c.name}" style="width:54px; height:54px; object-fit:contain; flex-shrink:0; filter:drop-shadow(0 2px 8px rgba(0,0,0,0.6));" onerror="this.style.display='none'"><div style="flex:1; min-width:0;"><div class="cTop"><span class="cName">${c.icon} ${c.name}</span><span class="cTag">${c.tag}</span></div><div class="cBars">${c.desc}</div><div class="cPerk">${c.perk}</div><div class="cKit">${kitHtml}</div></div></div>`;
     }
     btn.addEventListener('click', () => selectPlayerClass(id));
     root.appendChild(btn);
