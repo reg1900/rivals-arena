@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v15.1 PRO — Google AI Studio 1024px 地中海超清貼圖 × Venge.io 競技場</title>
+<title>沙盒戰場 v15.2 PRO — 修復坡道穿牆死角 × 新世代流線戰術主角重製</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1438,7 +1438,7 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v15.1 PRO</div>
+    <div class="brandSub">SANDBOX ARENA • v15.2 PRO</div>
     <div id="assetPackBadge" style="margin-top:4px; font-size:11px; font-weight:800; letter-spacing:0.8px; color:#fbbf24; text-shadow:0 1px 6px rgba(180,83,9,0.55);">✨ 載入 1024px AI Studio 地中海超清貼圖 × GLB 資源包...</div>
     <div id="careerBanner"></div>
     <div id="saveSlotBar">
@@ -4718,38 +4718,75 @@ function buildViewmodel(weaponId) {
 // ============================================================
 const ENABLE_NINJA_GLB = false; // Disabled in favor of fluid articulated procedural fighter rig!
 
-const AVATAR_GEOS = {
-  shadow: new THREE.CircleGeometry(0.72, 16),
-  thigh: new THREE.BoxGeometry(0.28, 0.50, 0.28),
-  knee: new THREE.BoxGeometry(0.31, 0.17, 0.14),
-  shin: new THREE.BoxGeometry(0.27, 0.36, 0.28),
-  boot: new THREE.BoxGeometry(0.32, 0.19, 0.42),
-  bootTrim: new THREE.BoxGeometry(0.33, 0.05, 0.43),
-  pelvis: new THREE.BoxGeometry(0.84, 0.22, 0.44),
-  torso: new THREE.BoxGeometry(0.84, 0.78, 0.44),
-  vest: new THREE.BoxGeometry(0.92, 0.56, 0.52),
-  chestPlate: new THREE.BoxGeometry(0.66, 0.34, 0.09),
-  chestCore: new THREE.BoxGeometry(0.24, 0.10, 0.06),
-  pack: new THREE.BoxGeometry(0.54, 0.58, 0.24),
-  packTrim: new THREE.BoxGeometry(0.44, 0.10, 0.06),
-  pad: new THREE.BoxGeometry(0.34, 0.22, 0.46),
-  armUpper: new THREE.BoxGeometry(0.24, 0.46, 0.24),
-  armLower: new THREE.BoxGeometry(0.22, 0.38, 0.22),
-  glove: new THREE.BoxGeometry(0.23, 0.15, 0.24),
-  gunBody: new THREE.BoxGeometry(0.14, 0.16, 0.92),
-  gunAcc: new THREE.BoxGeometry(0.16, 0.055, 0.52),
-  gunOptic: new THREE.BoxGeometry(0.10, 0.09, 0.18),
-  gunMuzzle: new THREE.BoxGeometry(0.08, 0.08, 0.12),
-  neck: new THREE.BoxGeometry(0.24, 0.14, 0.24),
-  head: new THREE.BoxGeometry(0.58, 0.58, 0.58),
-  visor: new THREE.BoxGeometry(0.56, 0.20, 0.12),
-  eye: new THREE.BoxGeometry(0.14, 0.06, 0.05),
-  helmet: new THREE.BoxGeometry(0.68, 0.28, 0.68),
-  helmetFin: new THREE.BoxGeometry(0.10, 0.12, 0.56),
-  brim: new THREE.BoxGeometry(0.66, 0.07, 0.22),
-  ear: new THREE.BoxGeometry(0.10, 0.24, 0.24),
-  stun: new THREE.OctahedronGeometry(0.14, 0)
-};
+// v15.2 PRO: Modern Venge.io / Valorant Sleek Sculpted Tactical Operator Geometry (zero Roblox boxy cubes!)
+const AVATAR_GEOS = (() => {
+  const mkHead = () => {
+    const g = new THREE.SphereGeometry(0.31, 16, 14);
+    g.scale(0.95, 1.06, 0.98);
+    return g;
+  };
+  const mkHelmet = () => {
+    const g = new THREE.SphereGeometry(0.355, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58);
+    g.scale(0.98, 1.02, 1.06);
+    return g;
+  };
+  const mkVisor = () => {
+    const g = new THREE.CylinderGeometry(0.325, 0.305, 0.16, 16, 1, true, Math.PI * 0.68, Math.PI * 0.64);
+    return g;
+  };
+  const mkPad = () => {
+    const g = new THREE.SphereGeometry(0.20, 12, 10);
+    g.scale(1.05, 0.68, 1.25);
+    return g;
+  };
+  const mkBoot = () => {
+    const g = new THREE.CylinderGeometry(0.115, 0.14, 0.19, 10);
+    g.scale(1.05, 1.0, 1.48);
+    return g;
+  };
+  const mkTorso = () => {
+    const g = new THREE.CylinderGeometry(0.41, 0.33, 0.78, 12);
+    g.scale(1.05, 1.0, 0.62);
+    return g;
+  };
+  const mkVest = () => {
+    const g = new THREE.CylinderGeometry(0.45, 0.38, 0.54, 12);
+    g.scale(1.06, 1.0, 0.68);
+    return g;
+  };
+  return {
+    shadow: new THREE.CircleGeometry(0.74, 20),
+    thigh: new THREE.CylinderGeometry(0.145, 0.120, 0.50, 12),
+    knee: new THREE.SphereGeometry(0.115, 10, 8),
+    shin: new THREE.CylinderGeometry(0.120, 0.105, 0.38, 12),
+    boot: mkBoot(),
+    bootTrim: new THREE.CylinderGeometry(0.142, 0.148, 0.045, 10),
+    pelvis: new THREE.CylinderGeometry(0.35, 0.32, 0.24, 12),
+    torso: mkTorso(),
+    vest: mkVest(),
+    chestPlate: new THREE.BoxGeometry(0.56, 0.30, 0.08),
+    chestCore: new THREE.OctahedronGeometry(0.085, 0),
+    pack: new THREE.CylinderGeometry(0.22, 0.20, 0.52, 8),
+    packTrim: new THREE.BoxGeometry(0.38, 0.07, 0.06),
+    pad: mkPad(),
+    armUpper: new THREE.CylinderGeometry(0.118, 0.102, 0.46, 12),
+    armLower: new THREE.CylinderGeometry(0.098, 0.082, 0.39, 12),
+    glove: new THREE.SphereGeometry(0.105, 10, 8),
+    gunBody: new THREE.BoxGeometry(0.12, 0.145, 0.90),
+    gunAcc: new THREE.BoxGeometry(0.14, 0.048, 0.50),
+    gunOptic: new THREE.CylinderGeometry(0.048, 0.048, 0.18, 10),
+    gunMuzzle: new THREE.CylinderGeometry(0.036, 0.042, 0.14, 10),
+    neck: new THREE.CylinderGeometry(0.11, 0.13, 0.16, 10),
+    head: mkHead(),
+    visor: mkVisor(),
+    eye: new THREE.BoxGeometry(0.13, 0.048, 0.04),
+    helmet: mkHelmet(),
+    helmetFin: new THREE.BoxGeometry(0.07, 0.10, 0.52),
+    brim: new THREE.CylinderGeometry(0.34, 0.36, 0.04, 12, 1, false, Math.PI * 0.72, Math.PI * 0.56),
+    ear: new THREE.CylinderGeometry(0.11, 0.11, 0.07, 10),
+    stun: new THREE.OctahedronGeometry(0.14, 0)
+  };
+})();
 
 function makeHpBarSprite() {
   const c = document.createElement('canvas'); c.width = 128; c.height = 24;
@@ -4803,14 +4840,14 @@ function setAvatarTeamStyle(root, colorHex) {
 function createFighterAvatar(colorHex = 0xf43f5e) {
   const root = new THREE.Group();
   const isBlue = colorHex === 0x0ea5e9;
-  const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.30, metalness: 0.24 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: isBlue ? 0xe0f2fe : 0xffe4e6, roughness: 0.38, metalness: 0.16 });
-  const gearMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.48, metalness: 0.32 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.46 });
-  const bootMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.56, metalness: 0.25 });
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0xf6d3b3, roughness: 0.58, metalness: 0.03 });
-  const visorMat = new THREE.MeshStandardMaterial({ color: isBlue ? 0x0284c7 : colorHex, emissive: colorHex, emissiveIntensity: 0.42, roughness: 0.12, metalness: 0.72 });
-  const glowMat = new THREE.MeshBasicMaterial({ color: isBlue ? 0x7dd3fc : 0xfef08a });
+  const bodyMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.26, metalness: 0.34, envMapIntensity: 1.25 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: isBlue ? 0xe0f2fe : 0xffe4e6, roughness: 0.28, metalness: 0.28, envMapIntensity: 1.2 });
+  const gearMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.42, metalness: 0.42 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.36, metalness: 0.56 });
+  const bootMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.50, metalness: 0.30 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.48, metalness: 0.22 }); // sleek stealth balaclava under visor!
+  const visorMat = new THREE.MeshStandardMaterial({ color: isBlue ? 0x0284c7 : colorHex, emissive: colorHex, emissiveIntensity: 0.68, roughness: 0.08, metalness: 0.88, side: THREE.DoubleSide });
+  const glowMat = new THREE.MeshBasicMaterial({ color: isBlue ? 0x38bdf8 : 0xfde047 });
   const mk = (geo, mat, x, y, z, parent) => {
     const m = new THREE.Mesh(geo, mat);
     m.position.set(x, y, z); m.castShadow = m.receiveShadow = true;
@@ -4880,8 +4917,8 @@ function createFighterAvatar(colorHex = 0xf43f5e) {
   gunGroup.position.set(-0.12, -0.44, -0.62);
   const gun = mk(AVATAR_GEOS.gunBody, darkMat, 0, 0, 0, gunGroup);
   mk(AVATAR_GEOS.gunAcc, bodyMat, 0, 0.10, 0.10, gunGroup);
-  mk(AVATAR_GEOS.gunOptic, trimMat, 0, 0.16, 0.16, gunGroup);
-  mk(AVATAR_GEOS.gunMuzzle, glowMat, 0, 0, -0.48, gunGroup);
+  mk(AVATAR_GEOS.gunOptic, trimMat, 0, 0.15, 0.14, gunGroup).rotation.x = Math.PI / 2;
+  mk(AVATAR_GEOS.gunMuzzle, glowMat, 0, 0, -0.49, gunGroup).rotation.x = Math.PI / 2;
   // v10.5 PRO: Visible 3D Muzzle Flash Cone on enemy rifles so shooting posture is unmistakable!
   const muzzleFlash = new THREE.Mesh(
     new THREE.ConeGeometry(0.14, 0.38, 7),
@@ -4895,19 +4932,19 @@ function createFighterAvatar(colorHex = 0xf43f5e) {
   armR.rotation.set(0.28, -0.08, 0);
   upperBody.add(armR);
 
-  // Articulated Neck-Pivoted Head + Tactical Helmet (moves as 1 solid unit!)
+  // Articulated Neck-Pivoted Head + Sleek Tactical Helmet (moves as 1 solid unit!)
   const head = new THREE.Group();
   head.position.set(0, 0.90, 0);
   mk(AVATAR_GEOS.neck, gearMat, 0, 0.05, 0, head);
   mk(AVATAR_GEOS.head, skinMat, 0, 0.34, 0, head);
-  mk(AVATAR_GEOS.visor, visorMat, 0, 0.38, -0.30, head);
-  mk(AVATAR_GEOS.eye, glowMat, -0.14, 0.38, -0.37, head);
-  mk(AVATAR_GEOS.eye, glowMat,  0.14, 0.38, -0.37, head);
-  mk(AVATAR_GEOS.helmet, bodyMat, 0, 0.58, 0.02, head);
-  mk(AVATAR_GEOS.helmetFin, trimMat, 0, 0.74, 0.04, head);
-  mk(AVATAR_GEOS.brim, trimMat, 0, 0.50, -0.35, head);
-  mk(AVATAR_GEOS.ear, trimMat, -0.35, 0.38, 0, head);
-  mk(AVATAR_GEOS.ear, trimMat,  0.35, 0.38, 0, head);
+  mk(AVATAR_GEOS.visor, visorMat, 0, 0.35, -0.02, head);
+  mk(AVATAR_GEOS.eye, glowMat, -0.11, 0.35, -0.32, head);
+  mk(AVATAR_GEOS.eye, glowMat,  0.11, 0.35, -0.32, head);
+  mk(AVATAR_GEOS.helmet, bodyMat, 0, 0.37, 0.01, head);
+  mk(AVATAR_GEOS.helmetFin, trimMat, 0, 0.70, 0.04, head);
+  mk(AVATAR_GEOS.brim, trimMat, 0, 0.44, -0.05, head);
+  mk(AVATAR_GEOS.ear, trimMat, -0.32, 0.36, 0, head).rotation.z = Math.PI / 2;
+  mk(AVATAR_GEOS.ear, trimMat,  0.32, 0.36, 0, head).rotation.z = Math.PI / 2;
   upperBody.add(head);
 
   const stunGroup = new THREE.Group(); stunGroup.position.set(0, 3.05, 0); stunGroup.visible = false;
@@ -5472,6 +5509,33 @@ function resolveHorizontal(pos, radius, feetY, eyeH) {
         if (m === dL) pos.x = s.minX - radius; else if (m === dR) pos.x = s.maxX + radius;
         else if (m === dF) pos.z = s.minZ - radius; else pos.z = s.maxZ + radius;
       }
+    }
+  }
+  // v15.2 PRO: Solid Triangular Ramp Side/Back Collision (ZERO clipping or dead-zone hiding inside ramps!)
+  const rampStepTol = 0.72;
+  for (let i = 0; i < ramps.length; i++) {
+    const r = ramps[i];
+    const rBase = r.baseY || 0;
+    if (headY <= rBase + 0.05 || feetY >= rBase + r.h - 0.15) continue;
+    const cx = Math.max(r.minX, Math.min(pos.x, r.maxX));
+    const cz = Math.max(r.minZ, Math.min(pos.z, r.maxZ));
+    const dx = pos.x - cx, dz = pos.z - cz;
+    const dSq = dx * dx + dz * dz;
+    if (dSq >= radius * radius) continue;
+    let t = r.axis === 'z' ? (cz - r.minZ) / (r.maxZ - r.minZ) : (cx - r.minX) / (r.maxX - r.minX);
+    t = Math.max(0, Math.min(1, t));
+    const ry = rBase + (r.slopeDir > 0 ? t * r.h : (1 - t) * r.h);
+    // Allow smooth walking up/down the sloped top face; block side/back wall penetration!
+    if (feetY >= ry - rampStepTol) continue;
+    if (dSq > 0.00001) {
+      const d = Math.sqrt(dSq), push = radius - d;
+      pos.x += (dx / d) * push; pos.z += (dz / d) * push;
+    } else {
+      const dL = Math.abs(pos.x - r.minX), dR = Math.abs(r.maxX - pos.x);
+      const dF = Math.abs(pos.z - r.minZ), dB = Math.abs(r.maxZ - pos.z);
+      const m = Math.min(dL, dR, dF, dB);
+      if (m === dL) pos.x = r.minX - radius; else if (m === dR) pos.x = r.maxX + radius;
+      else if (m === dF) pos.z = r.minZ - radius; else pos.z = r.maxZ + radius;
     }
   }
 }
