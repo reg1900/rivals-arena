@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v15.0 PRO — Venge.io 地中海陽光競技場・暖陽冷影 PBR・鏡頭微傾・極簡競技 HUD</title>
+<title>沙盒戰場 v15.1 PRO — Google AI Studio 1024px 地中海超清貼圖 × Venge.io 競技場</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1438,8 +1438,8 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v15.0 PRO</div>
-    <div id="assetPackBadge" style="margin-top:4px; font-size:11px; font-weight:800; letter-spacing:0.8px; color:#fbbf24; text-shadow:0 1px 6px rgba(180,83,9,0.55);">☀️ VENGE.IO 地中海 PBR × GLB 資源管線初始化中...</div>
+    <div class="brandSub">SANDBOX ARENA • v15.1 PRO</div>
+    <div id="assetPackBadge" style="margin-top:4px; font-size:11px; font-weight:800; letter-spacing:0.8px; color:#fbbf24; text-shadow:0 1px 6px rgba(180,83,9,0.55);">✨ 載入 1024px AI Studio 地中海超清貼圖 × GLB 資源包...</div>
     <div id="careerBanner"></div>
     <div id="saveSlotBar">
       <button type="button" class="saveSlotBtn sel" data-slot="0">💾 存檔 1</button>
@@ -3413,9 +3413,9 @@ const sharedFloorMat = new THREE.MeshStandardMaterial({ map: sharedFloorTex, nor
   const bumpProgress = () => {
     VALORANT_ASSETS.loaded++;
     if (VALORANT_ASSETS.loaded >= VALORANT_ASSETS.total) {
-      setBadge('☀️ VENGE.IO 地中海 PBR × GLB 3D 武器資源包已就緒（12/12）', '#fbbf24');
+      setBadge('✨ 1024px AI STUDIO 地中海貼圖 × GLB 武器已就緒（12/12）', '#fde047');
     } else {
-      setBadge(`☀️ 載入 Venge.io 地中海 PBR + GLB（${VALORANT_ASSETS.loaded}/${VALORANT_ASSETS.total}）...`, '#38bdf8');
+      setBadge(`✨ 載入 1024px AI Studio 地中海貼圖 + GLB（${VALORANT_ASSETS.loaded}/${VALORANT_ASSETS.total}）...`, '#38bdf8');
     }
   };
   const cfgTex = (t, rx, ry, isColor = true) => {
@@ -3450,7 +3450,7 @@ const sharedFloorMat = new THREE.MeshStandardMaterial({ map: sharedFloorTex, nor
         }
         if (VALORANT_ASSETS.wallNorm && VALORANT_ASSETS.wallNorm.image) {
           m.normalMap = VALORANT_ASSETS.wallNorm;
-          m.normalScale.set(0.42, 0.42);
+          m.normalScale.set(0.18, 0.18);
         }
         m.needsUpdate = true;
       }
@@ -3463,8 +3463,8 @@ const sharedFloorMat = new THREE.MeshStandardMaterial({ map: sharedFloorTex, nor
       bumpProgress();
     }, undefined, () => { bumpProgress(); });
   };
-  // 1-8: External Valorant PBR Albedo & Normal PNGs
-  loadTex('./assets/textures/val_floor_albedo.png', 20, 24, true, (t) => {
+  // 1-8: External 1024px AI Studio Albedo JPGs + Normal PNGs
+  loadTex('./assets/textures/val_floor_albedo.jpg', 14, 17, true, (t) => {
     const wasDefault = (sharedFloorMat.map === sharedFloorTex);
     sharedFloorTex = t;
     if (wasDefault) { sharedFloorMat.map = t; sharedFloorMat.needsUpdate = true; }
@@ -3483,12 +3483,12 @@ const sharedFloorMat = new THREE.MeshStandardMaterial({ map: sharedFloorTex, nor
     VALORANT_ASSETS.sandNorm = t;
     if (sharedFloorMat.map === sharedDesertFloorTex) { sharedFloorMat.normalMap = t; sharedFloorMat.needsUpdate = true; }
   });
-  loadTex('./assets/textures/val_wall_albedo.png', 2, 1, true, (t) => {
+  loadTex('./assets/textures/val_wall_albedo.jpg', 2, 1, true, (t) => {
     VALORANT_ASSETS.wallWarm = t;
     wallTexCache.clear();
     hotSwapMapMeshes();
   });
-  loadTex('./assets/textures/val_wall_cool_albedo.png', 2, 1, true, (t) => {
+  loadTex('./assets/textures/val_wall_cool_albedo.jpg', 2, 1, true, (t) => {
     VALORANT_ASSETS.wallCool = t;
     wallTexCache.clear();
     hotSwapMapMeshes();
@@ -3498,12 +3498,12 @@ const sharedFloorMat = new THREE.MeshStandardMaterial({ map: sharedFloorTex, nor
     sharedWallNormal = t;
     hotSwapMapMeshes();
   });
-  loadTex('./assets/textures/val_crate_albedo.png', 1, 1, true, (t) => {
+  loadTex('./assets/textures/val_crate_albedo.jpg', 1, 1, true, (t) => {
     VALORANT_ASSETS.crateTex = t;
     sharedCrateTex = t;
     hotSwapMapMeshes();
   });
-  loadTex('./assets/textures/venge_roof_albedo.png', 3, 1, true, (t) => {
+  loadTex('./assets/textures/venge_roof_albedo.jpg', 3, 1, true, (t) => {
     VALORANT_ASSETS.roofTex = t;
     hotSwapMapMeshes();
   });
