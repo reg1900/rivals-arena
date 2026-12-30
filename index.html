@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v15.3 PRO — AI Studio 專屬主角立繪 × 流線戰術造型 × 坡道零死角</title>
+<title>沙盒戰場 v16.0 PRO — 首款真正 3D 彩色立體主角突擊步兵 GLB 實裝 × Venge.io 地中海競技場</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1438,7 +1438,7 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v15.3 PRO</div>
+    <div class="brandSub">SANDBOX ARENA • v16.0 PRO</div>
     <div id="assetPackBadge" style="margin-top:4px; font-size:11px; font-weight:800; letter-spacing:0.8px; color:#fbbf24; text-shadow:0 1px 6px rgba(180,83,9,0.55);">✨ 載入 1024px AI Studio 地中海超清貼圖 × GLB 資源包...</div>
     <div id="careerBanner"></div>
     <div id="saveSlotBar">
@@ -3297,7 +3297,7 @@ const VALORANT_ASSETS = {
   roofTex: null,
   models: {},
   loaded: 0,
-  total: 12
+  total: 13
 };
 function makeKrunkerWallTex(rx = 1, ry = 1, warm = true) {
   const key = `${rx}_${ry}_${warm ? 1 : 0}`;
@@ -3507,7 +3507,48 @@ const sharedFloorMat = new THREE.MeshStandardMaterial({ map: sharedFloorTex, nor
     VALORANT_ASSETS.roofTex = t;
     hotSwapMapMeshes();
   });
-  // 9-11: External Binary glTF 2.0 (.glb) Valorant 3D Weapon Models
+  // 9-12: External Binary glTF 2.0 (.glb) Valorant 3D Weapon Models + REAL Hunyuan3D-2.1 Hero Model!
+  const mountLobbyHeroGlb = (heroId, gltfScene) => {
+    if (typeof lobbyHeroes === 'undefined' || !lobbyHeroes[heroId] || !gltfScene) return;
+    const h = lobbyHeroes[heroId];
+    const ud = h.av && h.av.userData;
+    if (!ud || !ud.glbSlot) return;
+    while (ud.glbSlot.children.length) ud.glbSlot.remove(ud.glbSlot.children[0]);
+    const clone = gltfScene.clone(true);
+    clone.traverse((ch) => {
+      if (ch.isMesh) {
+        ch.castShadow = ch.receiveShadow = true;
+        if (ch.material) {
+          ch.material = ch.material.clone();
+          ch.material.envMapIntensity = 1.25;
+          ch.material.needsUpdate = true;
+        }
+      }
+    });
+    const b = new THREE.Box3().setFromObject(clone);
+    const sz = new THREE.Vector3(); b.getSize(sz);
+    const targetH = 2.18;
+    const sc = sz.y > 0.01 ? (targetH / sz.y) : 1.0;
+    clone.scale.setScalar(sc);
+    clone.position.set(0, -b.min.y * sc, 0);
+    clone.rotation.y = Math.PI; // face forward out of av (av itself is rotated Math.PI toward lobby camera)
+    ud.glbSlot.add(clone);
+    ud.procGroup.visible = false;
+    ud.hasHeroGlb = true;
+  };
+  window.mountLobbyHeroGlb = mountLobbyHeroGlb;
+  if (gltfLoader) {
+    gltfLoader.load('./assets/models/infantry_hero.glb', (gltf) => {
+      const root = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+      if (root) {
+        VALORANT_ASSETS.models.hero_infantry = root;
+        mountLobbyHeroGlb('infantry', root);
+      }
+      bumpProgress();
+    }, undefined, () => { bumpProgress(); });
+  } else {
+    bumpProgress();
+  }
   const glbSpecs = [
     ['ar', './assets/models/vandal_ar.glb', ['ar', 'ar_infantry']],
     ['sniper', './assets/models/operator_sniper.glb', ['sniper']],
@@ -13616,6 +13657,9 @@ function initLobbyShowcase() {
       spec, av, pad, fx,
       curZ: spec.z, actionTimer: 0, actionDur: 1.45, idlePhase: Math.random() * 6
     };
+    if (spec.id === 'infantry' && VALORANT_ASSETS.models && VALORANT_ASSETS.models.hero_infantry && window.mountLobbyHeroGlb) {
+      window.mountLobbyHeroGlb('infantry', VALORANT_ASSETS.models.hero_infantry);
+    }
   });
 
   // v11.3 PRO: Standalone Solo Survey Corps Protagonist for Titan Mode!
