@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v20.1 PRO — 修正戰術士兵比例與受擊判定・更佳瞄準手感</title>
+<title>沙盒戰場 v20.2 PRO — 修復大亂鬥 10 殺結算・前三名頒獎台立繪與 1–8 名完整排行榜</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -981,6 +981,46 @@
   .ffaKillRow.head { border-color: rgba(250, 204, 21, 0.55); background: rgba(113, 63, 18, 0.28); }
   .ffaKillNum { font-weight: 900; color: #38bdf8; }
   .ffaKillRow.head .ffaKillNum { color: #facc15; }
+  /* v20.2 PRO: Top-3 Metallic Podium Stage + Full 1st–8th Leaderboard */
+  .ffaPodiumStage {
+    display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 8px;
+    align-items: end; width: 100%; margin: 12px 0 6px; padding: 10px 6px 0;
+    min-height: 210px;
+  }
+  .podCol { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+  .podImg {
+    width: 82px; height: 82px; object-fit: contain;
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.72));
+    transition: transform 0.2s;
+  }
+  .podCol.p1 .podImg { width: 102px; height: 102px; animation: heroCheer 1.3s ease-in-out infinite; }
+  .podName {
+    font-size: 11px; font-weight: 900; color: #f8fafc; margin-top: 2px;
+    max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+  }
+  .podBlock {
+    width: 100%; margin-top: 5px; border-radius: 8px 8px 3px 3px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    font-weight: 900; color: #0f172a; padding: 6px 4px;
+    border: 1.5px solid rgba(255,255,255,0.45);
+  }
+  .podCol.p1 .podBlock { height: 74px; background: linear-gradient(180deg, #fde047, #f59e0b); box-shadow: 0 0 22px rgba(250, 204, 21, 0.45); }
+  .podCol.p2 .podBlock { height: 54px; background: linear-gradient(180deg, #e2e8f0, #94a3b8); }
+  .podCol.p3 .podBlock { height: 42px; background: linear-gradient(180deg, #fdba74, #b45309); }
+  .podRank { font-size: 18px; line-height: 1; }
+  .podScore { font-size: 11px; font-weight: 900; margin-top: 2px; opacity: 0.9; }
+  .ffaRankList {
+    display: flex; flex-direction: column; gap: 4px; margin: 8px 0 12px;
+  }
+  .ffaRankRow {
+    display: grid; grid-template-columns: 36px 28px 1fr auto; gap: 8px; align-items: center;
+    padding: 5px 10px; border-radius: 6px; font-size: 12.5px; color: #e2e8f0;
+    background: rgba(30, 41, 59, 0.65); border: 1px solid rgba(255,255,255,0.10);
+  }
+  .ffaRankRow.me { background: rgba(14, 165, 233, 0.30); border-color: #38bdf8; color: #fff; font-weight: 800; }
+  .ffaRankRow.r1 { border-color: rgba(250, 204, 21, 0.65); }
+  .ffaRankRow img { width: 24px; height: 24px; object-fit: contain; border-radius: 4px; }
   @media (max-width: 900px) {
     #pvpDlcCard { top: 8px; left: 8px; width: 168px; padding: 8px 10px; }
     .ffaWinWrap { grid-template-columns: 1fr; }
@@ -1589,7 +1629,7 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v20.1 PRO</div>
+    <div class="brandSub">SANDBOX ARENA • v20.2 PRO</div>
     <div id="assetPackBadge" style="margin-top:4px; font-size:11px; font-weight:800; letter-spacing:0.8px; color:#fbbf24; text-shadow:0 1px 6px rgba(180,83,9,0.55);">✨ 載入 1024px AI Studio 地中海超清貼圖 × GLB 資源包...</div>
     <div id="careerBanner"></div>
     <div id="saveSlotBar">
@@ -1803,27 +1843,30 @@
 </div>
 
 <!-- Match End Screen -->
-<!-- v12.6 PRO: Split-Screen FFA Victory Celebration Reward Overlay -->
+<!-- v20.2 PRO: Split-Screen FFA Podium Ceremony + Full 1st–8th Ranking + Kill Log -->
 <div id="ffaRewardOverlay" class="overlay">
-  <div class="ffaWinWrap">
+  <div class="ffaWinWrap" style="grid-template-columns: 390px 1fr;">
     <div class="ffaHeroPane">
-      <div class="ffaHeroEmoji" id="ffaWinHeroIcon">🪖</div>
-      <div class="ffaTrophyBanner">🏆 大亂鬥總冠軍</div>
-      <div id="ffaWinHeroName" style="font-size:24px; font-weight:900; color:#fff; margin-top:10px;">突擊步兵</div>
-      <div id="ffaWinHeroPerk" style="font-size:12.5px; color:#7dd3fc; margin-top:4px; font-weight:700;"></div>
-      <div class="statGrid" id="ffaWinMiniStats" style="grid-template-columns:1fr 1fr; width:100%; margin-top:14px;"></div>
-      <div class="ctaRow" style="flex-direction:column; width:100%; margin-top:14px; gap:8px;">
+      <div class="ffaTrophyBanner" id="ffaPodiumTitle">🏆 大亂鬥頒獎典禮</div>
+      <div id="ffaPodiumStage" class="ffaPodiumStage"></div>
+      <span id="ffaWinHeroIcon" style="display:none;">🪖</span>
+      <div id="ffaWinHeroName" style="font-size:15px; font-weight:900; color:#fde047; margin-top:4px;">突擊步兵</div>
+      <div id="ffaWinHeroPerk" style="font-size:11.5px; color:#7dd3fc; margin-top:2px; font-weight:700;"></div>
+      <div class="statGrid" id="ffaWinMiniStats" style="grid-template-columns:1fr 1fr; width:100%; margin-top:10px;"></div>
+      <div class="ctaRow" style="flex-direction:column; width:100%; margin-top:12px; gap:8px;">
         <button class="cta" id="ffaAgainBtn" style="padding:10px 20px; font-size:15px;">↻ 再戰一場</button>
         <button class="cta alt" id="ffaHomeBtn" style="padding:9px 20px; font-size:14px;">返回大廳</button>
       </div>
     </div>
     <div class="ffaKillPane">
       <div style="display:flex; justify-content:space-between; align-items:center;">
-        <div class="brandTitle" style="font-size:26px; letter-spacing:2px;">VICTORY — 10 殺戰報</div>
+        <div class="brandTitle" style="font-size:24px; letter-spacing:2px;" id="ffaResultHeader">VICTORY — 10 殺戰報</div>
         <span id="ffaWinTime" style="font-size:12.5px; font-weight:800; color:#fde047;"></span>
       </div>
-      <div style="font-size:12px; color:#94a3b8; margin-top:3px;">逐筆記錄 1 殺至 10 殺的擊殺目標、武器方式與傷害數值</div>
-      <div class="ffaKillList" id="ffaKillLogList"></div>
+      <div style="font-size:12px; font-weight:900; color:#38bdf8; margin-top:8px; letter-spacing:0.6px;">🏅 最終名次排行榜（第 1 名 ～ 第 8 名）</div>
+      <div class="ffaRankList" id="ffaFinalRankList"></div>
+      <div style="font-size:12px; font-weight:900; color:#fbbf24; margin-top:2px; letter-spacing:0.6px;">⚔️ 個人擊殺戰報明細（1 殺 ～ 10 殺）</div>
+      <div class="ffaKillList" id="ffaKillLogList" style="max-height:175px;"></div>
     </div>
   </div>
 </div>
@@ -7243,14 +7286,57 @@ function finishMatch() {
     if (!careerStats.bestTitanSec || elapsed < careerStats.bestTitanSec) careerStats.bestTitanSec = elapsed;
   }
   saveCareerStats(); renderCareerBanner();
-  if (gameMode === 'ffa' && won && document.getElementById('ffaRewardOverlay')) {
+  if (gameMode === 'ffa' && document.getElementById('ffaRewardOverlay')) {
     const cls = getActiveClass();
     const accF = matchStats.shots > 0 ? Math.round((matchStats.hits / matchStats.shots) * 100) : 0;
     const durSec = ffaMatchStartTime > 0 ? Math.max(1, Math.round((performance.now() - ffaMatchStartTime) / 1000)) : 60;
+    // Build full 1st–8th standings sorted by kills desc, deaths asc, player tie-break
+    const standings = [
+      { name: 'YOU（你）', clsId: selectedClass || 'infantry', score: ffaPlayerScore, deaths: matchStats.deaths || 0, isMe: true },
+      ...ffaBots.map(b => ({ name: b.name, clsId: b.clsId || 'infantry', score: b.score || 0, deaths: b.deaths || 0, isMe: false }))
+    ].sort((a, b) => (b.score - a.score) || (a.deaths - b.deaths) || (b.isMe ? 1 : -1));
+    const myRank = standings.findIndex(s => s.isMe) + 1;
+    const titleEl = document.getElementById('ffaPodiumTitle');
+    if (titleEl) titleEl.textContent = myRank === 1 ? '🏆 恭喜奪得大亂鬥冠軍！' : `🏁 大亂鬥結束・你獲得第 ${myRank} 名`;
+    const resHdr = document.getElementById('ffaResultHeader');
+    if (resHdr) resHdr.textContent = myRank === 1 ? 'VICTORY — 10 殺冠軍' : `FINISH — 第 ${myRank} 名`;
+    // Podium visual order: 2nd (left), 1st (center tallest), 3rd (right)
+    const podStage = document.getElementById('ffaPodiumStage');
+    if (podStage) {
+      const podSlots = [
+        { item: standings[1], cls: 'p2', medal: '🥈', rankTxt: '2' },
+        { item: standings[0], cls: 'p1', medal: '🥇', rankTxt: '1' },
+        { item: standings[2], cls: 'p3', medal: '🥉', rankTxt: '3' }
+      ];
+      podStage.innerHTML = podSlots.map(ps => {
+        if (!ps.item) return '<div></div>';
+        const s = ps.item;
+        const heroLabel = (CLASSES[s.clsId] && CLASSES[s.clsId].name) || s.clsId;
+        return `<div class="podCol ${ps.cls}">
+          <img class="podImg" src="./assets/heroes/${s.clsId}.png" alt="${heroLabel}" onerror="this.style.visibility='hidden'">
+          <div class="podName" title="${s.name}">${s.name}</div>
+          <div class="podBlock"><div class="podRank">${ps.medal}</div><div class="podScore">${s.score} 殺</div></div>
+        </div>`;
+      }).join('');
+    }
+    const rankEl = document.getElementById('ffaFinalRankList');
+    if (rankEl) {
+      rankEl.innerHTML = standings.map((s, idx) => {
+        const rk = idx + 1;
+        const badge = rk === 1 ? '🥇' : rk === 2 ? '🥈' : rk === 3 ? '🥉' : `#${rk}`;
+        const heroName = (CLASSES[s.clsId] && CLASSES[s.clsId].name) || s.clsId;
+        return `<div class="ffaRankRow${s.isMe ? ' me' : ''}${rk === 1 ? ' r1' : ''}">
+          <span style="font-weight:900; text-align:center;">${badge}</span>
+          <img src="./assets/heroes/${s.clsId}.png" alt="${heroName}" onerror="this.style.visibility='hidden'">
+          <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${s.name} <span style="font-size:10.5px; color:#94a3b8;">· ${heroName}</span></span>
+          <span style="font-weight:900; color:${rk === 1 ? '#fde047' : '#e2e8f0'};">${s.score} 殺 <span style="font-size:10.5px; color:#94a3b8;">/ ${s.deaths} 死</span></span>
+        </div>`;
+      }).join('');
+    }
     document.getElementById('ffaWinHeroIcon').textContent = cls.icon;
-    document.getElementById('ffaWinHeroName').textContent = `${cls.name}（${cls.tag}）`;
+    document.getElementById('ffaWinHeroName').textContent = `你的角色：${cls.name}（${cls.tag}）`;
     document.getElementById('ffaWinHeroPerk').textContent = cls.perk;
-    document.getElementById('ffaWinTime').textContent = `⏱️ 通關耗時 ${Math.floor(durSec/60)}分${String(durSec%60).padStart(2,'0')}秒`;
+    document.getElementById('ffaWinTime').textContent = `⏱️ 本局耗時 ${Math.floor(durSec/60)}分${String(durSec%60).padStart(2,'0')}秒`;
     document.getElementById('ffaWinMiniStats').innerHTML = `
       <div class="statBox"><div class="v">${matchStats.kills} / ${matchStats.deaths}</div><div class="l">擊殺 / 陣亡</div></div>
       <div class="statBox"><div class="v">${matchStats.headshots}</div><div class="l">爆頭次數</div></div>
@@ -7319,35 +7405,6 @@ function finishMatch() {
       careerStats.titanClears = (careerStats.titanClears || 0) + 1;
       careerStats.glory = (careerStats.glory || 0) + gloryPts;
       saveCareerStats(); renderCareerBanner();
-  if (gameMode === 'ffa' && won && document.getElementById('ffaRewardOverlay')) {
-    const cls = getActiveClass();
-    const accF = matchStats.shots > 0 ? Math.round((matchStats.hits / matchStats.shots) * 100) : 0;
-    const durSec = ffaMatchStartTime > 0 ? Math.max(1, Math.round((performance.now() - ffaMatchStartTime) / 1000)) : 60;
-    document.getElementById('ffaWinHeroIcon').textContent = cls.icon;
-    document.getElementById('ffaWinHeroName').textContent = `${cls.name}（${cls.tag}）`;
-    document.getElementById('ffaWinHeroPerk').textContent = cls.perk;
-    document.getElementById('ffaWinTime').textContent = `⏱️ 通關耗時 ${Math.floor(durSec/60)}分${String(durSec%60).padStart(2,'0')}秒`;
-    document.getElementById('ffaWinMiniStats').innerHTML = `
-      <div class="statBox"><div class="v">${matchStats.kills} / ${matchStats.deaths}</div><div class="l">擊殺 / 陣亡</div></div>
-      <div class="statBox"><div class="v">${matchStats.headshots}</div><div class="l">爆頭次數</div></div>
-      <div class="statBox"><div class="v">${matchStats.damage}</div><div class="l">總傷害</div></div>
-      <div class="statBox"><div class="v">${accF}%</div><div class="l">命中率</div></div>
-    `;
-    const logEl = document.getElementById('ffaKillLogList');
-    if (logEl) {
-      logEl.innerHTML = ffaKillLog.length
-        ? ffaKillLog.map((k, ki) => `
-          <div class="ffaKillRow${k.isHead ? ' head' : ''}">
-            <span class="ffaKillNum">${ki + 1} 殺</span>
-            <span>${k.icon} ${k.weapon} ➔ <strong>${k.target}</strong>${k.isHead ? ' 🎯爆頭' : ''}</span>
-            <span style="color:#fbbf24; font-weight:800;">-${Math.round(k.dmg)} DMG</span>
-            <span style="color:#94a3b8; font-size:11px;">${k.sec}s</span>
-          </div>`).join('')
-        : '<div style="color:#94a3b8; padding:12px;">本次尚未記錄擊殺明細</div>';
-    }
-    document.getElementById('ffaRewardOverlay').classList.add('show');
-    return;
-  }
       document.getElementById('trRank').textContent = `RANK ${rank}`;
       document.getElementById('trBadge').textContent = titleMap[rank];
       document.getElementById('trList').innerHTML = `
@@ -10180,7 +10237,7 @@ function ensureFfaBots() {
       mesh, name: `${clsSpec.icon} ${prof.name}`, baseName: prof.name, color: prof.color,
       clsId, spdMult: clsSpec.speedMult || 1.0,
       pos: new THREE.Vector3(), yaw: 0, vy: 0, grounded: true, airJumpLeft: clsId === 'archer' ? 1 : 0,
-      hp: clsSpec.hp || MAX_PLAYER_HP, maxHp: clsSpec.hp || MAX_PLAYER_HP, alive: false, score: 0, respawnTimer: 0,
+      hp: clsSpec.hp || MAX_PLAYER_HP, maxHp: clsSpec.hp || MAX_PLAYER_HP, alive: false, score: 0, deaths: 0, respawnTimer: 0,
       weapon: wChoice, fireCd: 0.8, dashCd: 1.5, strafeDir: 1, strafeTimer: 1.2,
       slideTimer: 0, slideCd: 2.0, jumpCd: 1.5, stunTimer: 0, freezeTimer: 0,
       hitFlash: 0, hitFlashHead: false, impactPop: 0, deathAnim: 0,
@@ -10297,7 +10354,7 @@ function damageFfaBot(idx, dmg, isHead, hitPt, killerKind = 'player', killerIdx 
     spawnImpactRing(hitPt, isHead ? 0xfbbf24 : b.color);
     if (isHead) { showToast('HEADSHOT!', '#fbbf24'); hitstopTimer = Math.max(hitstopTimer, aw.id === 'sniper' ? 0.042 : 0.02); fovPunch = Math.min(fovPunch, aw.id === 'sniper' ? -4.5 : -2.5); }
     if (killed) {
-      b.alive = false; b.deathAnim = 1.0; b.respawnTimer = FFA_RESPAWN_SEC;
+      b.alive = false; b.deathAnim = 1.0; b.respawnTimer = FFA_RESPAWN_SEC; b.deaths = (b.deaths || 0) + 1;
       matchStats.kills++; ffaPlayerScore++;
       const killSec = ffaMatchStartTime > 0 ? Math.max(1, Math.round((performance.now() - ffaMatchStartTime) / 1000)) : 0;
       const dispW = getWeaponDisplay(aw.id, selectedClass);
@@ -10305,7 +10362,7 @@ function damageFfaBot(idx, dmg, isHead, hitPt, killerKind = 'player', killerIdx 
         target: b.name,
         weapon: isMelee ? '近戰斬殺' : dispW.name,
         icon: isMelee ? '⚔️' : dispW.icon,
-        dmg: amount,
+        dmg: Math.round(dmg),
         isHead: Boolean(isHead),
         sec: killSec
       });
@@ -10318,7 +10375,7 @@ function damageFfaBot(idx, dmg, isHead, hitPt, killerKind = 'player', killerIdx 
   } else {
     spawnSparks(hitPt, isHead ? 0xfbbf24 : b.color, 6, 7.5);
     if (killed) {
-      b.alive = false; b.deathAnim = 1.0; b.respawnTimer = FFA_RESPAWN_SEC;
+      b.alive = false; b.deathAnim = 1.0; b.respawnTimer = FFA_RESPAWN_SEC; b.deaths = (b.deaths || 0) + 1;
       spawnKillShatter(b.pos, b.color, isHead);
       const kb = ffaBots[killerIdx];
       if (kb) {
