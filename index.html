@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v17.1 PRO — 黑色行動 7 風格全素材升級・高精度消音步槍 GLB・戰術圓柱手套・實驗室專屬 PBR 牆地與監控攝影機</title>
+<title>沙盒戰場 v18.0 PRO — 次世代地圖畫面大重製・黑色行動 7 機密實驗室體積光／裝甲雙開門・競技場裝甲車與光影深造</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1051,9 +1051,9 @@
   }
   /* v12.4 PRO: Roblox RIVALS-style Crimson Threat / Proximity / Aim-Lock Alert Indicator */
   #threatAlertBadge {
-    position: fixed; left: 50%; top: calc(50% - 82px); transform: translateX(-50%) scale(0.92);
+    position: fixed; left: 50%; top: 124px; transform: translateX(-50%) scale(0.92);
     z-index: 8; pointer-events: none; opacity: 0;
-    padding: 4px 14px; border-radius: 999px;
+    padding: 4px 14px; border-radius: 4px;
     background: rgba(153, 27, 27, 0.88);
     border: 1.5px solid #ff4655;
     color: #fff; font-size: 13px; font-weight: 900; letter-spacing: 1.2px;
@@ -1061,6 +1061,44 @@
     transition: opacity 0.12s, transform 0.12s;
   }
   #threatAlertBadge.show { opacity: 1; transform: translateX(-50%) scale(1.0); }
+  /* v18.0 PRO: Authentic VALORANT Tabbed Settings UI (#0f1923 + #ff4655 Coral Red + Live Crosshair Preview!) */
+  .valSetCard {
+    width: min(92vw, 680px);
+    background: linear-gradient(160deg, rgba(15, 25, 35, 0.96), rgba(11, 18, 28, 0.98));
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-top: 3px solid #ff4655;
+    border-radius: 4px;
+    padding: 18px 22px 20px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+    text-align: left;
+  }
+  .valSetTabs {
+    display: flex; gap: 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    margin: 12px 0 16px;
+  }
+  .valTabBtn {
+    flex: 1; background: rgba(255, 255, 255, 0.04); border: none;
+    border-bottom: 3px solid transparent; color: #94a3b8;
+    padding: 10px 8px; font-size: 12px; font-weight: 900; letter-spacing: 1.2px;
+    cursor: pointer; transition: color 0.12s, background 0.12s, border-color 0.12s;
+  }
+  .valTabBtn:hover { color: #f8fafc; background: rgba(255, 255, 255, 0.08); }
+  .valTabBtn.active { color: #ffffff; border-bottom-color: #ff4655; background: rgba(255, 70, 85, 0.14); }
+  .valTabPane { display: none; }
+  .valTabPane.active { display: block; }
+  #valChPreview {
+    position: relative; width: 100%; height: 112px; margin-bottom: 12px;
+    border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.16); overflow: hidden;
+    background: linear-gradient(90deg, #d6ccb8 0%, #c8bfa8 50%, #1e293b 50%, #0f172a 100%);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #valChPreview::after {
+    content: 'LIVE CROSSHAIR PREVIEW  |  亮景 / 暗景即時預覽';
+    position: absolute; bottom: 5px; left: 8px; font-size: 9.5px; font-weight: 800;
+    color: rgba(255, 255, 255, 0.72); letter-spacing: 0.8px; text-shadow: 0 1px 3px #000;
+  }
+  .valPrevDot { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #22c55e; }
+  .valPrevLine { position: absolute; background: #22c55e; }
   .card.narrow { max-width: 450px; }
   .brandTitle {
     font-size: clamp(34px, 5vw, 52px); font-weight: 900; letter-spacing: 5px; line-height: 1.02;
@@ -1515,7 +1553,7 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v17.1 PRO • BLACK OPS TACTICAL ASSETS</div>
+    <div class="brandSub">SANDBOX ARENA • v18.0 PRO • AAA MAP VISUAL OVERHAUL</div>
     <div id="assetPackBadge" style="margin-top:4px; font-size:11px; font-weight:800; letter-spacing:0.8px; color:#fbbf24; text-shadow:0 1px 6px rgba(180,83,9,0.55);">✨ 載入 1024px AI Studio 地中海超清貼圖 × GLB 資源包...</div>
     <div id="careerBanner"></div>
     <div id="saveSlotBar">
@@ -1643,54 +1681,79 @@
   </div>
 </div>
 
-<!-- Settings Screen -->
+<!-- Settings Screen (v18.0 PRO: Authentic VALORANT Tabbed Settings UI + Live Crosshair Preview!) -->
 <div id="settingsOverlay" class="overlay">
-  <div class="card narrow">
-    <div class="brandTitle" style="font-size:32px">遊戲設定</div>
-    <div class="setRow">
-      <label>滑鼠靈敏度 <span id="sensVal">1.0</span></label>
-      <input type="range" id="sensRange" min="0.2" max="3.0" step="0.1" value="1.0">
+  <div class="valSetCard">
+    <div style="display:flex; justify-content:space-between; align-items:baseline;">
+      <div class="brandTitle" style="font-size:26px; letter-spacing:4px;">設定 SETTINGS</div>
+      <span style="font-size:10.5px; font-weight:800; color:#ff4655; letter-spacing:1.6px;">VALORANT TACTICAL INTERFACE</span>
     </div>
-    <div class="setRow">
-      <label>開鏡靈敏度（狙擊／紅點） <span id="adsSensVal">0.55</span></label>
-      <input type="range" id="adsSensRange" min="0.2" max="1.5" step="0.05" value="0.55">
+    <div class="valSetTabs" id="valSetTabs">
+      <button type="button" class="valTabBtn active" data-vtab="general">一般 GENERAL</button>
+      <button type="button" class="valTabBtn" data-vtab="crosshair">準星 CROSSHAIR</button>
+      <button type="button" class="valTabBtn" data-vtab="video">影像與音效 VIDEO / AUDIO</button>
     </div>
-    <div class="setRow">
-      <label>視野角度 (FOV) <span id="fovVal">78°</span></label>
-      <input type="range" id="fovRange" min="65" max="102" step="1" value="78">
-    </div>
-    <div class="setRow">
-      <label>音效音量 <span id="volVal">75%</span></label>
-      <input type="range" id="volRange" min="0" max="100" step="5" value="75">
-    </div>
-    <div class="setRow">
-      <label>準星樣式</label>
-      <div class="rowGroup" style="margin-top:4px" id="chStyleRow">
-        <button class="pillBtn sel" data-chstyle="dynamic">動態十字</button>
-        <button class="pillBtn" data-chstyle="tight">精準小十字</button>
-        <button class="pillBtn" data-chstyle="dot">純點</button>
+
+    <div class="valTabPane active" id="vtab-general">
+      <div class="setRow">
+        <label>滑鼠靈敏度 SENSITIVITY <span id="sensVal">1.0</span></label>
+        <input type="range" id="sensRange" min="0.2" max="3.0" step="0.1" value="1.0">
+      </div>
+      <div class="setRow">
+        <label>開鏡靈敏度 ADS MULTIPLIER（狙擊／全息） <span id="adsSensVal">0.55</span></label>
+        <input type="range" id="adsSensRange" min="0.2" max="1.5" step="0.05" value="0.55">
+      </div>
+      <div class="setRow">
+        <label>視野角度 FIELD OF VIEW (FOV) <span id="fovVal">78°</span></label>
+        <input type="range" id="fovRange" min="65" max="102" step="1" value="78">
       </div>
     </div>
-    <div class="setRow">
-      <label>準星顏色</label>
-      <div class="rowGroup" style="margin-top:4px" id="chColorRow">
-        <button class="pillBtn sel" data-ch="#22c55e">亮綠</button>
-        <button class="pillBtn" data-ch="#38bdf8">青藍</button>
-        <button class="pillBtn" data-ch="#ffffff">純白</button>
-        <button class="pillBtn" data-ch="#f43f5e">鮮紅</button>
-        <button class="pillBtn" data-ch="#fbbf24">金黃</button>
+
+    <div class="valTabPane" id="vtab-crosshair">
+      <div id="valChPreview">
+        <div class="valPrevDot" id="vpDot"></div>
+        <div class="valPrevLine" id="vpT" style="width:2px; height:10px; transform:translateY(-11px);"></div>
+        <div class="valPrevLine" id="vpB" style="width:2px; height:10px; transform:translateY(11px);"></div>
+        <div class="valPrevLine" id="vpL" style="height:2px; width:10px; transform:translateX(-11px);"></div>
+        <div class="valPrevLine" id="vpR" style="height:2px; width:10px; transform:translateX(11px);"></div>
+      </div>
+      <div class="setRow">
+        <label>準星樣式 CROSSHAIR STYLE</label>
+        <div class="rowGroup" style="margin-top:4px" id="chStyleRow">
+          <button class="pillBtn sel" data-chstyle="dynamic">動態十字</button>
+          <button class="pillBtn" data-chstyle="tight">精準小十字</button>
+          <button class="pillBtn" data-chstyle="dot">純點</button>
+        </div>
+      </div>
+      <div class="setRow">
+        <label>準星顏色 CROSSHAIR COLOR</label>
+        <div class="rowGroup" style="margin-top:4px" id="chColorRow">
+          <button class="pillBtn sel" data-ch="#22c55e">亮綠</button>
+          <button class="pillBtn" data-ch="#38bdf8">青藍</button>
+          <button class="pillBtn" data-ch="#ffffff">純白</button>
+          <button class="pillBtn" data-ch="#f43f5e">鮮紅</button>
+          <button class="pillBtn" data-ch="#fbbf24">金黃</button>
+        </div>
       </div>
     </div>
-    <div class="setRow">
-      <label>畫質與效能模式</label>
-      <div class="rowGroup" style="margin-top:4px" id="qualityRow">
-        <button class="pillBtn sel" data-qual="high">極致畫質</button>
-        <button class="pillBtn" data-qual="medium">平衡流暢</button>
-        <button class="pillBtn" data-qual="low">極速幀率</button>
+
+    <div class="valTabPane" id="vtab-video">
+      <div class="setRow">
+        <label>畫質與效能模式 GRAPHICS QUALITY</label>
+        <div class="rowGroup" style="margin-top:4px" id="qualityRow">
+          <button class="pillBtn sel" data-qual="high">極致畫質</button>
+          <button class="pillBtn" data-qual="medium">平衡流暢</button>
+          <button class="pillBtn" data-qual="low">極速幀率</button>
+        </div>
+      </div>
+      <div class="setRow">
+        <label>音效總音量 MASTER VOLUME <span id="volVal">75%</span></label>
+        <input type="range" id="volRange" min="0" max="100" step="5" value="75">
       </div>
     </div>
-    <div class="ctaRow">
-      <button class="cta" id="closeSetBtn">儲存並關閉</button>
+
+    <div class="ctaRow" style="margin-top:16px; justify-content:flex-end;">
+      <button class="cta" id="closeSetBtn" style="border-radius:3px; background:#ff4655; padding:10px 26px;">套用並關閉 APPLY</button>
     </div>
   </div>
 </div>
@@ -2959,8 +3022,8 @@ scene.fog = new THREE.Fog(0xe8dfd3, 72, 205);
 
 const camera = new THREE.PerspectiveCamera(settings.fov, window.innerWidth / window.innerHeight, 0.08, 280);
 scene.add(camera);
-// v16.0 PRO: Dedicated Viewmodel Specular Rim Light so weapons always gleam cleanly in shadows!
-const vmRimLight = new THREE.PointLight(0xe0f2fe, 0.55, 2.4);
+// v16.0 PRO: Dedicated Viewmodel Specular Rim Light (tuned for crisp dark charcoal gunmetal contrast!)
+const vmRimLight = new THREE.PointLight(0xe0f2fe, 0.22, 2.2);
 vmRimLight.position.set(0.45, 0.38, -0.35);
 camera.add(vmRimLight);
 // v12.8 PRO: Visible 3D Front-Cone Energy Shield Panel right on the blade when Brawler blocks!
@@ -3179,21 +3242,23 @@ function applyMapAtmosphere(mapId) {
     sharedFloorMat.map = sharedFloorTex; sharedFloorMat.roughness = 0.62; sharedFloorMat.needsUpdate = true;
     sharedFloorMat.color.setHex(0xeaf6ff);
   } else if (mapId === 'lab') {
-    // v17.0 PRO: Call of Duty Black Ops 7 Inspired GUILD Sci-Fi Laboratory (Glossy Blue Epoxy Floor + Clean Clinical Lighting!)
+    // v18.0 PRO: Moody High-Contrast COD BO7 GUILD Sci-Fi Laboratory (Pool PointLights + Deep Cobalt Glossy Epoxy Floor!)
     skyDomeMat.map = SKY_PRESETS.neon; skyDomeMat.needsUpdate = true;
-    scene.background.setHex(0x0f172a); scene.fog.color.setHex(0x162231);
-    sunDiscMat.color.setHex(0xe0f2fe); sunHaloMat.color.setHex(0x38bdf8); sunHaloMat.opacity = 0.22;
-    starField.visible = false; cloudMat.color.setHex(0x334155); cloudMat.opacity = 0.2;
-    hemiLight.color.setHex(0xcbe6ff); hemiLight.groundColor.setHex(0x0c3466); hemiLight.intensity = 0.72;
-    sun.color.setHex(0xf1f5f9); sun.intensity = 0.86;
-    fillLight.color.setHex(0x38bdf8); fillLight.intensity = 0.42;
+    scene.background.setHex(0x0b121c); scene.fog.color.setHex(0x111e2d);
+    scene.fog.near = 22; scene.fog.far = 115;
+    sunDiscMat.color.setHex(0xe0f2fe); sunHaloMat.color.setHex(0x38bdf8); sunHaloMat.opacity = 0.16;
+    starField.visible = false; cloudMat.color.setHex(0x334155); cloudMat.opacity = 0.1;
+    hemiLight.color.setHex(0xcbe6ff); hemiLight.groundColor.setHex(0x08274d); hemiLight.intensity = 0.44;
+    sun.color.setHex(0xe2f0ff); sun.intensity = 0.56;
+    fillLight.color.setHex(0x38bdf8); fillLight.intensity = 0.34;
     hillMat.color.setHex(0x0f172a); skyBldgMat.color.setHex(0x1e293b);
     sharedFloorMat.map = (typeof VALORANT_ASSETS !== 'undefined' && VALORANT_ASSETS.labFloorTex) ? VALORANT_ASSETS.labFloorTex : null;
-    sharedFloorMat.normalMap = sharedFloorNormal;
-    sharedFloorMat.color.setHex(sharedFloorMat.map ? 0xffffff : 0x0a3d7a);
-    sharedFloorMat.roughness = 0.14;
-    sharedFloorMat.metalness = 0.34;
-    sharedFloorMat.envMapIntensity = 1.65;
+    sharedFloorMat.normalMap = (typeof VALORANT_ASSETS !== 'undefined' && VALORANT_ASSETS.labFloorNorm) ? VALORANT_ASSETS.labFloorNorm : sharedFloorNormal;
+    sharedFloorMat.normalScale.set(0.24, 0.24);
+    sharedFloorMat.color.setHex(sharedFloorMat.map ? 0x90c2f0 : 0x0a3d7a);
+    sharedFloorMat.roughness = 0.26;
+    sharedFloorMat.metalness = 0.16;
+    sharedFloorMat.envMapIntensity = 0.48;
     sharedFloorMat.needsUpdate = true;
   } else if (mapId === 'titan') {
     skyDomeMat.map = SKY_PRESETS.sunset; skyDomeMat.needsUpdate = true;
@@ -3207,16 +3272,17 @@ function applyMapAtmosphere(mapId) {
     sharedFloorMat.map = sharedFloorTex; sharedFloorMat.roughness = 0.78; sharedFloorMat.needsUpdate = true;
     sharedFloorMat.color.setHex(0xe7e5e4);
   } else {
-    // v15.0 PRO: Venge.io Sierra Warm Golden Sun × Cool Sky-Blue Shadow Lighting!
+    // v18.0 PRO: Crisp High-Contrast Mediterranean Sunlight × Cool Shadows (Valorant / BO7 Outdoor Grade!)
     skyDomeMat.map = SKY_PRESETS.day; skyDomeMat.needsUpdate = true;
     scene.background.setHex(0x4ea8f5); scene.fog.color.setHex(0xeae2d6);
+    scene.fog.near = 72; scene.fog.far = 205;
     sunDiscMat.color.setHex(0xfffbeb); sunHaloMat.color.setHex(0xfde68a); sunHaloMat.opacity = 0.34;
     starField.visible = false; cloudMat.color.setHex(0xfffaf0); cloudMat.opacity = 0.84;
-    hemiLight.color.setHex(0xcbeafe); hemiLight.groundColor.setHex(0xb89b7a); hemiLight.intensity = 0.80;
-    sun.color.setHex(0xffe7b3); sun.intensity = 1.28;
-    fillLight.color.setHex(0x7dd3fc); fillLight.intensity = 0.54;
+    hemiLight.color.setHex(0xbbe2fe); hemiLight.groundColor.setHex(0xa88a68); hemiLight.intensity = 0.66;
+    sun.color.setHex(0xffe5a8); sun.intensity = 1.42;
+    fillLight.color.setHex(0x7dd3fc); fillLight.intensity = 0.46;
     hillMat.color.setHex(0x9dc2e0); skyBldgMat.color.setHex(0xe8dfd1);
-    sharedFloorMat.map = sharedFloorTex; sharedFloorMat.normalMap = sharedFloorNormal; sharedFloorMat.roughness = 0.74; sharedFloorMat.metalness = 0.05; sharedFloorMat.envMapIntensity = 0.48; sharedFloorMat.needsUpdate = true;
+    sharedFloorMat.map = sharedFloorTex; sharedFloorMat.normalMap = sharedFloorNormal; sharedFloorMat.normalScale.set(0.45, 0.45); sharedFloorMat.roughness = 0.74; sharedFloorMat.metalness = 0.05; sharedFloorMat.envMapIntensity = 0.48; sharedFloorMat.needsUpdate = true;
     sharedFloorMat.color.setHex(0xfffdf8);
   }
 }
@@ -3424,11 +3490,15 @@ const VALORANT_ASSETS = {
   crateTex: null,
   roofTex: null,
   labWallTex: null,
+  labWallNorm: null,
   labFloorTex: null,
+  labFloorNorm: null,
+  labDoorTex: null,
+  labCrateTex: null,
   models: {},
   soldierGltf: null,
   loaded: 0,
-  total: 15
+  total: 19
 };
 function makeKrunkerWallTex(rx = 1, ry = 1, warm = true) {
   const key = `${rx}_${ry}_${warm ? 1 : 0}`;
@@ -3544,7 +3614,7 @@ const sharedFloorMat = new THREE.MeshStandardMaterial({ map: sharedFloorTex, nor
   const bumpProgress = () => {
     VALORANT_ASSETS.loaded++;
     if (VALORANT_ASSETS.loaded >= VALORANT_ASSETS.total) {
-      setBadge('✨ 3D 骨骼戰術士兵 × 高精度消音槍 GLB × 實驗室/地中海 PBR（15/15）', '#fde047');
+      setBadge('✨ 3D 骨骼戰術士兵 × 高精度消音槍 GLB × 實驗室/地中海 PBR（19/19）', '#fde047');
     } else {
       setBadge(`✨ 載入 3D 戰術士兵 + 高精度槍枝 + PBR（${VALORANT_ASSETS.loaded}/${VALORANT_ASSETS.total}）...`, '#38bdf8');
     }
@@ -3641,11 +3711,26 @@ const sharedFloorMat = new THREE.MeshStandardMaterial({ map: sharedFloorTex, nor
   loadTex('./assets/textures/lab_wall_albedo.png', 2, 1, true, (t) => {
     VALORANT_ASSETS.labWallTex = t;
   });
-  loadTex('./assets/textures/lab_floor_albedo.png', 12, 14, true, (t) => {
+  loadTex('./assets/textures/lab_wall_normal.png', 2, 1, false, (t) => {
+    VALORANT_ASSETS.labWallNorm = t;
+  });
+  loadTex('./assets/textures/lab_floor_albedo.png', 10, 12, true, (t) => {
     VALORANT_ASSETS.labFloorTex = t;
     if (typeof currentMap !== 'undefined' && currentMap === 'lab') {
       sharedFloorMat.map = t; sharedFloorMat.color.setHex(0xffffff); sharedFloorMat.needsUpdate = true;
     }
+  });
+  loadTex('./assets/textures/lab_floor_normal.png', 10, 12, false, (t) => {
+    VALORANT_ASSETS.labFloorNorm = t;
+    if (typeof currentMap !== 'undefined' && currentMap === 'lab') {
+      sharedFloorMat.normalMap = t; sharedFloorMat.needsUpdate = true;
+    }
+  });
+  loadTex('./assets/textures/lab_door_albedo.png', 1, 1, true, (t) => {
+    VALORANT_ASSETS.labDoorTex = t;
+  });
+  loadTex('./assets/textures/lab_crate_albedo.png', 1, 1, true, (t) => {
+    VALORANT_ASSETS.labCrateTex = t;
   });
   // 9-12: External Binary glTF 2.0 (.glb) Weapons + Official Three.js Rigged Tactical Soldier (soldier.glb)!
   if (gltfLoader) {
@@ -3673,7 +3758,7 @@ const sharedFloorMat = new THREE.MeshStandardMaterial({ map: sharedFloorTex, nor
         if (root) {
           root.traverse((ch) => {
             if (ch.isMesh && ch.material) {
-              ch.material.envMapIntensity = 1.45;
+              ch.material.envMapIntensity = 0.65;
               // Deepen dark gunmetal contrast under sRGBEncoding so weapons look sleek tactical charcoal!
               if (ch.material.color && ch.material.color.r < 0.35 && ch.material.color.g < 0.35) {
                 ch.material.color.multiplyScalar(0.45);
@@ -4067,46 +4152,84 @@ function buildMap(mapId) {
     [-10, 10].forEach(lx => addBlock(0.28, 0.03, ARENA_D * 2 - 6, lx, 0.018, 0, 0xe2e8f0, { solid: false, noTex: true, cast: false }));
     [-18, 0, 18].forEach(lz => addBlock(ARENA_W * 2 - 6, 0.03, 0.28, 0, 0.018, lz, 0xe2e8f0, { solid: false, noTex: true, cast: false }));
 
-    // Overhead Enclosed Indoor Lab Ceiling Slab + Industrial Girders & Glowing Fluorescent LED Light Strips (y = 7.2)
-    addBlock(ARENA_W * 2 + 2, 0.5, ARENA_D * 2 + 2, 0, 8.15, 0, 0x263242, { solid: false, noTex: true, cast: false, roughness: 0.65, metalness: 0.28 });
+    // Overhead Enclosed Indoor Lab Ceiling Slab + Industrial Girders + Glowing LED Strips + Volumetric Haze Cones + Real Pool Lights!
+    addBlock(ARENA_W * 2 + 2, 0.5, ARENA_D * 2 + 2, 0, 8.15, 0, 0x1a2433, { solid: false, noTex: true, cast: false, roughness: 0.72, metalness: 0.25 });
+    const hazeMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0.042, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+    const hazeGeo = new THREE.ConeGeometry(3.8, 6.2, 10, 1, true);
     for (let cz = -30; cz <= 30; cz += 12) {
-      addBlock(ARENA_W * 2, 0.45, 0.9, 0, 7.6, cz, labDark, { solid: false, noTex: true, cast: false });
+      addBlock(ARENA_W * 2, 0.48, 0.95, 0, 7.6, cz, labDark, { solid: false, noTex: true, cast: false });
       [-14, 0, 14].forEach(cx => {
         const strip = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.14, 0.55), ledMat);
         strip.position.set(cx, 7.25, cz);
         mapGroup.add(strip);
+        if (cx === 0 && (cz === -24 || cz === 0 || cz === 24)) {
+          const cone = new THREE.Mesh(hazeGeo, hazeMat);
+          cone.position.set(cx, 4.1, cz);
+          mapGroup.add(cone);
+        }
       });
     }
+    // Real Localized Overhead Clinical Pool Lights + Central Cyan Bio-Core Light (creates authentic BO7 lighting falloff!)
+    [[0, 6.4, 24, 0xe8f4ff, 1.35, 36], [0, 6.4, -24, 0xe8f4ff, 1.35, 36], [-18, 6.0, 0, 0xcbe8ff, 1.15, 30], [18, 6.0, 0, 0xcbe8ff, 1.15, 30], [0, 4.4, 0, 0x22d3ee, 1.65, 22]].forEach(([lx, ly, lz, lcol, lint, ldist]) => {
+      const pl = new THREE.PointLight(lcol, lint, ldist, 1.6);
+      pl.position.set(lx, ly, lz);
+      mapGroup.add(pl);
+    });
 
-    // Central Bio-Containment Lab Core (glass-rimmed elevated tactical command deck + 2 side ramps)
-    addBlock(12, 2.2, 10, 0, 1.1, 0, 0xdbe4ee, { noTex: true, roughness: 0.35, metalness: 0.22 });
+    // Central Bio-Containment Command Rotunda (dark metallic ring console + glowing cyan plasma core + holographic screens!)
+    addBlock(12, 2.2, 10, 0, 1.1, 0, 0x334155, { noTex: true, roughness: 0.32, metalness: 0.58 });
     addBlock(12.2, 0.18, 10.2, 0, 2.22, 0, cyanGlow, { solid: false, noTex: true, cast: false });
-    addRamp(5.2, 2.2, 6.2, 0,  8.1, 'z', -1, 0x94a3b8);
-    addRamp(5.2, 2.2, 6.2, 0, -8.1, 'z',  1, 0x94a3b8);
-    // Glowing Containment Cylinder Pillar in Mid
-    const pod = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 3.6, 16), new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x0891b2, emissiveIntensity: 0.65, transparent: true, opacity: 0.55, roughness: 0.12, metalness: 0.2 }));
-    pod.position.set(0, 4.0, 0);
-    mapGroup.add(pod);
+    addRamp(5.2, 2.2, 6.2, 0,  8.1, 'z', -1, 0x64748b);
+    addRamp(5.2, 2.2, 6.2, 0, -8.1, 'z',  1, 0x64748b);
+    const pod = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.35, 3.8, 18), new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x0891b2, emissiveIntensity: 0.95, transparent: true, opacity: 0.62, roughness: 0.10, metalness: 0.25 }));
+    pod.position.set(0, 4.1, 0);
+    const podCap = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 0.4, 18), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.3, metalness: 0.8 }));
+    podCap.position.set(0, 6.1, 0);
+    mapGroup.add(pod, podCap);
 
-    // Symmetrical White Lab Composite Partition Walls with Armored Bulkhead Doorways, Ceiling Air Ducts & Security Cameras!
+    // Symmetrical White Lab Composite Partition Walls + Armored GUILD Double Blast Doors + Wall Pilasters + Equipment Cases!
     const labPanelMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
       map: (VALORANT_ASSETS && VALORANT_ASSETS.labWallTex) ? VALORANT_ASSETS.labWallTex : null,
-      roughness: 0.36, metalness: 0.16
+      normalMap: (VALORANT_ASSETS && VALORANT_ASSETS.labWallNorm) ? VALORANT_ASSETS.labWallNorm : null,
+      normalScale: new THREE.Vector2(0.45, 0.45),
+      roughness: 0.38, metalness: 0.14
+    });
+    const labDoorMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: (VALORANT_ASSETS && VALORANT_ASSETS.labDoorTex) ? VALORANT_ASSETS.labDoorTex : null,
+      roughness: 0.34, metalness: 0.45
+    });
+    const labCrateMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: (VALORANT_ASSETS && VALORANT_ASSETS.labCrateTex) ? VALORANT_ASSETS.labCrateTex : null,
+      roughness: 0.46, metalness: 0.32
+    });
+    // Structural Steel Wall Pilasters & Flush Armored GUILD Double Blast Doors along East/West Outer Walls!
+    [-1, 1].forEach(sx => {
+      for (let pz = -32; pz <= 32; pz += 16) {
+        addBlock(1.1, 7.8, 1.2, sx * (ARENA_W - 0.4), 3.9, pz, 0x334155, { solid: false, noTex: true, roughness: 0.42, metalness: 0.62 });
+      }
+      [-24, 24].forEach(dz => {
+        const doorMesh = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.4, 5.4), labDoorMat.map ? labDoorMat : new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.4, metalness: 0.5 }));
+        doorMesh.position.set(sx * (ARENA_W - 0.2), 2.2, dz);
+        doorMesh.receiveShadow = true;
+        mapGroup.add(doorMesh);
+      });
     });
     // Overhead Metallic Air Ducts along East/West corridors (BO7 Guild Facility aesthetic!)
     [-26, 26].forEach(dx => {
-      addBlock(2.2, 1.1, ARENA_D * 1.8, dx, 6.9, 0, 0x475569, { solid: false, noTex: true, roughness: 0.42, metalness: 0.65 });
+      addBlock(2.2, 1.1, ARENA_D * 1.8, dx, 6.9, 0, 0x334155, { solid: false, noTex: true, roughness: 0.42, metalness: 0.68 });
     });
     const camBodyMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.72 });
     const camLensMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
     [-1, 1].forEach(zs => {
-      // Main facility bulkhead frame with wide central blast-door opening (textured composite panels!)
+      // Main facility bulkhead frame with wide central blast-door opening (512px composite panels + normal map!)
       const lw = addBlock(11, 5.4, 1.6, -15.5, 2.7, zs * 18, labWall, { noTex: true, roughness: 0.38, metalness: 0.14 });
       const rw = addBlock(11, 5.4, 1.6,  15.5, 2.7, zs * 18, labWall, { noTex: true, roughness: 0.38, metalness: 0.14 });
       if (labPanelMat.map) { lw.material = labPanelMat; rw.material = labPanelMat; }
       addBlock(12, 1.5, 1.8, 0, 4.85, zs * 18, labDark, { solid: false, noTex: true });
-      // Dark steel door jambs + glowing status beacon + Overhead Security Camera Dome with Blue LED!
+      // Dark steel door jambs + glowing status beacon + Overhead Security Camera Dome + Vertical Conduit Pipe!
       addBlock(0.55, 4.2, 1.9, -5.8, 2.1, zs * 18, labDark, { solid: false, noTex: true });
       addBlock(0.55, 4.2, 1.9,  5.8, 2.1, zs * 18, labDark, { solid: false, noTex: true });
       addBlock(0.45, 0.22, 0.35, 0, 4.25, zs * 17.0, zs > 0 ? 0x38bdf8 : 0xf43f5e, { solid: false, noTex: true });
@@ -4115,10 +4238,12 @@ function buildMap(mapId) {
         cDome.position.set(cx, 4.8, zs * 17.0);
         const cLens = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), camLensMat);
         cLens.position.set(cx, 4.74, zs * 16.75);
-        mapGroup.add(cDome, cLens);
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 3.2, 6), camBodyMat);
+        pipe.position.set(cx + 0.45, 3.2, zs * 17.15);
+        mapGroup.add(cDome, cLens, pipe);
       });
 
-      // Yellow Emergency Wall Cabinets + Metallic Server Racks (iconic COD BO7 facility props!)
+      // Yellow Emergency Wall Cabinets + Stacked GUILD Polymer Military Equipment Crates (Video 00:06 right!)
       addBlock(1.1, 1.5, 0.35, -10.8, 1.9, zs * 17.1, warnYellow, { solid: false, noTex: true });
       addBlock(1.1, 1.5, 0.35,  10.8, 1.9, zs * 17.1, warnYellow, { solid: false, noTex: true });
       // Flanking Tactical Server Banks (solid cover!)
@@ -4126,9 +4251,13 @@ function buildMap(mapId) {
       addBlock(2.4, 2.6, 5.4,  22, 1.3, zs * 8, 0x334155, { noTex: true, roughness: 0.32, metalness: 0.62 });
       addBlock(2.5, 0.14, 5.0, -22, 2.1, zs * 8, cyanGlow, { solid: false, noTex: true });
       addBlock(2.5, 0.14, 5.0,  22, 2.1, zs * 8, cyanGlow, { solid: false, noTex: true });
-      // Spawn ballistic cover desks
-      addBlock(5.8, 1.4, 1.4, -8.5, 0.7, zs * 27, 0xcbd5e1, { noTex: true, roughness: 0.35, metalness: 0.25 });
-      addBlock(5.8, 1.4, 1.4,  8.5, 0.7, zs * 27, 0xcbd5e1, { noTex: true, roughness: 0.35, metalness: 0.25 });
+      // Stacked GUILD Military Equipment Cases near spawns (solid cover with labCrateTex!)
+      const c1 = addBlock(3.2, 1.5, 2.2, -8.5, 0.75, zs * 27, 0x64748b, { noTex: true });
+      const c2 = addBlock(3.2, 1.5, 2.2,  8.5, 0.75, zs * 27, 0x64748b, { noTex: true });
+      if (labCrateMat.map) { c1.material = labCrateMat; c2.material = labCrateMat; }
+      const cTop = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.0, 1.4), labCrateMat.map ? labCrateMat : new THREE.MeshStandardMaterial({ color: 0x475569 }));
+      cTop.position.set(-9.1, 2.0, zs * 27); cTop.castShadow = cTop.receiveShadow = true;
+      mapGroup.add(cTop);
     });
 
     // Facility Signage ("GUILD LAB • SECTOR 01")
@@ -4541,6 +4670,28 @@ function buildMap(mapId) {
     };
     addJerseyBarrier(-12.5, 4.5, 0.18);
     addJerseyBarrier( 12.5, -4.5, -0.18);
+    // v18.0 PRO: Parked Tactical Armored Utility Vehicles (inspired by BO7 outdoor screenshot #3!)
+    const addTacticalVehicle = (x, z, rotY = 0, bodyHex = 0xe2e8f0) => {
+      const vg = new THREE.Group();
+      const bMat = new THREE.MeshStandardMaterial({ color: bodyHex, roughness: 0.42, metalness: 0.35 });
+      const dMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.48, metalness: 0.55 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.08, metalness: 0.92 });
+      const hull = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.25, 5.2), bMat); hull.position.y = 1.05;
+      const cab  = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.88, 2.6), bMat); cab.position.set(0, 2.05, -0.2);
+      const wind = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.65, 0.18), glassMat); wind.position.set(0, 2.06, 1.08); wind.rotation.x = -0.22;
+      const roof = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.54, 0.32, 10), dMat); roof.position.set(0, 2.62, -0.35);
+      hull.castShadow = hull.receiveShadow = cab.castShadow = cab.receiveShadow = true;
+      vg.add(hull, cab, wind, roof);
+      [[-1.28, 1.55], [1.28, 1.55], [-1.28, -1.55], [1.28, -1.55]].forEach(([wx, wz]) => {
+        const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.38, 12), dMat);
+        wh.rotation.z = Math.PI / 2; wh.position.set(wx, 0.56, wz); wh.castShadow = true;
+        vg.add(wh);
+      });
+      vg.position.set(x, 0, z); vg.rotation.y = rotY;
+      mapGroup.add(vg);
+    };
+    addTacticalVehicle(-21.5, 29.0, 0.35, 0xe8edf2);
+    addTacticalVehicle( 21.5, -29.0, Math.PI + 0.35, 0xdbe4ec);
     // Terracotta barrel-tile eaves crowning the spawn arches & blue/terracotta awnings on side decks
     addVengeAwning(0, 6.0, 39.5, 17.4, 2.8, 0xc2410c, 0, true);
     addVengeAwning(0, 6.0, -39.5, 17.4, 2.8, 0xc2410c, Math.PI, true);
@@ -4679,8 +4830,8 @@ function buildViewmodel(weaponId) {
   const w = WEAPONS[weaponId];
   const mat = (c, rough = 0.28, metal = 0.58) => new THREE.MeshStandardMaterial({ color: metal >= 0.4 ? new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.35) : c, map: metal >= 0.4 ? gunmetalTex : null, roughness: rough, metalness: metal, envMapIntensity: 1.35 });
   // v17.1 PRO: Deep Matte Carbon Kevlar Tactical Gloves & Dark Military Sleeves (zero boxy Roblox arms!)
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0x0b0f17, roughness: 0.56, metalness: 0.24 });
-  const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.68, metalness: 0.16 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0x070a10, roughness: 0.66, metalness: 0.14, envMapIntensity: 0.30 });
+  const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x0d121c, roughness: 0.78, metalness: 0.10, envMapIntensity: 0.24 });
   const darkMat = mat(w.color || 0x1e293b, 0.38, 0.52);
   const accMat = mat(w.accent || 0x38bdf8, 0.24, 0.65);
 
@@ -13057,6 +13208,36 @@ function openSettings(from) {
 document.getElementById('openSetBtn').addEventListener('click', () => openSettings('menuOverlay'));
 document.getElementById('pauseSetBtn').addEventListener('click', () => openSettings('pauseOverlay'));
 document.getElementById('closeSetBtn').addEventListener('click', () => { saveSettings(); document.getElementById('settingsOverlay').classList.remove('show'); document.getElementById(prevOverlay).classList.add('show'); });
+// v18.0 PRO: Valorant Tabbed Settings Switcher + Live Crosshair Preview Sync!
+(function initValorantSettingsUi() {
+  const tabs = document.querySelectorAll('#valSetTabs .valTabBtn');
+  tabs.forEach(btn => btn.addEventListener('click', () => {
+    tabs.forEach(b => b.classList.toggle('active', b === btn));
+    document.querySelectorAll('#settingsOverlay .valTabPane').forEach(p => {
+      p.classList.toggle('active', p.id === 'vtab-' + btn.dataset.vtab);
+    });
+  }));
+  const syncChPreview = () => {
+    const col = settings.chColor || '#22c55e';
+    const st = settings.chStyle || 'dynamic';
+    const dot = document.getElementById('vpDot');
+    const lines = ['vpT','vpB','vpL','vpR'].map(id => document.getElementById(id));
+    if (dot) dot.style.background = col;
+    lines.forEach(l => {
+      if (!l) return;
+      l.style.background = col;
+      l.style.display = st === 'dot' ? 'none' : 'block';
+    });
+    const gap = st === 'tight' ? 7 : 11;
+    const len = st === 'tight' ? 6 : 10;
+    if (lines[0]) { lines[0].style.height = len + 'px'; lines[0].style.transform = `translateY(-${gap}px)`; }
+    if (lines[1]) { lines[1].style.height = len + 'px'; lines[1].style.transform = `translateY(${gap}px)`; }
+    if (lines[2]) { lines[2].style.width = len + 'px'; lines[2].style.transform = `translateX(-${gap}px)`; }
+    if (lines[3]) { lines[3].style.width = len + 'px'; lines[3].style.transform = `translateX(${gap}px)`; }
+  };
+  document.querySelectorAll('#chColorRow .pillBtn, #chStyleRow .pillBtn').forEach(b => b.addEventListener('click', () => setTimeout(syncChPreview, 0)));
+  syncChPreview();
+})();
 document.getElementById('sensRange').addEventListener('input', e => { settings.sens = parseFloat(e.target.value); document.getElementById('sensVal').textContent = settings.sens.toFixed(1); });
 document.getElementById('adsSensRange').addEventListener('input', e => { settings.adsSens = parseFloat(e.target.value); document.getElementById('adsSensVal').textContent = settings.adsSens.toFixed(2); });
 document.getElementById('fovRange').addEventListener('input', e => { settings.fov = parseInt(e.target.value, 10); document.getElementById('fovVal').textContent = settings.fov + '°'; });
