@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v18.0 PRO — 次世代地圖畫面大重製・黑色行動 7 機密實驗室體積光／裝甲雙開門・競技場裝甲車與光影深造</title>
+<title>沙盒戰場 v19.0 PRO — 全兵種 GLB 武器庫 × 特戰擊殺徽章 × 沙漠棕櫚/賽博濕地地圖重製</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -480,12 +480,37 @@
   }
   .miniPill:hover { background: rgba(30, 41, 59, 0.94); transform: translateY(-1px); }
 
-  /* Top-left key hints & movement badge */
+  /* Top-left key hints & movement badge (constrained so it never touches #compassBar) */
   #topLeft {
-    position: absolute; top: 14px; left: 16px;
+    position: absolute; top: 14px; left: 16px; max-width: 340px;
     background: var(--dark); backdrop-filter: blur(8px);
-    border: 1px solid var(--border); padding: 7px 12px; border-radius: 12px;
-    font-size: 11px; font-weight: 700; color: #e2e8f0; line-height: 1.5;
+    border: 1px solid var(--border); padding: 6px 10px; border-radius: 12px;
+    font-size: 10px; font-weight: 700; color: #e2e8f0; line-height: 1.45;
+  }
+  /* v19.0 PRO: Iconic VALORANT Bottom-Center Kill Crest Banner */
+  #valKillCrest {
+    position: fixed; bottom: 102px; left: 50%; transform: translateX(-50%) scale(0.5);
+    z-index: 12; pointer-events: none; opacity: 0;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    transition: opacity 0.14s ease-out, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  #valKillCrest.show { opacity: 1; transform: translateX(-50%) scale(1.0); }
+  #valKillCrest .vkDiamond {
+    width: 48px; height: 48px; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(135deg, #ff4655, #b91c1c);
+    border: 2px solid #fde68a; transform: rotate(45deg);
+    box-shadow: 0 0 24px rgba(255, 70, 85, 0.72), 0 0 10px rgba(253, 230, 138, 0.55);
+  }
+  #valKillCrest .vkDiamond svg { transform: rotate(-45deg); width: 26px; height: 26px; }
+  #valKillCrest .vkPips { display: flex; gap: 6px; margin-top: 8px; }
+  #valKillCrest .vkPip {
+    width: 9px; height: 9px; transform: rotate(45deg);
+    background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.45);
+  }
+  #valKillCrest .vkPip.lit { background: #fde68a; border-color: #ffffff; box-shadow: 0 0 8px #f59e0b; }
+  #valKillCrest .vkLabel {
+    margin-top: 2px; font-size: 12px; font-weight: 900; letter-spacing: 3px;
+    color: #fff1f2; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95), 0 0 12px rgba(255, 70, 85, 0.85);
   }
   #topLeft span.k {
     display: inline-block; background: rgba(255,255,255,0.16);
@@ -1467,6 +1492,17 @@
   <div id="comboDmg"></div>
   <div id="killScorePop">+100 Elimination</div>
   <div id="killBadge">☠ ELIMINATED</div>
+  <div id="valKillCrest">
+    <div class="vkDiamond">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3L4 21l8-5 8 5L12 3z"/>
+      </svg>
+    </div>
+    <div class="vkPips" id="vkPips">
+      <span class="vkPip"></span><span class="vkPip"></span><span class="vkPip"></span><span class="vkPip"></span><span class="vkPip"></span>
+    </div>
+    <div class="vkLabel" id="vkLabel">KILL</div>
+  </div>
 
   <div id="centerBanner">
     <div id="bannerTitle">ROUND 1</div>
@@ -1553,7 +1589,7 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v18.0 PRO • AAA MAP VISUAL OVERHAUL</div>
+    <div class="brandSub">SANDBOX ARENA • v19.0 PRO • FULL GLB ARSENAL &amp; VALORANT HUD</div>
     <div id="assetPackBadge" style="margin-top:4px; font-size:11px; font-weight:800; letter-spacing:0.8px; color:#fbbf24; text-shadow:0 1px 6px rgba(180,83,9,0.55);">✨ 載入 1024px AI Studio 地中海超清貼圖 × GLB 資源包...</div>
     <div id="careerBanner"></div>
     <div id="saveSlotBar">
@@ -3213,8 +3249,8 @@ function applyMapAtmosphere(mapId) {
     sun.color.setHex(0x7dd3fc); sun.intensity = 0.92;
     fillLight.color.setHex(0xf472b6); fillLight.intensity = 0.65;
     hillMat.color.setHex(0x1e1b4b); skyBldgMat.color.setHex(0x1e293b);
-    sharedFloorMat.map = sharedFloorTex; sharedFloorMat.roughness = 0.72; sharedFloorMat.needsUpdate = true;
-    sharedFloorMat.color.setHex(0x1e293b);
+    sharedFloorMat.map = sharedFloorTex; sharedFloorMat.roughness = 0.22; sharedFloorMat.metalness = 0.32; sharedFloorMat.envMapIntensity = 1.15; sharedFloorMat.needsUpdate = true;
+    sharedFloorMat.color.setHex(0x0f172a);
   } else if (mapId === 'desert') {
     // v13.0 PRO: Crisp Dust2-grade warm sunlight, deep architectural shadow contrast & sandy ground!
     skyDomeMat.map = SKY_PRESETS.desert; skyDomeMat.needsUpdate = true;
@@ -3498,7 +3534,7 @@ const VALORANT_ASSETS = {
   models: {},
   soldierGltf: null,
   loaded: 0,
-  total: 19
+  total: 22
 };
 function makeKrunkerWallTex(rx = 1, ry = 1, warm = true) {
   const key = `${rx}_${ry}_${warm ? 1 : 0}`;
@@ -3614,7 +3650,7 @@ const sharedFloorMat = new THREE.MeshStandardMaterial({ map: sharedFloorTex, nor
   const bumpProgress = () => {
     VALORANT_ASSETS.loaded++;
     if (VALORANT_ASSETS.loaded >= VALORANT_ASSETS.total) {
-      setBadge('✨ 3D 骨骼戰術士兵 × 高精度消音槍 GLB × 實驗室/地中海 PBR（19/19）', '#fde047');
+      setBadge('✨ 3D 骨骼士兵 × 6 把高精度 GLB 武器 × 全地圖 PBR（22/22）', '#fde047');
     } else {
       setBadge(`✨ 載入 3D 戰術士兵 + 高精度槍枝 + PBR（${VALORANT_ASSETS.loaded}/${VALORANT_ASSETS.total}）...`, '#38bdf8');
     }
@@ -3749,7 +3785,10 @@ const sharedFloorMat = new THREE.MeshStandardMaterial({ map: sharedFloorTex, nor
   const glbSpecs = [
     ['ar', './assets/models/vandal_ar.glb', ['ar', 'ar_infantry']],
     ['sniper', './assets/models/operator_sniper.glb', ['sniper']],
-    ['katana', './assets/models/valorant_katana.glb', ['katana']]
+    ['katana', './assets/models/valorant_katana.glb', ['katana']],
+    ['uzi', './assets/models/spectre_smg.glb', ['uzi']],
+    ['handgun', './assets/models/sheriff_pistol.glb', ['handgun']],
+    ['bow', './assets/models/tactical_bow.glb', ['bow']]
   ];
   if (gltfLoader) {
     glbSpecs.forEach(([key, url, cacheKeys]) => {
@@ -4310,6 +4349,12 @@ function buildMap(mapId) {
     addCampusSign('CYBER NEON 2099', '霓虹核心競技區', 0, 10.6, 0, 0, '#22d3ee', 8.5, 2.2, true);
     addCampusSign('SKYBRIDGE WEST', '西側霓虹天橋', -23.5, 6.8, 0, Math.PI / 2, '#38bdf8', 7.2, 1.8, true);
     addCampusSign('SKYBRIDGE EAST', '東側霓虹天橋',  23.5, 6.8, 0, -Math.PI / 2, '#f472b6', 7.2, 1.8, true);
+    // v19.0 PRO: Localized Cyberpunk Neon Pool Lights (cyan & magenta reflections on wet asphalt!)
+    [[0, 5.2, 0, 0x22d3ee, 1.8, 28], [-22, 5.2, 0, 0x22d3ee, 1.4, 26], [22, 5.2, 0, 0xf472b6, 1.4, 26], [0, 4.0, 26, 0x38bdf8, 1.2, 22]].forEach(([lx, ly, lz, lc, li, ld]) => {
+      const pl = new THREE.PointLight(lc, li, ld, 1.5);
+      pl.position.set(lx, ly, lz);
+      mapGroup.add(pl);
+    });
     mapWaypoints = [new THREE.Vector3(0, 3.4, 0), new THREE.Vector3(-28, 4.2, 0), new THREE.Vector3(28, 4.2, 0), new THREE.Vector3(-12, 0, 18), new THREE.Vector3(12, 0, -18)];
     return;
   }
@@ -4338,8 +4383,47 @@ function buildMap(mapId) {
       addBlock(2.0, 5.4, 2.0, fx, 2.7, -10, 0xc9a363, { bg: '#c9a363', line: '#8c642b' });
       addBlock(2.0, 5.4, 2.0, fx, 2.7,  10, 0xc9a363, { bg: '#c9a363', line: '#8c642b' });
     });
-    // Oasis Palm Trees & Mid Bunkers
-    addTree(-34, 0, 0, 1.3); addTree(34, 0, 0, 1.3);
+    // v19.0 PRO: Lush Desert Oasis Palm Trees + Draped Bazaar Shade Canopies + Stacked Supply Crates!
+    const addPalmTree = (x, z, s = 1.0) => {
+      const grp = new THREE.Group();
+      const trunkMat = new THREE.MeshStandardMaterial({ color: 0x8b6239, roughness: 0.92 });
+      for (let i = 0; i < 6; i++) {
+        const seg = new THREE.Mesh(new THREE.CylinderGeometry((0.28 - i * 0.025) * s, (0.33 - i * 0.025) * s, 1.05 * s, 7), trunkMat);
+        seg.position.set(Math.sin(i * 0.25) * 0.28 * s, (0.52 + i * 0.92) * s, 0);
+        seg.rotation.z = -0.09 * Math.cos(i * 0.2);
+        seg.castShadow = true; grp.add(seg);
+      }
+      const frondMat = new THREE.MeshStandardMaterial({ color: 0x3f7d3a, roughness: 0.84, side: THREE.DoubleSide });
+      const topX = Math.sin(5 * 0.25) * 0.28 * s, topY = 5.6 * s;
+      for (let fi = 0; fi < 6; fi++) {
+        const ang = (fi / 6) * Math.PI * 2;
+        const frond = new THREE.Mesh(new THREE.BoxGeometry(0.46 * s, 0.06 * s, 2.8 * s), frondMat);
+        frond.position.set(topX + Math.sin(ang) * 1.25 * s, topY - 0.12 * s, Math.cos(ang) * 1.25 * s);
+        frond.rotation.set(0.32, ang, 0);
+        frond.castShadow = true; grp.add(frond);
+      }
+      grp.position.set(x, 0, z);
+      mapGroup.add(grp);
+    };
+    const addBazaarCanopy = (x, z, col, rotY = 0) => {
+      const grp = new THREE.Group();
+      const poleMat = new THREE.MeshStandardMaterial({ color: 0x5c3a1e, roughness: 0.88 });
+      [[-2.2, -1.6], [2.2, -1.6], [-2.2, 1.6], [2.2, 1.6]].forEach(([px, pz]) => {
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 3.6, 6), poleMat);
+        p.position.set(px, 1.8, pz); p.castShadow = true; grp.add(p);
+      });
+      const cloth = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.12, 3.9), new THREE.MeshStandardMaterial({ color: col, roughness: 0.82 }));
+      cloth.position.y = 3.55; cloth.rotation.x = 0.08; cloth.castShadow = true; grp.add(cloth);
+      grp.position.set(x, 0, z); grp.rotation.y = rotY;
+      mapGroup.add(grp);
+    };
+    [[-34, 0, 1.25], [34, 0, 1.25], [-33, 28, 1.05], [33, -28, 1.05], [-33, -28, 1.1], [33, 28, 1.1]].forEach(([px, pz, ps]) => addPalmTree(px, pz, ps));
+    addBazaarCanopy(-14, 17, 0xc2410c, 0.12);
+    addBazaarCanopy( 14, 17, 0x1e3a8a, -0.12);
+    addBazaarCanopy(-14, -17, 0x1e3a8a, -0.12);
+    addBazaarCanopy( 14, -17, 0xc2410c, 0.12);
+    addBlock(2.4, 1.6, 2.4, -14, 0.8, 17, 0xa87644, { bg: '#a87644', line: '#5c3718' });
+    addBlock(2.4, 1.6, 2.4,  14, 0.8, -17, 0xa87644, { bg: '#a87644', line: '#5c3718' });
     addBlock(8.0, 2.2, 1.8, 0, 1.1,  26, 0xdcb97a, { bg: '#dcb97a', line: '#9c733a' });
     addBlock(8.0, 2.2, 1.8, 0, 1.1, -26, 0xdcb97a, { bg: '#dcb97a', line: '#9c733a' });
     addCampusSign('太陽神殿遺跡', 'SANDSTORM PYRAMID', 0, 7.6, 0, 0, '#fbbf24', 7.6, 1.9, true);
@@ -4868,12 +4952,17 @@ function buildViewmodel(weaponId) {
       const glowAcc = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x06b6d4, emissiveIntensity: 0.85, roughness: 0.14 });
       // Left bow-grip hand
       box(0.076, 0.076, 0.082, -0.04, -0.06, -0.22, skinMat);
-      // Central riser + angled upper & lower recurve limbs
-      box(0.036, 0.22, 0.044, -0.03, 0.0, -0.24, limbMat);
-      const upLimb = box(0.028, 0.34, 0.032, -0.03, 0.25, -0.18, limbMat); upLimb.rotation.x = 0.38;
-      const loLimb = box(0.028, 0.34, 0.032, -0.03, -0.25, -0.18, limbMat); loLimb.rotation.x = -0.38;
-      box(0.034, 0.04, 0.04, -0.03, 0.39, -0.11, glowAcc);
-      box(0.034, 0.04, 0.04, -0.03, -0.39, -0.11, glowAcc);
+      if (VALORANT_ASSETS.models.bow) {
+        // v19.0 PRO: External Cyber Compound Bow Frame GLB!
+        g.add(VALORANT_ASSETS.models.bow.clone(true));
+      } else {
+        // Central riser + angled upper & lower recurve limbs
+        box(0.036, 0.22, 0.044, -0.03, 0.0, -0.24, limbMat);
+        const upLimb = box(0.028, 0.34, 0.032, -0.03, 0.25, -0.18, limbMat); upLimb.rotation.x = 0.38;
+        const loLimb = box(0.028, 0.34, 0.032, -0.03, -0.25, -0.18, limbMat); loLimb.rotation.x = -0.38;
+        box(0.034, 0.04, 0.04, -0.03, 0.39, -0.11, glowAcc);
+        box(0.034, 0.04, 0.04, -0.03, -0.39, -0.11, glowAcc);
+      }
       // Bowstring + knock-arrow group (pulls straight back when charging!)
       const arrowGrp = new THREE.Group();
       const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.56, 6), mat(0xe2e8f0, 0.2, 0.8));
@@ -5079,14 +5168,22 @@ function buildViewmodel(weaponId) {
       vmMagMesh = cyl; vmMagBaseY = cyl.position.y;
       muzzleFlashMesh.position.set(0.28, -0.2, -0.84);
     } else if (weaponId === 'handgun') {
-      box(0.052, 0.068, 0.25, 0, 0.01, -0.12, darkMat);
-      box(0.056, 0.024, 0.24, 0, 0.048, -0.12, accMat);
-      vmMagMesh = box(0.04, 0.11, 0.05, 0, -0.08, -0.03, mat(0x0f172a));
+      if (VALORANT_ASSETS.models.handgun) {
+        g.add(VALORANT_ASSETS.models.handgun.clone(true));
+      } else {
+        box(0.052, 0.068, 0.25, 0, 0.01, -0.12, darkMat);
+        box(0.056, 0.024, 0.24, 0, 0.048, -0.12, accMat);
+        vmMagMesh = box(0.04, 0.11, 0.05, 0, -0.08, -0.03, mat(0x0f172a));
+      }
       muzzleFlashMesh.position.set(0.28, -0.2, -0.76);
     } else if (weaponId === 'uzi') {
-      box(0.07, 0.098, 0.27, 0, 0.0, -0.1, darkMat);
-      box(0.074, 0.024, 0.19, 0, 0.052, -0.1, accMat);
-      vmMagMesh = box(0.038, 0.16, 0.055, 0, -0.115, -0.05, mat(0x0f172a));
+      if (VALORANT_ASSETS.models.uzi) {
+        g.add(VALORANT_ASSETS.models.uzi.clone(true));
+      } else {
+        box(0.07, 0.098, 0.27, 0, 0.0, -0.1, darkMat);
+        box(0.074, 0.024, 0.19, 0, 0.052, -0.1, accMat);
+        vmMagMesh = box(0.038, 0.16, 0.055, 0, -0.115, -0.05, mat(0x0f172a));
+      }
       muzzleFlashMesh.position.set(0.28, -0.2, -0.75);
     }
   } else if (w.type === 'melee') {
@@ -6304,6 +6401,18 @@ function registerHitJuice(dmg, isHead, isKill, badgeLabel = null) {
       ksp.classList.add('show');
       clearTimeout(ksp._t);
       ksp._t = setTimeout(() => ksp.classList.remove('show'), 1150);
+    }
+    // v19.0 PRO: Valorant Iconic Bottom-Center Kill Crest Banner + 5 Multi-Kill Pips!
+    const vkc = document.getElementById('valKillCrest');
+    if (vkc) {
+      const pips = document.querySelectorAll('#vkPips .vkPip');
+      const cnt = Math.min(5, Math.max(1, multiKillCount || 1));
+      pips.forEach((p, idx) => p.classList.toggle('lit', idx < cnt));
+      const vl = document.getElementById('vkLabel');
+      if (vl) vl.textContent = ['', 'KILL', 'DOUBLE KILL', 'TRIPLE KILL', 'QUADRA KILL', 'ACE!'][cnt] || 'KILL';
+      vkc.classList.add('show');
+      clearTimeout(vkc._t);
+      vkc._t = setTimeout(() => vkc.classList.remove('show'), 1600);
     }
   }
 }
