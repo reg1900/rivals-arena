@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v20.0 PRO — 里程碑旗艦版・全地圖自然林木與極地光影・特戰暫停與自訂準星滑桿・彈著火花重製</title>
+<title>沙盒戰場 v20.1 PRO — 修正戰術士兵比例與受擊判定・更佳瞄準手感</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1589,7 +1589,7 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v20.0 PRO • MILESTONE FLAGSHIP EDITION</div>
+    <div class="brandSub">SANDBOX ARENA • v20.1 PRO</div>
     <div id="assetPackBadge" style="margin-top:4px; font-size:11px; font-weight:800; letter-spacing:0.8px; color:#fbbf24; text-shadow:0 1px 6px rgba(180,83,9,0.55);">✨ 載入 1024px AI Studio 地中海超清貼圖 × GLB 資源包...</div>
     <div id="careerBanner"></div>
     <div id="saveSlotBar">
@@ -5519,7 +5519,7 @@ function attachSoldierGlb(root, colorHex = 0xf43f5e, classId = '') {
     let sMuzzle = null;
     if (rightHandBone) {
       const wGrp = new THREE.Group();
-      wGrp.scale.setScalar(95);
+      wGrp.scale.setScalar(82);
       wGrp.position.set(0, 10, 4);
       const gunDark = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.30, metalness: 0.78, envMapIntensity: 1.4 });
       const gunAcc  = new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.45, roughness: 0.22, metalness: 0.65 });
@@ -5564,7 +5564,7 @@ function attachSoldierGlb(root, colorHex = 0xf43f5e, classId = '') {
     }
     if (cls === 'archer' && leftHandBone) {
       const bGrp = new THREE.Group();
-      bGrp.scale.setScalar(95);
+      bGrp.scale.setScalar(82);
       bGrp.position.set(0, 8, 2);
       const bMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.25, metalness: 0.78 });
       const glow = new THREE.MeshBasicMaterial({ color: 0x34d399 });
@@ -5575,8 +5575,8 @@ function attachSoldierGlb(root, colorHex = 0xf43f5e, classId = '') {
       bGrp.add(riser, uL, dL, str);
       leftHandBone.add(bGrp);
     }
-    // Normalize scale to exact ~2.18m tactical height grounded flush at Y=0
-    clone.scale.setScalar(1.18);
+    // v20.1 PRO: Match Soldier.glb to full ~2.60m standing height & bold armored breadth (1:1 with hitbox!)
+    clone.scale.set(1.50, 1.42, 1.50);
     clone.position.set(0, 0, 0);
     clone.rotation.set(0, 0, 0);
     while (ud.glbSlot.children.length) ud.glbSlot.remove(ud.glbSlot.children[0]);
@@ -7390,10 +7390,10 @@ function raycastAvatar(origin, dir, maxDist, pos, isSliding = false) {
   _scratchRay.origin.copy(origin);
   _scratchRay.direction.copy(dir);
   const hScale = isSliding ? 0.65 : 1.0;
-  _scratchBox1.min.set(pos.x - 0.42, pos.y + 1.84 * hScale, pos.z - 0.42);
-  _scratchBox1.max.set(pos.x + 0.42, pos.y + 2.6 * hScale, pos.z + 0.42);
-  _scratchBox2.min.set(pos.x - 0.56, pos.y, pos.z - 0.48);
-  _scratchBox2.max.set(pos.x + 0.56, pos.y + 1.88 * hScale, pos.z + 0.48);
+  _scratchBox1.min.set(pos.x - 0.46, pos.y + 1.82 * hScale, pos.z - 0.46);
+  _scratchBox1.max.set(pos.x + 0.46, pos.y + 2.64 * hScale, pos.z + 0.46);
+  _scratchBox2.min.set(pos.x - 0.60, pos.y, pos.z - 0.52);
+  _scratchBox2.max.set(pos.x + 0.60, pos.y + 1.88 * hScale, pos.z + 0.52);
   let best = null;
   if (_scratchRay.intersectBox(_scratchBox1, _scratchV3)) {
     const d = _scratchV3.distanceTo(origin);
