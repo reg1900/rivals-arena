@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v17.0 PRO — 次世代 3A 戰術旗艦版・骨骼手持 3D 武器・機密實驗室反光新圖・光學全息瞄鏡</title>
+<title>沙盒戰場 v17.1 PRO — 黑色行動 7 風格全素材升級・高精度消音步槍 GLB・戰術圓柱手套・實驗室專屬 PBR 牆地與監控攝影機</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1515,7 +1515,7 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v17.0 PRO • NEXT-GEN AAA TACTICAL</div>
+    <div class="brandSub">SANDBOX ARENA • v17.1 PRO • BLACK OPS TACTICAL ASSETS</div>
     <div id="assetPackBadge" style="margin-top:4px; font-size:11px; font-weight:800; letter-spacing:0.8px; color:#fbbf24; text-shadow:0 1px 6px rgba(180,83,9,0.55);">✨ 載入 1024px AI Studio 地中海超清貼圖 × GLB 資源包...</div>
     <div id="careerBanner"></div>
     <div id="saveSlotBar">
@@ -3188,9 +3188,9 @@ function applyMapAtmosphere(mapId) {
     sun.color.setHex(0xf1f5f9); sun.intensity = 0.86;
     fillLight.color.setHex(0x38bdf8); fillLight.intensity = 0.42;
     hillMat.color.setHex(0x0f172a); skyBldgMat.color.setHex(0x1e293b);
-    sharedFloorMat.map = null;
+    sharedFloorMat.map = (typeof VALORANT_ASSETS !== 'undefined' && VALORANT_ASSETS.labFloorTex) ? VALORANT_ASSETS.labFloorTex : null;
     sharedFloorMat.normalMap = sharedFloorNormal;
-    sharedFloorMat.color.setHex(0x0a3d7a);
+    sharedFloorMat.color.setHex(sharedFloorMat.map ? 0xffffff : 0x0a3d7a);
     sharedFloorMat.roughness = 0.14;
     sharedFloorMat.metalness = 0.34;
     sharedFloorMat.envMapIntensity = 1.65;
@@ -3423,10 +3423,12 @@ const VALORANT_ASSETS = {
   sandNorm: null,
   crateTex: null,
   roofTex: null,
+  labWallTex: null,
+  labFloorTex: null,
   models: {},
   soldierGltf: null,
   loaded: 0,
-  total: 13
+  total: 15
 };
 function makeKrunkerWallTex(rx = 1, ry = 1, warm = true) {
   const key = `${rx}_${ry}_${warm ? 1 : 0}`;
@@ -3542,9 +3544,9 @@ const sharedFloorMat = new THREE.MeshStandardMaterial({ map: sharedFloorTex, nor
   const bumpProgress = () => {
     VALORANT_ASSETS.loaded++;
     if (VALORANT_ASSETS.loaded >= VALORANT_ASSETS.total) {
-      setBadge('✨ 3D 骨骼戰術士兵 × 1024px 地中海貼圖 × GLB 武器已就緒（13/13）', '#fde047');
+      setBadge('✨ 3D 骨骼戰術士兵 × 高精度消音槍 GLB × 實驗室/地中海 PBR（15/15）', '#fde047');
     } else {
-      setBadge(`✨ 載入 3D 戰術士兵 + 1024px 貼圖 + GLB（${VALORANT_ASSETS.loaded}/${VALORANT_ASSETS.total}）...`, '#38bdf8');
+      setBadge(`✨ 載入 3D 戰術士兵 + 高精度槍枝 + PBR（${VALORANT_ASSETS.loaded}/${VALORANT_ASSETS.total}）...`, '#38bdf8');
     }
   };
   const cfgTex = (t, rx, ry, isColor = true) => {
@@ -3635,6 +3637,15 @@ const sharedFloorMat = new THREE.MeshStandardMaterial({ map: sharedFloorTex, nor
   loadTex('./assets/textures/venge_roof_albedo.jpg', 3, 1, true, (t) => {
     VALORANT_ASSETS.roofTex = t;
     hotSwapMapMeshes();
+  });
+  loadTex('./assets/textures/lab_wall_albedo.png', 2, 1, true, (t) => {
+    VALORANT_ASSETS.labWallTex = t;
+  });
+  loadTex('./assets/textures/lab_floor_albedo.png', 12, 14, true, (t) => {
+    VALORANT_ASSETS.labFloorTex = t;
+    if (typeof currentMap !== 'undefined' && currentMap === 'lab') {
+      sharedFloorMat.map = t; sharedFloorMat.color.setHex(0xffffff); sharedFloorMat.needsUpdate = true;
+    }
   });
   // 9-12: External Binary glTF 2.0 (.glb) Weapons + Official Three.js Rigged Tactical Soldier (soldier.glb)!
   if (gltfLoader) {
@@ -4077,16 +4088,35 @@ function buildMap(mapId) {
     pod.position.set(0, 4.0, 0);
     mapGroup.add(pod);
 
-    // Symmetrical White Lab Partition Walls with Armored Bulkhead Doorways (left/right corridors!)
+    // Symmetrical White Lab Composite Partition Walls with Armored Bulkhead Doorways, Ceiling Air Ducts & Security Cameras!
+    const labPanelMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: (VALORANT_ASSETS && VALORANT_ASSETS.labWallTex) ? VALORANT_ASSETS.labWallTex : null,
+      roughness: 0.36, metalness: 0.16
+    });
+    // Overhead Metallic Air Ducts along East/West corridors (BO7 Guild Facility aesthetic!)
+    [-26, 26].forEach(dx => {
+      addBlock(2.2, 1.1, ARENA_D * 1.8, dx, 6.9, 0, 0x475569, { solid: false, noTex: true, roughness: 0.42, metalness: 0.65 });
+    });
+    const camBodyMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.72 });
+    const camLensMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
     [-1, 1].forEach(zs => {
-      // Main facility bulkhead frame with wide central blast-door opening (shoot-through corridor!)
-      addBlock(11, 5.4, 1.6, -15.5, 2.7, zs * 18, labWall, { noTex: true, roughness: 0.38, metalness: 0.14 });
-      addBlock(11, 5.4, 1.6,  15.5, 2.7, zs * 18, labWall, { noTex: true, roughness: 0.38, metalness: 0.14 });
+      // Main facility bulkhead frame with wide central blast-door opening (textured composite panels!)
+      const lw = addBlock(11, 5.4, 1.6, -15.5, 2.7, zs * 18, labWall, { noTex: true, roughness: 0.38, metalness: 0.14 });
+      const rw = addBlock(11, 5.4, 1.6,  15.5, 2.7, zs * 18, labWall, { noTex: true, roughness: 0.38, metalness: 0.14 });
+      if (labPanelMat.map) { lw.material = labPanelMat; rw.material = labPanelMat; }
       addBlock(12, 1.5, 1.8, 0, 4.85, zs * 18, labDark, { solid: false, noTex: true });
-      // Dark steel door jambs + glowing status beacon
+      // Dark steel door jambs + glowing status beacon + Overhead Security Camera Dome with Blue LED!
       addBlock(0.55, 4.2, 1.9, -5.8, 2.1, zs * 18, labDark, { solid: false, noTex: true });
       addBlock(0.55, 4.2, 1.9,  5.8, 2.1, zs * 18, labDark, { solid: false, noTex: true });
       addBlock(0.45, 0.22, 0.35, 0, 4.25, zs * 17.0, zs > 0 ? 0x38bdf8 : 0xf43f5e, { solid: false, noTex: true });
+      [-10.2, 10.2].forEach(cx => {
+        const cDome = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), camBodyMat);
+        cDome.position.set(cx, 4.8, zs * 17.0);
+        const cLens = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 8), camLensMat);
+        cLens.position.set(cx, 4.74, zs * 16.75);
+        mapGroup.add(cDome, cLens);
+      });
 
       // Yellow Emergency Wall Cabinets + Metallic Server Racks (iconic COD BO7 facility props!)
       addBlock(1.1, 1.5, 0.35, -10.8, 1.9, zs * 17.1, warnYellow, { solid: false, noTex: true });
@@ -4648,9 +4678,9 @@ function buildViewmodel(weaponId) {
   vmMagMesh = null; vmMagBaseY = -0.11;
   const w = WEAPONS[weaponId];
   const mat = (c, rough = 0.28, metal = 0.58) => new THREE.MeshStandardMaterial({ color: metal >= 0.4 ? new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.35) : c, map: metal >= 0.4 ? gunmetalTex : null, roughness: rough, metalness: metal, envMapIntensity: 1.35 });
-  // v13.0 PRO: Tactical Black Kevlar Combat Gloves & Dark Military Sleeves (replaces bright Roblox blocks!)
-  const skinMat = mat(0x1e293b, 0.52, 0.22);
-  const sleeveMat = mat(0x0f172a, 0.64, 0.18);
+  // v17.1 PRO: Deep Matte Carbon Kevlar Tactical Gloves & Dark Military Sleeves (zero boxy Roblox arms!)
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0x0b0f17, roughness: 0.56, metalness: 0.24 });
+  const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.68, metalness: 0.16 });
   const darkMat = mat(w.color || 0x1e293b, 0.38, 0.52);
   const accMat = mat(w.accent || 0x38bdf8, 0.24, 0.65);
 
@@ -4667,15 +4697,18 @@ function buildViewmodel(weaponId) {
     return;
   }
   if (w.type === 'hitscan' || w.type === 'rocket' || w.type === 'bow') {
-    // Dual blocky Roblox hands (Right trigger + Left support hand!)
+    // v17.1 PRO: Sleek Rounded Tactical Forearm Sleeves & Sculpted Carbon Kevlar Combat Gloves!
     if (weaponId !== 'dualist' && weaponId !== 'bow') {
-      box(0.088, 0.088, 0.24, 0.03, -0.115, 0.18, sleeveMat);
-      box(0.082, 0.082, 0.088, 0.025, -0.09, 0.04, skinMat);
+      const rArm = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.044, 0.24, 10), sleeveMat);
+      rArm.rotation.x = Math.PI / 2; rArm.position.set(0.032, -0.115, 0.18); g.add(rArm);
+      const rGlove = new THREE.Mesh(new THREE.SphereGeometry(0.044, 10, 8), skinMat);
+      rGlove.scale.set(0.95, 0.88, 1.15); rGlove.position.set(0.025, -0.092, 0.04); g.add(rGlove);
     }
     if (['ar', 'burst', 'sniper', 'shotgun', 'rpg', 'minigun'].includes(weaponId)) {
-      const lh = box(0.082, 0.082, 0.22, -0.08, -0.105, -0.12, sleeveMat);
-      lh.rotation.y = -0.35;
-      box(0.075, 0.075, 0.075, -0.03, -0.07, -0.22, skinMat);
+      const lArm = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.042, 0.24, 10), sleeveMat);
+      lArm.rotation.set(Math.PI / 2, 0, 0.36); lArm.position.set(-0.088, -0.105, -0.12); g.add(lArm);
+      const lGlove = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), skinMat);
+      lGlove.scale.set(1.0, 0.82, 1.15); lGlove.position.set(-0.028, -0.068, -0.24); g.add(lGlove);
     }
 
     if (weaponId === 'bow') {
@@ -5117,13 +5150,18 @@ function updateHpBarSprite(mesh, hp, maxHp, isBlue, alive) {
   ud.lastHp = key; ud.lastCol = col;
   const ctx = ud.ctx;
   ctx.clearRect(0, 0, 128, 24);
-  ctx.fillStyle = 'rgba(15,23,42,0.78)';
-  ctx.fillRect(6, 5, 116, 14);
-  ctx.fillStyle = col;
-  ctx.fillRect(9, 8, Math.round(110 * pct), 8);
-  ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(6, 5, 116, 14);
+  // v17.1 PRO: Sleek Call of Duty / Valorant Thin Tactical Health Bar + Red Threat Chevron!
+  ctx.fillStyle = 'rgba(8,12,22,0.78)';
+  ctx.fillRect(14, 9, 100, 9);
+  ctx.fillStyle = isBlue ? '#38bdf8' : '#ef4444';
+  ctx.fillRect(16, 11, Math.round(96 * pct), 5);
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 1.2;
+  ctx.strokeRect(14, 9, 100, 9);
+  if (!isBlue) {
+    ctx.fillStyle = '#ff4655';
+    ctx.beginPath(); ctx.moveTo(64, 1); ctx.lineTo(58, 7); ctx.lineTo(70, 7); ctx.closePath(); ctx.fill();
+  }
   ud.tex.needsUpdate = true;
 }
 
