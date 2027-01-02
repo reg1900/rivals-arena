@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v15.3 PRO — AI Studio 專屬主角立繪 × 流線戰術造型 × 坡道零死角</title>
+<title>沙盒戰場 v16.0 PRO — 特戰英豪（VALORANT）畫質完全重製版・sRGB 電影調色・Ascent 建築線條・星芒槍口特效</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -230,14 +230,19 @@
   #killBadge {
     position: absolute; left: 50%; top: calc(50% + 66px);
     transform: translate(-50%, -50%) scale(0.6); opacity: 0; pointer-events: none;
-    background: linear-gradient(90deg, rgba(15,23,42,0.88), rgba(30,41,59,0.92));
-    border: 1.5px solid rgba(251,191,36,0.85); border-radius: 999px;
-    padding: 5px 16px; font-size: 13px; font-weight: 900; letter-spacing: 1.6px;
-    color: #fef08a; white-space: nowrap;
-    box-shadow: 0 6px 24px rgba(244,63,94,0.45), 0 0 14px rgba(251,191,36,0.4);
+    background: linear-gradient(90deg, rgba(15,23,42,0.92), rgba(127,29,29,0.88), rgba(15,23,42,0.92));
+    border: 1.5px solid #ff4655; border-radius: 4px;
+    padding: 6px 20px; font-size: 13.5px; font-weight: 900; letter-spacing: 2.2px;
+    color: #fff1f2; white-space: nowrap;
+    box-shadow: 0 8px 28px rgba(255,70,85,0.52), 0 0 16px rgba(255,70,85,0.42);
     transition: opacity 0.16s ease-out, transform 0.18s cubic-bezier(0.16, 1, 0.3, 1);
   }
   #killBadge.show { opacity: 1; transform: translate(-50%, -50%) scale(1.0); }
+  /* v16.0 PRO: Subtle Valorant Cinematic Lens Vignette for crisp depth & contrast */
+  #valVignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 2;
+    background: radial-gradient(ellipse at center, transparent 58%, rgba(8, 13, 24, 0.34) 100%);
+  }
 
   /* ── HUD ── */
   #hud { position: fixed; inset: 0; pointer-events: none; z-index: 6; display: none; }
@@ -1292,6 +1297,7 @@
   <div class="dmgArcItem"></div>
 </div>
 
+<div id="valVignette"></div>
 <!-- In-game HUD -->
 <div id="hud">
   <div id="topLeft">
@@ -1438,7 +1444,7 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v15.3 PRO</div>
+    <div class="brandSub">SANDBOX ARENA • v16.0 PRO • VALORANT REMASTER</div>
     <div id="assetPackBadge" style="margin-top:4px; font-size:11px; font-weight:800; letter-spacing:0.8px; color:#fbbf24; text-shadow:0 1px 6px rgba(180,83,9,0.55);">✨ 載入 1024px AI Studio 地中海超清貼圖 × GLB 資源包...</div>
     <div id="careerBanner"></div>
     <div id="saveSlotBar">
@@ -2869,15 +2875,21 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// v16.0 PRO: Physically accurate sRGB output + ACES Filmic Tone Mapping for punchy Valorant Ascent color contrast!
+if (typeof THREE.sRGBEncoding !== 'undefined') renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.06;
+renderer.toneMappingExposure = 1.04;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x69b8ff);
-scene.fog = new THREE.Fog(0xd9ecff, 80, 220);
+scene.background = new THREE.Color(0x52a8f2);
+scene.fog = new THREE.Fog(0xe8dfd3, 72, 205);
 
 const camera = new THREE.PerspectiveCamera(settings.fov, window.innerWidth / window.innerHeight, 0.08, 280);
 scene.add(camera);
+// v16.0 PRO: Dedicated Viewmodel Specular Rim Light so weapons always gleam cleanly in shadows!
+const vmRimLight = new THREE.PointLight(0xe0f2fe, 0.55, 2.4);
+vmRimLight.position.set(0.45, 0.38, -0.35);
+camera.add(vmRimLight);
 // v12.8 PRO: Visible 3D Front-Cone Energy Shield Panel right on the blade when Brawler blocks!
 const katanaGuardRing = (() => {
   const g = new THREE.Group();
@@ -2903,30 +2915,51 @@ const pbrRimLight = new THREE.DirectionalLight(0x93c5fd, 0.42);
 pbrRimLight.position.set(-28, 24, -32);
 scene.add(pbrRimLight);
 
-// Dynamic Sky Dome + Sun/Moon + Starfield + Stylized Clouds (v9.0 Multi-Atmosphere Engine!)
+// Dynamic Sky Dome + Sun/Moon + Starfield + Valorant Ascent Painted Clouds (v16.0 PRO!)
 const SKY_PRESETS = {};
-function makeSkyGradientTex(stops) {
-  const sc = document.createElement('canvas'); sc.width = 16; sc.height = 256;
+function makeSkyGradientTex(stops, paintClouds = false) {
+  const sc = document.createElement('canvas'); sc.width = paintClouds ? 512 : 16; sc.height = 256;
   const sg = sc.getContext('2d');
   const grad = sg.createLinearGradient(0, 0, 0, 256);
   stops.forEach(([pos, col]) => grad.addColorStop(pos, col));
-  sg.fillStyle = grad; sg.fillRect(0, 0, 16, 256);
-  return new THREE.CanvasTexture(sc);
+  sg.fillStyle = grad; sg.fillRect(0, 0, sc.width, 256);
+  if (paintClouds) {
+    // Stylized Valorant Ascent painted wispy horizon cloud strata
+    for (let i = 0; i < 28; i++) {
+      const cx = (i * 73) % 512;
+      const cy = 92 + ((i * 29) % 58);
+      const rx = 34 + (i % 5) * 18;
+      const ry = 7 + (i % 3) * 5;
+      const cg = sg.createRadialGradient(cx, cy, 2, cx, cy, rx);
+      cg.addColorStop(0, 'rgba(255, 252, 245, 0.34)');
+      cg.addColorStop(0.6, 'rgba(241, 245, 249, 0.14)');
+      cg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      sg.save();
+      sg.translate(cx, cy);
+      sg.scale(1, ry / rx);
+      sg.fillStyle = cg;
+      sg.beginPath(); sg.arc(0, 0, rx, 0, Math.PI * 2); sg.fill();
+      sg.restore();
+    }
+  }
+  const tex = new THREE.CanvasTexture(sc);
+  if (typeof THREE.sRGBEncoding !== 'undefined') tex.encoding = THREE.sRGBEncoding;
+  return tex;
 }
-SKY_PRESETS.day = makeSkyGradientTex([[0,'#1d6ce0'],[0.36,'#4ea3f8'],[0.64,'#a6daff'],[0.84,'#eaf6ff'],[1,'#dbeafe']]);
-SKY_PRESETS.neon = makeSkyGradientTex([[0,'#020617'],[0.35,'#0f172a'],[0.65,'#1e1b4b'],[0.86,'#312e81'],[1,'#1e293b']]);
-SKY_PRESETS.desert = makeSkyGradientTex([[0,'#7c2d12'],[0.32,'#c2410c'],[0.62,'#f59e0b'],[0.84,'#fde68a'],[1,'#fef3c7']]);
-SKY_PRESETS.glacier = makeSkyGradientTex([[0,'#0c4a6e'],[0.35,'#0284c7'],[0.62,'#7dd3fc'],[0.85,'#e0f2fe'],[1,'#f0f9ff']]);
-SKY_PRESETS.sunset = makeSkyGradientTex([[0,'#1e3a5f'],[0.35,'#9a3412'],[0.64,'#f97316'],[0.85,'#fed7aa'],[1,'#fde68a']]);
+SKY_PRESETS.day = makeSkyGradientTex([[0,'#0c4fb3'],[0.32,'#2f86e8'],[0.58,'#84c7fc'],[0.80,'#e8f3ff'],[0.92,'#fff4e4'],[1,'#e2d7c8']], true);
+SKY_PRESETS.neon = makeSkyGradientTex([[0,'#020617'],[0.35,'#0f172a'],[0.65,'#1e1b4b'],[0.86,'#312e81'],[1,'#1e293b']], false);
+SKY_PRESETS.desert = makeSkyGradientTex([[0,'#1e5fa8'],[0.30,'#4f95d9'],[0.60,'#d4c2a3'],[0.82,'#f7dfba'],[1,'#e8cfa2']], true);
+SKY_PRESETS.glacier = makeSkyGradientTex([[0,'#0c4a6e'],[0.35,'#0284c7'],[0.62,'#7dd3fc'],[0.85,'#e0f2fe'],[1,'#f0f9ff']], true);
+SKY_PRESETS.sunset = makeSkyGradientTex([[0,'#1e3a5f'],[0.35,'#9a3412'],[0.64,'#f97316'],[0.85,'#fed7aa'],[1,'#fde68a']], true);
 
 const skyDomeMat = new THREE.MeshBasicMaterial({ map: SKY_PRESETS.day, side: THREE.BackSide, fog: false });
-scene.add(new THREE.Mesh(new THREE.SphereGeometry(185, 24, 16), skyDomeMat));
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(185, 32, 20), skyDomeMat));
 
-const sunDiscMat = new THREE.MeshBasicMaterial({ color: 0xfffbeb, fog: false });
-const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(10, 24), sunDiscMat);
+const sunDiscMat = new THREE.MeshBasicMaterial({ color: 0xfffef5, fog: false });
+const sunDisc = new THREE.Mesh(new THREE.CircleGeometry(10.5, 28), sunDiscMat);
 sunDisc.position.set(55, 86, 48); sunDisc.lookAt(0, 0, 0); scene.add(sunDisc);
-const sunHaloMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.25, fog: false });
-const sunHalo = new THREE.Mesh(new THREE.CircleGeometry(19, 24), sunHaloMat);
+const sunHaloMat = new THREE.MeshBasicMaterial({ color: 0xfde68a, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+const sunHalo = new THREE.Mesh(new THREE.CircleGeometry(24, 28), sunHaloMat);
 sunHalo.position.set(54.8, 85.8, 47.8); sunHalo.lookAt(0, 0, 0); scene.add(sunHalo);
 
 // Twinkling Starfield (visible in Neon Cyberpunk Night!)
@@ -2941,23 +2974,28 @@ const starField = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0x
 starField.visible = false;
 scene.add(starField);
 
-// Stylized bright drifting clouds
-const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.80, fog: false });
+// v16.0 PRO: Soft Layered Stylized Valorant Cloud Billows (replaces blocky cubes!)
+const cloudMat = new THREE.MeshBasicMaterial({ color: 0xfffdf8, transparent: true, opacity: 0.78, fog: false });
+const cloudGeo = new THREE.IcosahedronGeometry(1, 1);
 window._skyClouds = [];
-for (let i = 0; i < 18; i++) {
+for (let i = 0; i < 16; i++) {
   const cg = new THREE.Group();
-  const ang = (i / 18) * Math.PI * 2 + Math.random() * 0.2;
-  const rad = 76 + Math.random() * 58;
-  const yH = 34 + Math.random() * 20;
+  const ang = (i / 16) * Math.PI * 2 + Math.random() * 0.2;
+  const rad = 82 + Math.random() * 54;
+  const yH = 38 + Math.random() * 20;
   cg.position.set(Math.cos(ang) * rad, yH, Math.sin(ang) * rad);
-  for (let j = 0; j < 3; j++) {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(9 + Math.random() * 8, 2.5 + Math.random() * 1.5, 5 + Math.random() * 4), cloudMat);
-    b.position.set((j - 1) * 5.5, Math.random() * 1.2, (Math.random() - 0.5) * 3);
+  for (let j = 0; j < 4; j++) {
+    const b = new THREE.Mesh(cloudGeo, cloudMat);
+    const sx = 6.5 + (j % 2) * 3.8 + Math.random() * 2.5;
+    const sy = 1.9 + Math.random() * 1.1;
+    const sz = 4.2 + Math.random() * 2.0;
+    b.scale.set(sx, sy, sz);
+    b.position.set((j - 1.5) * 4.4, (j === 1 || j === 2 ? 0.9 : 0) + Math.random() * 0.6, (Math.random() - 0.5) * 2.2);
     cg.add(b);
   }
   cg.lookAt(0, cg.position.y, 0);
   scene.add(cg);
-  window._skyClouds.push({ grp: cg, ang, rad, yH, spd: 0.012 + (i % 4) * 0.004 });
+  window._skyClouds.push({ grp: cg, ang, rad, yH, spd: 0.010 + (i % 4) * 0.003 });
 }
 
 // Subtle sunlit floating dust motes for crisp depth
@@ -3632,6 +3670,22 @@ function addBlock(w, h, d, x, y, z, colorHex = 0xf1f5f9, opts = {}) {
       ao.rotation.x = -Math.PI / 2;
       ao.position.set(x, 0.018, z);
       mapGroup.add(ao);
+      // v16.0 PRO: Valorant Ascent Architectural Coping Cap & Stone Plinth Trim on Cover Walls!
+      if (useTex && !isCrateBlock && h >= 1.5) {
+        const cap = new THREE.Mesh(
+          new THREE.BoxGeometry(w + 0.16, 0.14, d + 0.16),
+          new THREE.MeshStandardMaterial({ color: 0xe6dccb, roughness: 0.64, metalness: 0.08 })
+        );
+        cap.position.set(x, y + h / 2 - 0.04, z);
+        cap.castShadow = true; cap.receiveShadow = true;
+        const plinth = new THREE.Mesh(
+          new THREE.BoxGeometry(w + 0.08, 0.22, d + 0.08),
+          new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.82, metalness: 0.12 })
+        );
+        plinth.position.set(x, 0.11, z);
+        plinth.receiveShadow = true;
+        mapGroup.add(cap, plinth);
+      }
     }
   }
   return m;
@@ -4263,6 +4317,40 @@ function buildMap(mapId) {
     addVengeAwning( 11.5, 3.6, -23.0, 5.8, 1.8, 0xc2410c, Math.PI, true);
     // Mediterranean courtyard olive/cypress planters framing central plaza & spawns
     [[-10.2, 0, 29], [10.2, 0, 29], [-10.2, 0, -29], [10.2, 0, -29], [-25.5, PLAT_H, 8.8], [25.5, PLAT_H, -8.8]].forEach(([px, py, pz]) => addVengePlanter(px, py, pz));
+    // v16.0 PRO: Valorant Ascent Overhead Sun-Shadow Pergola Beams + Glowing Radianite Site Markers + Warm Wall Lanterns!
+    const beamMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.45, metalness: 0.55 });
+    for (let bz = -4.5; bz <= 4.5; bz += 3.0) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(16.8, 0.24, 0.36), beamMat);
+      beam.position.set(0, PLAT_H + 4.4, bz);
+      beam.castShadow = true;
+      mapGroup.add(beam);
+    }
+    [[-8.1, -4.8], [8.1, -4.8], [-8.1, 4.8], [8.1, 4.8]].forEach(([cx, cz]) => {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 4.4, 10), beamMat);
+      col.position.set(cx, PLAT_H + 2.2, cz);
+      col.castShadow = true;
+      mapGroup.add(col);
+    });
+    const addSiteMarker = (label, x, y, z, accent) => {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const g = c.getContext('2d');
+      g.strokeStyle = accent; g.lineWidth = 8; g.strokeRect(10, 10, 108, 108);
+      g.fillStyle = accent; g.font = '900 72px Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(label, 64, 68);
+      const t = new THREE.CanvasTexture(c);
+      if (typeof THREE.sRGBEncoding !== 'undefined') t.encoding = THREE.sRGBEncoding;
+      const dm = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.72, depthWrite: false }));
+      dm.rotation.x = -Math.PI / 2; dm.position.set(x, y + 0.03, z);
+      mapGroup.add(dm);
+    };
+    addSiteMarker('A', -25.5, PLAT_H, -5.5, '#38bdf8');
+    addSiteMarker('B',  25.5, PLAT_H,  5.5, '#ff4655');
+    const lanternOrbMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    [[-7.5, 4.2, 38.8], [7.5, 4.2, 38.8], [-7.5, 4.2, -38.8], [7.5, 4.2, -38.8]].forEach(([lx, ly, lz]) => {
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), lanternOrbMat);
+      orb.position.set(lx, ly, lz);
+      mapGroup.add(orb);
+    });
     mapWaypoints = [new THREE.Vector3(0, 2.4, 0), new THREE.Vector3(-25.5, 2.4, 0), new THREE.Vector3(25.5, 2.4, 0), new THREE.Vector3(-11, 0, 15), new THREE.Vector3(11, 0, -15)];
   } else if (mapId === 'crossroads') {
     // High central skybridge + 4 tall towers + Jump Pads (expanded 34x44)
@@ -4317,10 +4405,23 @@ let vmMagBaseY = -0.11;
 const muzzleLight = new THREE.PointLight(0xffdd77, 0, 8);
 muzzleLight.position.set(0.35, -0.15, -0.9);
 camera.add(muzzleLight);
-const muzzleFlashMesh = new THREE.Mesh(
-  new THREE.OctahedronGeometry(0.11, 0),
-  new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.96 })
-);
+const muzzleFlashMesh = (() => {
+  // v16.0 PRO: Valorant 3-Plane Crisp Glowing Starburst Muzzle Flash!
+  const g = new THREE.Group();
+  const flashMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0, transparent: true, opacity: 0.96, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+  const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.065, 0), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.98, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const spikeGeo = new THREE.PlaneGeometry(0.28, 0.055);
+  for (let i = 0; i < 3; i++) {
+    const p = new THREE.Mesh(spikeGeo, flashMat);
+    p.rotation.z = (i * Math.PI) / 3;
+    g.add(p);
+  }
+  const streak = new THREE.Mesh(new THREE.PlaneGeometry(0.055, 0.26), flashMat);
+  streak.rotation.x = Math.PI / 2; streak.position.z = -0.10;
+  g.add(core, streak);
+  g.material = flashMat;
+  return g;
+})();
 muzzleFlashMesh.visible = false;
 vmRoot.add(muzzleFlashMesh);
 
@@ -5218,7 +5319,7 @@ const shellShotgunMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughn
 const decalGeo = new THREE.CircleGeometry(0.13, 7);
 const sharedTracerGeo = new THREE.CylinderGeometry(1, 1, 1, 6);
 sharedTracerGeo.rotateX(Math.PI / 2);
-const sharedSparkGeo = new THREE.BoxGeometry(0.11, 0.11, 0.11);
+const sharedSparkGeo = new THREE.BoxGeometry(0.045, 0.045, 0.22);
 const sharedPuffGeo = new THREE.DodecahedronGeometry(0.09, 0);
 const impactRingGeo = new THREE.RingGeometry(0.08, 0.18, 16);
 const sharedRocketGeo = new THREE.CylinderGeometry(0.12, 0.12, 0.65, 8).rotateX(Math.PI / 2);
