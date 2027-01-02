@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v16.1 PRO — AAA 現代戰術視覺進化・開放式光學狙擊鏡・頂部即時羅盤・環形技能量表・擬真樹冠與水泥護欄</title>
+<title>沙盒戰場 v16.2 PRO — 免費真 3D 骨骼動畫戰術士兵（Soldier.glb）全面實裝 × 特戰畫質重製</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1515,7 +1515,7 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v16.1 PRO • TACTICAL FPS REMASTER</div>
+    <div class="brandSub">SANDBOX ARENA • v16.2 PRO • RIGGED 3D SOLDIER GLB</div>
     <div id="assetPackBadge" style="margin-top:4px; font-size:11px; font-weight:800; letter-spacing:0.8px; color:#fbbf24; text-shadow:0 1px 6px rgba(180,83,9,0.55);">✨ 載入 1024px AI Studio 地中海超清貼圖 × GLB 資源包...</div>
     <div id="careerBanner"></div>
     <div id="saveSlotBar">
@@ -1746,6 +1746,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 'use strict';
@@ -3405,8 +3406,9 @@ const VALORANT_ASSETS = {
   crateTex: null,
   roofTex: null,
   models: {},
+  soldierGltf: null,
   loaded: 0,
-  total: 12
+  total: 13
 };
 function makeKrunkerWallTex(rx = 1, ry = 1, warm = true) {
   const key = `${rx}_${ry}_${warm ? 1 : 0}`;
@@ -3522,9 +3524,9 @@ const sharedFloorMat = new THREE.MeshStandardMaterial({ map: sharedFloorTex, nor
   const bumpProgress = () => {
     VALORANT_ASSETS.loaded++;
     if (VALORANT_ASSETS.loaded >= VALORANT_ASSETS.total) {
-      setBadge('✨ 1024px AI STUDIO 地中海貼圖 × GLB 武器已就緒（12/12）', '#fde047');
+      setBadge('✨ 3D 骨骼戰術士兵 × 1024px 地中海貼圖 × GLB 武器已就緒（13/13）', '#fde047');
     } else {
-      setBadge(`✨ 載入 1024px AI Studio 地中海貼圖 + GLB（${VALORANT_ASSETS.loaded}/${VALORANT_ASSETS.total}）...`, '#38bdf8');
+      setBadge(`✨ 載入 3D 戰術士兵 + 1024px 貼圖 + GLB（${VALORANT_ASSETS.loaded}/${VALORANT_ASSETS.total}）...`, '#38bdf8');
     }
   };
   const cfgTex = (t, rx, ry, isColor = true) => {
@@ -3616,7 +3618,20 @@ const sharedFloorMat = new THREE.MeshStandardMaterial({ map: sharedFloorTex, nor
     VALORANT_ASSETS.roofTex = t;
     hotSwapMapMeshes();
   });
-  // 9-11: External Binary glTF 2.0 (.glb) Valorant 3D Weapon Models
+  // 9-12: External Binary glTF 2.0 (.glb) Weapons + Official Three.js Rigged Tactical Soldier (soldier.glb)!
+  if (gltfLoader) {
+    gltfLoader.load('./assets/models/soldier.glb', (gltf) => {
+      if (gltf && gltf.scene) {
+        VALORANT_ASSETS.soldierGltf = gltf;
+        if (typeof ALL_FIGHTER_AVATARS !== 'undefined' && typeof attachSoldierGlb === 'function') {
+          ALL_FIGHTER_AVATARS.forEach((av) => attachSoldierGlb(av, av.userData.origBodyColor));
+        }
+      }
+      bumpProgress();
+    }, undefined, () => { bumpProgress(); });
+  } else {
+    bumpProgress();
+  }
   const glbSpecs = [
     ['ar', './assets/models/vandal_ar.glb', ['ar', 'ar_infantry']],
     ['sniper', './assets/models/operator_sniper.glb', ['sniper']],
@@ -5030,6 +5045,70 @@ function setAvatarTeamStyle(root, colorHex) {
     ud.visorMat.emissive.setHex(colorHex);
   }
   if (ud.glowMat) ud.glowMat.color.setHex(isBlue ? 0x7dd3fc : (colorHex === 0xf43f5e ? 0xfef08a : 0xffffff));
+  if (ud.soldierVisorMat) {
+    ud.soldierVisorMat.color.setHex(colorHex);
+    ud.soldierVisorMat.emissive.setHex(colorHex);
+    ud.soldierVisorMat.emissiveIntensity = 0.85;
+  }
+  if (ud.soldierBodyMat) {
+    ud.soldierBodyMat.color.setHex(0xffffff).lerp(new THREE.Color(colorHex), 0.22);
+  }
+}
+
+const ALL_FIGHTER_AVATARS = [];
+function attachSoldierGlb(root, colorHex = 0xf43f5e) {
+  const ud = root && root.userData;
+  const gltf = typeof VALORANT_ASSETS !== 'undefined' && VALORANT_ASSETS.soldierGltf;
+  if (!ud || !ud.glbSlot || !gltf || !gltf.scene || ud.hasSoldierGlb) return;
+  if (!THREE.SkeletonUtils || typeof THREE.SkeletonUtils.clone !== 'function') return;
+  try {
+    const clone = THREE.SkeletonUtils.clone(gltf.scene);
+    let visorMatRef = null, bodyMatRef = null;
+    clone.traverse((ch) => {
+      if (ch.isMesh) {
+        ch.castShadow = ch.receiveShadow = true;
+        ch.frustumCulled = false;
+        if (ch.material) {
+          const nm = (ch.material.name || ch.name || '').toLowerCase();
+          ch.material = ch.material.clone();
+          ch.material.envMapIntensity = 1.25;
+          if (nm.includes('visor')) {
+            ch.material.color.setHex(colorHex);
+            ch.material.emissive = new THREE.Color(colorHex);
+            ch.material.emissiveIntensity = 0.85;
+            ch.material.roughness = 0.12;
+            ch.material.metalness = 0.85;
+            visorMatRef = ch.material;
+          } else {
+            ch.material.color.setHex(0xffffff).lerp(new THREE.Color(colorHex), 0.22);
+            bodyMatRef = ch.material;
+          }
+          ch.material.needsUpdate = true;
+        }
+      }
+    });
+    // Normalize scale to exact ~2.18m tactical height grounded flush at Y=0
+    clone.scale.setScalar(1.18);
+    clone.position.set(0, 0, 0);
+    clone.rotation.set(0, 0, 0);
+    while (ud.glbSlot.children.length) ud.glbSlot.remove(ud.glbSlot.children[0]);
+    ud.glbSlot.add(clone);
+    ud.procGroup.visible = false;
+    ud.hasSoldierGlb = true;
+    ud.soldierVisorMat = visorMatRef;
+    ud.soldierBodyMat = bodyMatRef;
+    if (gltf.animations && gltf.animations.length) {
+      const mixer = new THREE.AnimationMixer(clone);
+      const findClip = (n) => gltf.animations.find(a => (a.name || '').toLowerCase() === n) || gltf.animations[0];
+      const idle = mixer.clipAction(findClip('idle'));
+      const walk = mixer.clipAction(findClip('walk'));
+      const run  = mixer.clipAction(findClip('run'));
+      idle.play();
+      ud.soldierMixer = mixer;
+      ud.soldierActions = { idle, walk, run };
+      ud.soldierAnimState = 'idle';
+    }
+  } catch (e) {}
 }
 
 function createFighterAvatar(colorHex = 0xf43f5e) {
@@ -5160,9 +5239,11 @@ function createFighterAvatar(colorHex = 0xf43f5e) {
   root.userData = {
     pelvis, upperBody, legL, legR, torso, armL, armR, gunGroup, gun, muzzleFlash, head, stunGroup, iceMesh,
     bodyMat, trimMat, visorMat, skinMat, darkMat, glowMat, hpSprite,
-    origBodyColor: colorHex, procGroup, glbSlot, teamKey, hasNinjaGlb: false,
+    origBodyColor: colorHex, procGroup, glbSlot, teamKey, hasNinjaGlb: false, hasSoldierGlb: false,
     animPhase: Math.random() * 6, recoilKick: 0, aimHold: 0, throwAnim: 0
   };
+  ALL_FIGHTER_AVATARS.push(root);
+  attachSoldierGlb(root, colorHex);
   return root;
 }
 
@@ -5170,6 +5251,20 @@ function createFighterAvatar(colorHex = 0xf43f5e) {
 function animateFighterRig(root, st, dt) {
   const ud = root && root.userData; if (!ud || !ud.pelvis) return;
   const speed = st.speed || 0;
+  // v16.2 PRO: Drive real skeletal AnimationMixer (Idle / Walk / Run) on Soldier.glb!
+  if (ud.soldierMixer && ud.soldierActions) {
+    ud.soldierMixer.update(dt);
+    const nextState = speed > 5.2 ? 'run' : (speed > 0.65 ? 'walk' : 'idle');
+    if (nextState !== ud.soldierAnimState) {
+      const prevAct = ud.soldierActions[ud.soldierAnimState];
+      const nextAct = ud.soldierActions[nextState];
+      if (nextAct) {
+        nextAct.reset().setEffectiveTimeScale(nextState === 'run' ? 1.15 : 1.0).setEffectiveWeight(1).play();
+        if (prevAct && prevAct !== nextAct) prevAct.crossFadeTo(nextAct, 0.22, false);
+      }
+      ud.soldierAnimState = nextState;
+    }
+  }
   const grounded = st.grounded !== false;
   const sliding = Boolean(st.sliding);
   const vy = st.vy || 0;
@@ -13957,10 +14052,16 @@ function updateLobbyShowcase(rawDt) {
     const h = lobbyHeroes[id];
     h.av.visible = !isTitanLobby;
     h.pad.visible = !isTitanLobby;
+    if (!isTitanLobby && h.av.userData && h.av.userData.soldierMixer) {
+      h.av.userData.soldierMixer.update(rawDt);
+    }
   });
   if (lobbyTitanHero) {
     lobbyTitanHero.av.visible = isTitanLobby;
     lobbyTitanHero.pad.visible = isTitanLobby;
+    if (isTitanLobby && lobbyTitanHero.av.userData && lobbyTitanHero.av.userData.soldierMixer) {
+      lobbyTitanHero.av.userData.soldierMixer.update(rawDt);
+    }
   }
 
   if (isTitanLobby && lobbyTitanHero) {
