@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v16.0 PRO — 特戰英豪（VALORANT）畫質完全重製版・sRGB 電影調色・Ascent 建築線條・星芒槍口特效</title>
+<title>沙盒戰場 v16.1 PRO — AAA 現代戰術視覺進化・開放式光學狙擊鏡・頂部即時羅盤・環形技能量表・擬真樹冠與水泥護欄</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -242,6 +242,54 @@
   #valVignette {
     position: fixed; inset: 0; pointer-events: none; z-index: 2;
     background: radial-gradient(ellipse at center, transparent 58%, rgba(8, 13, 24, 0.34) 100%);
+  }
+  /* v16.1 PRO: AAA Top-Center Tactical Compass Bar (inspired by COD BO7 / Modern Tactical FPS) */
+  #compassBar {
+    position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
+    width: 310px; height: 26px; pointer-events: none; overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, black 16%, black 84%, transparent);
+    mask-image: linear-gradient(90deg, transparent, black 16%, black 84%, transparent);
+  }
+  #compassStrip {
+    position: absolute; top: 2px; left: 0; white-space: nowrap;
+    font-size: 10.5px; font-weight: 800; letter-spacing: 0.5px; color: rgba(241, 245, 249, 0.84);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92);
+    will-change: transform;
+  }
+  #compassDeg {
+    position: absolute; top: 26px; left: 50%; transform: translateX(-50%);
+    font-size: 11px; font-weight: 900; color: #facc15; letter-spacing: 1px;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95); font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
+  /* v16.1 PRO: Minimalist Right-of-Reticle "+100 Elimination" / "+150 Critical Kill" Score Pop */
+  #killScorePop {
+    position: absolute; left: calc(50% + 54px); top: calc(50% - 14px);
+    font-size: 13px; font-weight: 800; color: #f8fafc; letter-spacing: 0.6px;
+    text-shadow: 0 1px 6px rgba(0,0,0,0.95), 0 0 10px rgba(250,204,21,0.45);
+    pointer-events: none; opacity: 0; transform: translateX(-8px);
+    transition: opacity 0.16s ease-out, transform 0.2s ease-out;
+    white-space: nowrap;
+  }
+  #killScorePop.show { opacity: 1; transform: translateX(0); }
+  #killScorePop.crit { color: #fde047; }
+  /* v16.1 PRO: Bottom-Right Circular Tactical Ability Charge Ring */
+  #abilityRingBox {
+    position: absolute; right: 212px; bottom: 20px; width: 64px; height: 64px;
+    pointer-events: none; display: flex; align-items: center; justify-content: center;
+    filter: drop-shadow(0 6px 14px rgba(2, 6, 23, 0.55));
+  }
+  #abilityRingSvg { width: 64px; height: 64px; transform: rotate(-90deg); }
+  #abilityRingBg { fill: rgba(10, 15, 28, 0.72); stroke: rgba(255, 255, 255, 0.14); stroke-width: 5; }
+  #abilityRingArc { fill: none; stroke: #f97316; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 163.36; stroke-dashoffset: 0; transition: stroke-dashoffset 0.08s linear, stroke 0.15s; }
+  #abilityRingIcon {
+    position: absolute; font-size: 18px; font-weight: 900; color: #fff;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.85);
+  }
+  #abilityRingKey {
+    position: absolute; bottom: -2px; right: -2px; font-size: 9.5px; font-weight: 900;
+    background: rgba(15, 23, 42, 0.92); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.65);
+    border-radius: 4px; padding: 0 4px; line-height: 1.3;
   }
 
   /* ── HUD ── */
@@ -1220,18 +1268,30 @@
 <div id="flashOverlay"></div>
 
 <div id="scopeOverlay">
-  <!-- Full-black outside surround with classic Golden Keyhole cutout centered at (960,540) -->
+  <!-- v16.1 PRO: Open-Peripheral Realistic Metallic Optical Sniper Scope Housing (Zero black-screen tunnel vision!) -->
   <svg id="scopeMaskSvg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <defs>
       <filter id="khGlow" x="-20%" y="-20%" width="140%" height="140%">
-        <feGaussianBlur stdDeviation="5" result="blur"/>
+        <feGaussianBlur stdDeviation="4" result="blur"/>
         <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
       </filter>
+      <radialGradient id="scopeBezelGrad" cx="50%" cy="50%" r="50%">
+        <stop offset="82%" stop-color="#0b1120" stop-opacity="0"/>
+        <stop offset="88%" stop-color="#1e293b" stop-opacity="0.96"/>
+        <stop offset="94%" stop-color="#334155" stop-opacity="0.98"/>
+        <stop offset="98%" stop-color="#0f172a" stop-opacity="0.96"/>
+        <stop offset="100%" stop-color="#020617" stop-opacity="0"/>
+      </radialGradient>
     </defs>
-    <!-- Solid pitch-black surround outside the widened keyhole -->
-    <path fill="#02050c" fill-rule="evenodd" d="M -2000 -2000 H 4000 V 4000 H -2000 Z M 830 826 A 314 314 0 1 1 1090 826 L 1168 1030 Q 1172 1044 1156 1044 H 764 Q 748 1044 752 1030 Z"/>
-    <!-- Crisp metallic golden keyhole inner rim -->
-    <path fill="none" stroke="#facc15" stroke-width="5" stroke-opacity="0.88" filter="url(#khGlow)" d="M 830 826 A 314 314 0 1 1 1090 826 L 1168 1030 Q 1172 1044 1156 1044 H 764 Q 748 1044 752 1030 Z"/>
+    <!-- Subtle translucent peripheral shading outside optical lens so flanking enemies remain visible! -->
+    <path fill="rgba(4, 9, 18, 0.32)" fill-rule="evenodd" d="M -2000 -2000 H 4000 V 4000 H -2000 Z M 960 205 A 335 335 0 1 0 960 875 A 335 335 0 1 0 960 205 Z"/>
+    <!-- Realistic anodized metallic outer scope barrel bezel + top/side adjustment turrets -->
+    <circle cx="960" cy="540" r="372" fill="none" stroke="#1e293b" stroke-width="58" stroke-opacity="0.92"/>
+    <circle cx="960" cy="540" r="398" fill="none" stroke="#475569" stroke-width="8" stroke-opacity="0.85"/>
+    <rect x="908" y="122" width="104" height="44" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="3" opacity="0.92"/>
+    <rect x="1332" y="486" width="44" height="108" rx="8" fill="#1e293b" stroke="#64748b" stroke-width="3" opacity="0.92"/>
+    <!-- Crisp golden optical inner lens ring -->
+    <circle cx="960" cy="540" r="338" fill="none" stroke="#facc15" stroke-width="4" stroke-opacity="0.88" filter="url(#khGlow)"/>
   </svg>
   <div id="scopeReticle">
     <div class="scopeRing"></div>
@@ -1300,6 +1360,8 @@
 <div id="valVignette"></div>
 <!-- In-game HUD -->
 <div id="hud">
+  <div id="compassBar"><div id="compassStrip">W &nbsp;·&nbsp; 285 &nbsp;·&nbsp; 300 &nbsp;·&nbsp; NW &nbsp;·&nbsp; 330 &nbsp;·&nbsp; 345 &nbsp;·&nbsp; N &nbsp;·&nbsp; 015 &nbsp;·&nbsp; 030 &nbsp;·&nbsp; NE &nbsp;·&nbsp; 060 &nbsp;·&nbsp; 075 &nbsp;·&nbsp; E &nbsp;·&nbsp; 105 &nbsp;·&nbsp; 120 &nbsp;·&nbsp; SE &nbsp;·&nbsp; 150 &nbsp;·&nbsp; 165 &nbsp;·&nbsp; S &nbsp;·&nbsp; 195 &nbsp;·&nbsp; 210 &nbsp;·&nbsp; SW &nbsp;·&nbsp; 240 &nbsp;·&nbsp; 255 &nbsp;·&nbsp; W &nbsp;·&nbsp; 285 &nbsp;·&nbsp; 300 &nbsp;·&nbsp; NW &nbsp;·&nbsp; 330 &nbsp;·&nbsp; 345 &nbsp;·&nbsp; N</div></div>
+  <div id="compassDeg">000</div>
   <div id="topLeft">
     <div id="hudKeyLine1"><span class="k">WASD</span>移動 <span class="k">Space</span>跳 <span class="k">C</span>滑鏟 <span class="k">X</span>蹲下 <span class="k">E</span>衝刺</div>
     <div id="hudKeyLine2"><span class="k">左鍵</span>射擊 <span class="k">右鍵</span>開鏡/特技 <span class="k">R</span>換彈 <span class="k">F</span>近戰 <span class="k">Q</span>道具 <span class="k">I</span>檢視</div>
@@ -1365,6 +1427,7 @@
     <span style="transform:rotate(315deg) translateY(-12px)"></span>
   </div>
   <div id="comboDmg"></div>
+  <div id="killScorePop">+100 Elimination</div>
   <div id="killBadge">☠ ELIMINATED</div>
 
   <div id="centerBanner">
@@ -1399,6 +1462,14 @@
     <div class="slot" id="slot3"><span class="sKey">4</span><span class="sIcon" id="s3Ico">💣</span><span class="sName" id="s3Name">手雷</span><span class="sQty" id="s3Qty">2</span><div class="sCd" id="s3Cd"></div></div>
   </div>
 
+  <div id="abilityRingBox">
+    <svg id="abilityRingSvg" viewBox="0 0 64 64">
+      <circle id="abilityRingBg" cx="32" cy="32" r="26"></circle>
+      <circle id="abilityRingArc" cx="32" cy="32" r="26"></circle>
+    </svg>
+    <div id="abilityRingIcon">⚡</div>
+    <div id="abilityRingKey">E</div>
+  </div>
   <div id="ammoPanel">
     <div id="wLabel">ASSAULT RIFLE</div>
     <div id="ammoCount">20 <span class="res">/ 120</span></div>
@@ -1444,7 +1515,7 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v16.0 PRO • VALORANT REMASTER</div>
+    <div class="brandSub">SANDBOX ARENA • v16.1 PRO • TACTICAL FPS REMASTER</div>
     <div id="assetPackBadge" style="margin-top:4px; font-size:11px; font-weight:800; letter-spacing:0.8px; color:#fbbf24; text-shadow:0 1px 6px rgba(180,83,9,0.55);">✨ 載入 1024px AI Studio 地中海超清貼圖 × GLB 資源包...</div>
     <div id="careerBanner"></div>
     <div id="saveSlotBar">
@@ -4294,20 +4365,43 @@ function buildMap(mapId) {
       mapGroup.add(m);
     };
     const addVengePlanter = (x, y, z) => {
+      // v16.1 PRO: Realistic Branched Mediterranean Olive/Oak Courtyard Tree (multi-limb trunk + layered foliage canopy!)
       const pot = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.68, 0.50, 0.85, 8),
-        new THREE.MeshStandardMaterial({ color: 0xc26d4a, roughness: 0.82 })
+        new THREE.CylinderGeometry(0.76, 0.58, 0.72, 10),
+        new THREE.MeshStandardMaterial({ color: 0xb86646, roughness: 0.84 })
       );
-      pot.position.set(x, y + 0.425, z);
+      pot.position.set(x, y + 0.36, z);
       pot.castShadow = true; pot.receiveShadow = true;
-      const bush = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(0.82, 0),
-        new THREE.MeshStandardMaterial({ color: 0x4d7c4f, roughness: 0.88 })
-      );
-      bush.position.set(x, y + 1.32, z);
-      bush.castShadow = true;
-      mapGroup.add(pot, bush);
+      const barkMat = new THREE.MeshStandardMaterial({ color: 0x5c4332, roughness: 0.92 });
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 1.85, 8), barkMat);
+      trunk.position.set(x, y + 1.50, z); trunk.castShadow = true;
+      const limb1 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 1.15, 7), barkMat);
+      limb1.position.set(x + 0.34, y + 2.35, z + 0.16); limb1.rotation.set(0.25, 0, -0.58); limb1.castShadow = true;
+      const limb2 = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 1.10, 7), barkMat);
+      limb2.position.set(x - 0.32, y + 2.30, z - 0.18); limb2.rotation.set(-0.22, 0, 0.55); limb2.castShadow = true;
+      const leaf1 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95, 1), new THREE.MeshStandardMaterial({ color: 0x4b7444, roughness: 0.86 }));
+      leaf1.scale.set(1.25, 0.76, 1.18); leaf1.position.set(x, y + 3.05, z); leaf1.castShadow = true;
+      const leaf2 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.76, 1), new THREE.MeshStandardMaterial({ color: 0x5f8b52, roughness: 0.84 }));
+      leaf2.scale.set(1.18, 0.72, 1.12); leaf2.position.set(x + 0.65, y + 2.75, z + 0.35); leaf2.castShadow = true;
+      const leaf3 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.74, 1), new THREE.MeshStandardMaterial({ color: 0x3f633a, roughness: 0.88 }));
+      leaf3.scale.set(1.15, 0.70, 1.15); leaf3.position.set(x - 0.62, y + 2.68, z - 0.34); leaf3.castShadow = true;
+      mapGroup.add(pot, trunk, limb1, limb2, leaf1, leaf2, leaf3);
     };
+    // v16.1 PRO: Realistic Tactical Concrete Jersey Barriers (inspired by modern tactical FPS cover!)
+    const addJerseyBarrier = (x, z, rotY = 0) => {
+      const grp = new THREE.Group();
+      const cMat = new THREE.MeshStandardMaterial({ color: 0xc2bcb0, roughness: 0.86, metalness: 0.06 });
+      const base = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.36, 0.82), cMat); base.position.y = 0.18;
+      const mid  = new THREE.Mesh(new THREE.BoxGeometry(3.18, 0.74, 0.42), cMat); mid.position.y = 0.72;
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(3.20, 0.10, 0.44), new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.62 }));
+      stripe.position.y = 0.96;
+      base.castShadow = base.receiveShadow = mid.castShadow = mid.receiveShadow = true;
+      grp.add(base, mid, stripe);
+      grp.position.set(x, 0, z); grp.rotation.y = rotY;
+      mapGroup.add(grp);
+    };
+    addJerseyBarrier(-12.5, 4.5, 0.18);
+    addJerseyBarrier( 12.5, -4.5, -0.18);
     // Terracotta barrel-tile eaves crowning the spawn arches & blue/terracotta awnings on side decks
     addVengeAwning(0, 6.0, 39.5, 17.4, 2.8, 0xc2410c, 0, true);
     addVengeAwning(0, 6.0, -39.5, 17.4, 2.8, 0xc2410c, Math.PI, true);
@@ -5751,6 +5845,15 @@ function registerHitJuice(dmg, isHead, isKill, badgeLabel = null) {
     DOM.killBadge.textContent = lbl;
     DOM.killBadge.classList.add('show');
     fxTimers.killBadge = multiKillCount >= 2 ? 1.45 : 1.05;
+    // v16.1 PRO: Clean AAA right-of-reticle "+100 Elimination" / "+150 Critical Kill" score popup!
+    const ksp = document.getElementById('killScorePop');
+    if (ksp) {
+      ksp.textContent = isHead ? '+150 Critical Kill' : '+100 Elimination';
+      ksp.classList.toggle('crit', Boolean(isHead));
+      ksp.classList.add('show');
+      clearTimeout(ksp._t);
+      ksp._t = setTimeout(() => ksp.classList.remove('show'), 1150);
+    }
   }
 }
 const DMG_POP_POOL = [];
@@ -13336,6 +13439,28 @@ function animate(now) {
     } else {
       DOM.dashFill.style.width = `${Math.max(0, Math.min(100, (1 - player.dashCd / player.maxDashCd) * 100))}%`;
       DOM.dashFill.style.background = player.overchargeTimer > 0 ? 'linear-gradient(90deg, #fbbf24, #f59e0b)' : '';
+      // v16.1 PRO: Update Bottom-Right Circular Ability Ring + Top-Center Live Tactical Compass!
+      const abArc = document.getElementById('abilityRingArc');
+      const abIco = document.getElementById('abilityRingIcon');
+      if (abArc) {
+        const pct = Math.max(0, Math.min(1, 1 - player.dashCd / (player.maxDashCd || 1)));
+        abArc.style.strokeDashoffset = (163.36 * (1 - pct)).toFixed(1);
+        abArc.style.stroke = pct >= 0.99 ? '#f97316' : '#38bdf8';
+        if (abIco) abIco.textContent = selectedClass === 'brawler' ? '⚔️' : '⚡';
+      }
+      const cDegEl = document.getElementById('compassDeg');
+      const cStrEl = document.getElementById('compassStrip');
+      if (cDegEl && cStrEl) {
+        const deg = (((-player.yaw * 180 / Math.PI) % 360) + 360) % 360;
+        const dInt = Math.round(deg) % 360;
+        if (dInt !== cDegEl._lastD) {
+          cDegEl._lastD = dInt;
+          cDegEl.textContent = String(dInt).padStart(3, '0');
+          // Smooth horizontal scroll across the 360-degree strip
+          const pxOff = 155 - (deg / 360) * 760 - 190;
+          cStrEl.style.transform = `translateX(${pxOff.toFixed(1)}px)`;
+        }
+      }
       const dashStr = player.overchargeTimer > 0 ? `⚡ ${player.overchargeTimer.toFixed(1)}s` : (player.dashCd <= 0.05 ? 'READY' : `${player.dashCd.toFixed(1)}s`);
       if (dashStr !== DOM._lastDashStr) { DOM._lastDashStr = dashStr; DOM.dashLabel.textContent = dashStr; }
       const hintStr = player.overchargeTimer > 0 ? '⚡ 高地核心超頻加速 (+15% SPD)' : 'E 衝刺 / C 滑鏟 / X 蹲下';
