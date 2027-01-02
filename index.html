@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v16.2 PRO — 免費真 3D 骨骼動畫戰術士兵（Soldier.glb）全面實裝 × 特戰畫質重製</title>
+<title>沙盒戰場 v17.0 PRO — 次世代 3A 戰術旗艦版・骨骼手持 3D 武器・機密實驗室反光新圖・光學全息瞄鏡</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -149,32 +149,32 @@
   }
   #arSightOverlay.open { opacity: 1; transform: scale(1); }
   #arSightFrame {
-    position: absolute; left: 50%; top: 50%; width: 22vh; height: 18vh;
+    position: absolute; left: 50%; top: 50%; width: 22vh; height: 19vh;
     transform: translate(-50%, -50%);
-    border-radius: 0;
-    border: none;
-    box-shadow: none;
-    background: none;
+    border-radius: 14px;
+    border: 3px solid rgba(15, 23, 42, 0.78);
+    box-shadow: 0 0 0 1.5px rgba(148, 163, 184, 0.42), inset 0 0 18px rgba(34, 211, 238, 0.14);
+    background: radial-gradient(circle at center, rgba(34, 211, 238, 0.03), rgba(15, 23, 42, 0.09));
     will-change: transform;
   }
   #arSightFrame::before {
     display: none;
   }
-  .arTick { position: absolute; background: rgba(244, 63, 94, 0.55); border-radius: 1px; }
-  .arTick.l { left: 10%; top: 50%; width: 10px; height: 1.5px; transform: translateY(-50%); }
-  .arTick.r { right: 10%; top: 50%; width: 10px; height: 1.5px; transform: translateY(-50%); }
-  .arTick.b { left: 50%; bottom: 10%; width: 1.5px; height: 10px; transform: translateX(-50%); }
+  .arTick { position: absolute; background: rgba(52, 211, 153, 0.82); border-radius: 1px; box-shadow: 0 0 6px rgba(16, 185, 129, 0.7); }
+  .arTick.l { left: 8%; top: 50%; width: 12px; height: 1.5px; transform: translateY(-50%); }
+  .arTick.r { right: 8%; top: 50%; width: 12px; height: 1.5px; transform: translateY(-50%); }
+  .arTick.b { left: 50%; bottom: 8%; width: 1.5px; height: 12px; transform: translateX(-50%); }
   #arRedDotHalo {
-    position: absolute; left: 50%; top: 50%; width: 18px; height: 18px;
+    position: absolute; left: 50%; top: 50%; width: 22px; height: 22px;
     border-radius: 50%; transform: translate(-50%, -50%);
-    border: 1px solid rgba(255, 42, 75, 0.36);
-    box-shadow: 0 0 12px rgba(255, 42, 75, 0.32);
+    border: 1.5px solid rgba(52, 211, 153, 0.55);
+    box-shadow: 0 0 14px rgba(16, 185, 129, 0.45);
   }
   #arRedDot {
     position: absolute; left: 50%; top: 50%; width: 5.5px; height: 5.5px;
     border-radius: 50%; transform: translate(-50%, -50%);
-    background: #ff2a4b;
-    box-shadow: 0 0 8px #ff2a4b, 0 0 16px rgba(255, 42, 75, 0.85), 0 0 2px #ffffff;
+    background: #34d399;
+    box-shadow: 0 0 8px #10b981, 0 0 16px rgba(52, 211, 153, 0.9), 0 0 2px #ffffff;
   }
 
   /* ── 8-Player FFA Leaderboard & Respawn HUD ── */
@@ -243,23 +243,23 @@
     position: fixed; inset: 0; pointer-events: none; z-index: 2;
     background: radial-gradient(ellipse at center, transparent 58%, rgba(8, 13, 24, 0.34) 100%);
   }
-  /* v16.1 PRO: AAA Top-Center Tactical Compass Bar (inspired by COD BO7 / Modern Tactical FPS) */
+  /* v16.1 PRO: AAA Top-Center Tactical Compass Bar (cleanly below top scoreboard — zero overlap!) */
   #compassBar {
-    position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
-    width: 310px; height: 26px; pointer-events: none; overflow: hidden;
+    position: absolute; top: 76px; left: 50%; transform: translateX(-50%);
+    width: 310px; height: 22px; pointer-events: none; overflow: hidden;
     -webkit-mask-image: linear-gradient(90deg, transparent, black 16%, black 84%, transparent);
     mask-image: linear-gradient(90deg, transparent, black 16%, black 84%, transparent);
   }
   #compassStrip {
-    position: absolute; top: 2px; left: 0; white-space: nowrap;
-    font-size: 10.5px; font-weight: 800; letter-spacing: 0.5px; color: rgba(241, 245, 249, 0.84);
-    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.92);
+    position: absolute; top: 1px; left: 0; white-space: nowrap;
+    font-size: 10.5px; font-weight: 800; letter-spacing: 0.5px; color: rgba(241, 245, 249, 0.88);
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
     will-change: transform;
   }
   #compassDeg {
-    position: absolute; top: 26px; left: 50%; transform: translateX(-50%);
+    position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
     font-size: 11px; font-weight: 900; color: #facc15; letter-spacing: 1px;
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.95); font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.98); font-variant-numeric: tabular-nums;
     pointer-events: none;
   }
   /* v16.1 PRO: Minimalist Right-of-Reticle "+100 Elimination" / "+150 Critical Kill" Score Pop */
@@ -1515,7 +1515,7 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v16.2 PRO • RIGGED 3D SOLDIER GLB</div>
+    <div class="brandSub">SANDBOX ARENA • v17.0 PRO • NEXT-GEN AAA TACTICAL</div>
     <div id="assetPackBadge" style="margin-top:4px; font-size:11px; font-weight:800; letter-spacing:0.8px; color:#fbbf24; text-shadow:0 1px 6px rgba(180,83,9,0.55);">✨ 載入 1024px AI Studio 地中海超清貼圖 × GLB 資源包...</div>
     <div id="careerBanner"></div>
     <div id="saveSlotBar">
@@ -1591,6 +1591,7 @@
 
     <div class="rowGroup" id="mapRow">
       <button class="pillBtn mapSel sel" data-map="arena">🏟️ ARENA 經典對稱</button>
+      <button class="pillBtn mapSel" data-map="lab">🧪 LAB 機密實驗室</button>
       <button class="pillBtn mapSel" data-map="campus">🏫 CAMPUS 中山校園</button>
       <button class="pillBtn mapSel" data-map="titan">🏰 TITAN 瑪利亞城牆</button>
       <button class="pillBtn mapSel" data-map="neon">🌃 NEON 賽博夜景</button>
@@ -3177,6 +3178,23 @@ function applyMapAtmosphere(mapId) {
     hillMat.color.setHex(0xbae6fd); skyBldgMat.color.setHex(0xe0f2fe);
     sharedFloorMat.map = sharedFloorTex; sharedFloorMat.roughness = 0.62; sharedFloorMat.needsUpdate = true;
     sharedFloorMat.color.setHex(0xeaf6ff);
+  } else if (mapId === 'lab') {
+    // v17.0 PRO: Call of Duty Black Ops 7 Inspired GUILD Sci-Fi Laboratory (Glossy Blue Epoxy Floor + Clean Clinical Lighting!)
+    skyDomeMat.map = SKY_PRESETS.neon; skyDomeMat.needsUpdate = true;
+    scene.background.setHex(0x0f172a); scene.fog.color.setHex(0x162231);
+    sunDiscMat.color.setHex(0xe0f2fe); sunHaloMat.color.setHex(0x38bdf8); sunHaloMat.opacity = 0.22;
+    starField.visible = false; cloudMat.color.setHex(0x334155); cloudMat.opacity = 0.2;
+    hemiLight.color.setHex(0xcbe6ff); hemiLight.groundColor.setHex(0x0c3466); hemiLight.intensity = 0.72;
+    sun.color.setHex(0xf1f5f9); sun.intensity = 0.86;
+    fillLight.color.setHex(0x38bdf8); fillLight.intensity = 0.42;
+    hillMat.color.setHex(0x0f172a); skyBldgMat.color.setHex(0x1e293b);
+    sharedFloorMat.map = null;
+    sharedFloorMat.normalMap = sharedFloorNormal;
+    sharedFloorMat.color.setHex(0x0a3d7a);
+    sharedFloorMat.roughness = 0.14;
+    sharedFloorMat.metalness = 0.34;
+    sharedFloorMat.envMapIntensity = 1.65;
+    sharedFloorMat.needsUpdate = true;
   } else if (mapId === 'titan') {
     skyDomeMat.map = SKY_PRESETS.sunset; skyDomeMat.needsUpdate = true;
     scene.background.setHex(0xea580c); scene.fog.color.setHex(0xfed7aa);
@@ -3198,7 +3216,7 @@ function applyMapAtmosphere(mapId) {
     sun.color.setHex(0xffe7b3); sun.intensity = 1.28;
     fillLight.color.setHex(0x7dd3fc); fillLight.intensity = 0.54;
     hillMat.color.setHex(0x9dc2e0); skyBldgMat.color.setHex(0xe8dfd1);
-    sharedFloorMat.map = sharedFloorTex; sharedFloorMat.normalMap = sharedFloorNormal; sharedFloorMat.roughness = 0.74; sharedFloorMat.needsUpdate = true;
+    sharedFloorMat.map = sharedFloorTex; sharedFloorMat.normalMap = sharedFloorNormal; sharedFloorMat.roughness = 0.74; sharedFloorMat.metalness = 0.05; sharedFloorMat.envMapIntensity = 0.48; sharedFloorMat.needsUpdate = true;
     sharedFloorMat.color.setHex(0xfffdf8);
   }
 }
@@ -3645,6 +3663,10 @@ const sharedFloorMat = new THREE.MeshStandardMaterial({ map: sharedFloorTex, nor
           root.traverse((ch) => {
             if (ch.isMesh && ch.material) {
               ch.material.envMapIntensity = 1.45;
+              // Deepen dark gunmetal contrast under sRGBEncoding so weapons look sleek tactical charcoal!
+              if (ch.material.color && ch.material.color.r < 0.35 && ch.material.color.g < 0.35) {
+                ch.material.color.multiplyScalar(0.45);
+              }
               ch.material.needsUpdate = true;
             }
           });
@@ -3929,7 +3951,7 @@ function buildMap(mapId) {
   applyMapAtmosphere(mapId);
   solids = []; ramps = []; raycastMeshes = []; jumpPads = [];
   const isFfaMap = gameMode === 'ffa' && !['campus', 'titan', 'neon', 'desert', 'glacier'].includes(mapId);
-  const tagMap = { titan: '🏰 瑪利亞城牆', campus: gameMode === 'ffa' ? '🏫 中山校園 8P' : '🏫 中山校園', neon: '🌃 賽博霓虹', desert: '🏜️ 沙漠遺跡', glacier: '❄️ 極地基地' };
+  const tagMap = { lab: '🧪 機密實驗室', titan: '🏰 瑪利亞城牆', campus: gameMode === 'ffa' ? '🏫 中山校園 8P' : '🏫 中山校園', neon: '🌃 賽博霓虹', desert: '🏜️ 沙漠遺跡', glacier: '❄️ 極地基地' };
   document.getElementById('radarTag').textContent = tagMap[mapId] || (isFfaMap ? 'FFA COLOSSEUM' : mapId.toUpperCase());
 
   ARENA_W = mapId === 'titan' ? 48 : ['campus', 'neon', 'desert', 'glacier'].includes(mapId) ? 40 : isFfaMap ? 44 : 34;
@@ -4018,6 +4040,78 @@ function buildMap(mapId) {
     addBlock(ARENA_W * 2 - 2, 0.04, 0.5, 0, 0.02, 0, 0xb8c8dc, { solid: false, noTex: true, cast: false });
     addBlock(14, 0.05, 1.3, 0, 0.025,  36, 0x0ea5e9, { solid: false, noTex: true, cast: false });
     addBlock(14, 0.05, 1.3, 0, 0.025, -36, 0xf43f5e, { solid: false, noTex: true, cast: false });
+  }
+
+  if (mapId === 'lab') {
+    // ── 🧪 GUILD LAB — Sci-Fi Tactical Facility (Glossy Blue Epoxy Floor + Overhead LED Panels + Armored Bulkheads!) ──
+    playerSpawn.set(0, 0, 34);
+    enemySpawn.set(0, 0, -34);
+    const labWall = 0xe2e8f0;
+    const labDark = 0x1e293b;
+    const ledMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+    const warnYellow = 0xeab308;
+    const cyanGlow = 0x22d3ee;
+
+    // Crisp White Safety Corridor Floor Stripes (matches COD BO7 Guild Lab epoxy floor!)
+    [-10, 10].forEach(lx => addBlock(0.28, 0.03, ARENA_D * 2 - 6, lx, 0.018, 0, 0xe2e8f0, { solid: false, noTex: true, cast: false }));
+    [-18, 0, 18].forEach(lz => addBlock(ARENA_W * 2 - 6, 0.03, 0.28, 0, 0.018, lz, 0xe2e8f0, { solid: false, noTex: true, cast: false }));
+
+    // Overhead Enclosed Indoor Lab Ceiling Slab + Industrial Girders & Glowing Fluorescent LED Light Strips (y = 7.2)
+    addBlock(ARENA_W * 2 + 2, 0.5, ARENA_D * 2 + 2, 0, 8.15, 0, 0x263242, { solid: false, noTex: true, cast: false, roughness: 0.65, metalness: 0.28 });
+    for (let cz = -30; cz <= 30; cz += 12) {
+      addBlock(ARENA_W * 2, 0.45, 0.9, 0, 7.6, cz, labDark, { solid: false, noTex: true, cast: false });
+      [-14, 0, 14].forEach(cx => {
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.14, 0.55), ledMat);
+        strip.position.set(cx, 7.25, cz);
+        mapGroup.add(strip);
+      });
+    }
+
+    // Central Bio-Containment Lab Core (glass-rimmed elevated tactical command deck + 2 side ramps)
+    addBlock(12, 2.2, 10, 0, 1.1, 0, 0xdbe4ee, { noTex: true, roughness: 0.35, metalness: 0.22 });
+    addBlock(12.2, 0.18, 10.2, 0, 2.22, 0, cyanGlow, { solid: false, noTex: true, cast: false });
+    addRamp(5.2, 2.2, 6.2, 0,  8.1, 'z', -1, 0x94a3b8);
+    addRamp(5.2, 2.2, 6.2, 0, -8.1, 'z',  1, 0x94a3b8);
+    // Glowing Containment Cylinder Pillar in Mid
+    const pod = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 3.6, 16), new THREE.MeshStandardMaterial({ color: 0x06b6d4, emissive: 0x0891b2, emissiveIntensity: 0.65, transparent: true, opacity: 0.55, roughness: 0.12, metalness: 0.2 }));
+    pod.position.set(0, 4.0, 0);
+    mapGroup.add(pod);
+
+    // Symmetrical White Lab Partition Walls with Armored Bulkhead Doorways (left/right corridors!)
+    [-1, 1].forEach(zs => {
+      // Main facility bulkhead frame with wide central blast-door opening (shoot-through corridor!)
+      addBlock(11, 5.4, 1.6, -15.5, 2.7, zs * 18, labWall, { noTex: true, roughness: 0.38, metalness: 0.14 });
+      addBlock(11, 5.4, 1.6,  15.5, 2.7, zs * 18, labWall, { noTex: true, roughness: 0.38, metalness: 0.14 });
+      addBlock(12, 1.5, 1.8, 0, 4.85, zs * 18, labDark, { solid: false, noTex: true });
+      // Dark steel door jambs + glowing status beacon
+      addBlock(0.55, 4.2, 1.9, -5.8, 2.1, zs * 18, labDark, { solid: false, noTex: true });
+      addBlock(0.55, 4.2, 1.9,  5.8, 2.1, zs * 18, labDark, { solid: false, noTex: true });
+      addBlock(0.45, 0.22, 0.35, 0, 4.25, zs * 17.0, zs > 0 ? 0x38bdf8 : 0xf43f5e, { solid: false, noTex: true });
+
+      // Yellow Emergency Wall Cabinets + Metallic Server Racks (iconic COD BO7 facility props!)
+      addBlock(1.1, 1.5, 0.35, -10.8, 1.9, zs * 17.1, warnYellow, { solid: false, noTex: true });
+      addBlock(1.1, 1.5, 0.35,  10.8, 1.9, zs * 17.1, warnYellow, { solid: false, noTex: true });
+      // Flanking Tactical Server Banks (solid cover!)
+      addBlock(2.4, 2.6, 5.4, -22, 1.3, zs * 8, 0x334155, { noTex: true, roughness: 0.32, metalness: 0.62 });
+      addBlock(2.4, 2.6, 5.4,  22, 1.3, zs * 8, 0x334155, { noTex: true, roughness: 0.32, metalness: 0.62 });
+      addBlock(2.5, 0.14, 5.0, -22, 2.1, zs * 8, cyanGlow, { solid: false, noTex: true });
+      addBlock(2.5, 0.14, 5.0,  22, 2.1, zs * 8, cyanGlow, { solid: false, noTex: true });
+      // Spawn ballistic cover desks
+      addBlock(5.8, 1.4, 1.4, -8.5, 0.7, zs * 27, 0xcbd5e1, { noTex: true, roughness: 0.35, metalness: 0.25 });
+      addBlock(5.8, 1.4, 1.4,  8.5, 0.7, zs * 27, 0xcbd5e1, { noTex: true, roughness: 0.35, metalness: 0.25 });
+    });
+
+    // Facility Signage ("GUILD LAB • SECTOR 01")
+    addCampusSign('GUILD 機密實驗室', 'SECTOR 01 • EXFILTRATE', 0, 5.4, -17.0, 0, '#38bdf8', 7.4, 1.6, true);
+    addCampusSign('GUILD 機密實驗室', 'SECTOR 02 • CONTAINMENT', 0, 5.4,  17.0, Math.PI, '#f43f5e', 7.4, 1.6, true);
+
+    mapWaypoints = [
+      new THREE.Vector3(0, 2.2, 0),
+      new THREE.Vector3(-15, 0, 0), new THREE.Vector3(15, 0, 0),
+      new THREE.Vector3(0, 0, 22), new THREE.Vector3(0, 0, -22),
+      new THREE.Vector3(-16, 0, 25), new THREE.Vector3(16, 0, -25)
+    ];
+    return;
   }
 
   if (mapId === 'neon') {
@@ -5056,28 +5150,36 @@ function setAvatarTeamStyle(root, colorHex) {
 }
 
 const ALL_FIGHTER_AVATARS = [];
-function attachSoldierGlb(root, colorHex = 0xf43f5e) {
+function attachSoldierGlb(root, colorHex = 0xf43f5e, classId = '') {
   const ud = root && root.userData;
   const gltf = typeof VALORANT_ASSETS !== 'undefined' && VALORANT_ASSETS.soldierGltf;
-  if (!ud || !ud.glbSlot || !gltf || !gltf.scene || ud.hasSoldierGlb) return;
+  if (!ud || !ud.glbSlot || !gltf || !gltf.scene) return;
+  if (ud.hasSoldierGlb && (!classId || ud.soldierClassId === classId)) return;
   if (!THREE.SkeletonUtils || typeof THREE.SkeletonUtils.clone !== 'function') return;
   try {
+    const cls = classId || ud.soldierClassId || '';
+    ud.soldierClassId = cls;
     const clone = THREE.SkeletonUtils.clone(gltf.scene);
-    let visorMatRef = null, bodyMatRef = null;
+    let visorMatRef = null, bodyMatRef = null, rightHandBone = null, leftHandBone = null;
     clone.traverse((ch) => {
+      if (ch.isBone) {
+        const bn = (ch.name || '').toLowerCase();
+        if (bn.endsWith('righthand')) rightHandBone = ch;
+        if (bn.endsWith('lefthand')) leftHandBone = ch;
+      }
       if (ch.isMesh) {
         ch.castShadow = ch.receiveShadow = true;
         ch.frustumCulled = false;
         if (ch.material) {
           const nm = (ch.material.name || ch.name || '').toLowerCase();
           ch.material = ch.material.clone();
-          ch.material.envMapIntensity = 1.25;
+          ch.material.envMapIntensity = 1.3;
           if (nm.includes('visor')) {
             ch.material.color.setHex(colorHex);
             ch.material.emissive = new THREE.Color(colorHex);
-            ch.material.emissiveIntensity = 0.85;
-            ch.material.roughness = 0.12;
-            ch.material.metalness = 0.85;
+            ch.material.emissiveIntensity = 0.92;
+            ch.material.roughness = 0.10;
+            ch.material.metalness = 0.88;
             visorMatRef = ch.material;
           } else {
             ch.material.color.setHex(0xffffff).lerp(new THREE.Color(colorHex), 0.22);
@@ -5087,6 +5189,66 @@ function attachSoldierGlb(root, colorHex = 0xf43f5e) {
         }
       }
     });
+    // v17.0 PRO: Mount real 3D class-specific weapon directly onto Soldier.glb hand bone (cm local scale = 95x)!
+    let sMuzzle = null;
+    if (rightHandBone) {
+      const wGrp = new THREE.Group();
+      wGrp.scale.setScalar(95);
+      wGrp.position.set(0, 10, 4);
+      const gunDark = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.30, metalness: 0.78, envMapIntensity: 1.4 });
+      const gunAcc  = new THREE.MeshStandardMaterial({ color: colorHex, emissive: colorHex, emissiveIntensity: 0.45, roughness: 0.22, metalness: 0.65 });
+      if (cls === 'sniper_cls') {
+        const gGold = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.22, metalness: 0.88 });
+        const b = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.12, 0.72), gunDark);
+        const bbl = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.68, 8), gGold);
+        bbl.rotation.x = Math.PI / 2; bbl.position.set(0, 0.02, -0.62);
+        const sc = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.38, 10), gGold);
+        sc.rotation.x = Math.PI / 2; sc.position.set(0, 0.12, -0.08);
+        wGrp.add(b, bbl, sc);
+        wGrp.rotation.set(Math.PI * 0.45, 0, 0);
+      } else if (cls === 'brawler') {
+        const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.26, 8), gunDark);
+        const guard = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.12), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.9, roughness: 0.18 }));
+        guard.position.y = 0.14;
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.022, 1.18, 0.068), new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xf43f5e, emissiveIntensity: 0.55, metalness: 0.95, roughness: 0.10 }));
+        blade.position.y = 0.74;
+        wGrp.add(hilt, guard, blade);
+        wGrp.rotation.set(0.25, 0, -0.18);
+      } else if (cls === 'archer') {
+        const dag = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.46, 0.056), new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x10b981, emissiveIntensity: 0.75, metalness: 0.9, roughness: 0.14 }));
+        dag.position.y = 0.20;
+        wGrp.add(dag);
+        wGrp.rotation.set(0.3, 0, 0);
+      } else {
+        // Default Tactical Assault Rifle (Infantry + all in-match bots!) + Live Muzzle Flash!
+        const rec = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.11, 0.54), gunDark);
+        const rail = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.028, 0.36), gunAcc); rail.position.set(0, 0.065, -0.04);
+        const bbl = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.34, 8), gunDark);
+        bbl.rotation.x = Math.PI / 2; bbl.position.set(0, 0.01, -0.42);
+        const mag = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.16, 0.072), gunDark); mag.position.set(0, -0.11, -0.08);
+        sMuzzle = new THREE.Mesh(
+          new THREE.ConeGeometry(0.11, 0.32, 6),
+          new THREE.MeshBasicMaterial({ color: 0xfef08a, transparent: true, opacity: 0.94, blending: THREE.AdditiveBlending, depthWrite: false })
+        );
+        sMuzzle.rotation.x = -Math.PI / 2; sMuzzle.position.set(0, 0.01, -0.66); sMuzzle.visible = false;
+        wGrp.add(rec, rail, bbl, mag, sMuzzle);
+        wGrp.rotation.set(Math.PI * 0.48, 0, 0);
+      }
+      rightHandBone.add(wGrp);
+    }
+    if (cls === 'archer' && leftHandBone) {
+      const bGrp = new THREE.Group();
+      bGrp.scale.setScalar(95);
+      bGrp.position.set(0, 8, 2);
+      const bMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.25, metalness: 0.78 });
+      const glow = new THREE.MeshBasicMaterial({ color: 0x34d399 });
+      const riser = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.36, 0.06), bMat);
+      const uL = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.48, 0.045), bMat); uL.position.set(0, 0.36, 0.08); uL.rotation.x = 0.34;
+      const dL = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.48, 0.045), bMat); dL.position.set(0, -0.36, 0.08); dL.rotation.x = -0.34;
+      const str = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.15, 6), glow); str.position.set(0, 0, 0.18);
+      bGrp.add(riser, uL, dL, str);
+      leftHandBone.add(bGrp);
+    }
     // Normalize scale to exact ~2.18m tactical height grounded flush at Y=0
     clone.scale.setScalar(1.18);
     clone.position.set(0, 0, 0);
@@ -5097,6 +5259,7 @@ function attachSoldierGlb(root, colorHex = 0xf43f5e) {
     ud.hasSoldierGlb = true;
     ud.soldierVisorMat = visorMatRef;
     ud.soldierBodyMat = bodyMatRef;
+    ud.soldierMuzzleFlash = sMuzzle;
     if (gltf.animations && gltf.animations.length) {
       const mixer = new THREE.AnimationMixer(clone);
       const findClip = (n) => gltf.animations.find(a => (a.name || '').toLowerCase() === n) || gltf.animations[0];
@@ -5276,6 +5439,10 @@ function animateFighterRig(root, st, dt) {
   if (ud.muzzleFlash) {
     ud.muzzleFlash.visible = (ud.recoilKick || 0) > 0.42;
     if (ud.muzzleFlash.visible) ud.muzzleFlash.rotation.z += dt * 28;
+  }
+  if (ud.soldierMuzzleFlash) {
+    ud.soldierMuzzleFlash.visible = (ud.recoilKick || 0) > 0.35;
+    if (ud.soldierMuzzleFlash.visible) ud.soldierMuzzleFlash.rotation.z += dt * 32;
   }
   const isAiming = Boolean(st.aiming) || (ud.aimHold > 0) || (ud.recoilKick > 0.08);
   const isSniperWindup = Boolean(st.sniperWindup);
@@ -13933,6 +14100,8 @@ function initLobbyShowcase() {
     }
 
     lobbyStageGroup.add(av);
+    av.userData.soldierClassId = spec.id;
+    if (VALORANT_ASSETS && VALORANT_ASSETS.soldierGltf) attachSoldierGlb(av, spec.color, spec.id);
     lobbyHeroes[spec.id] = {
       spec, av, pad, fx,
       curZ: spec.z, actionTimer: 0, actionDur: 1.45, idlePhase: Math.random() * 6
