@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>沙盒戰場 v22.0 PRO — 雙光源槍械金屬質感・高對比高空屋頂光影與特戰斜切擊殺播報</title>
+<title>沙盒戰場 v23.0 PRO — 工業防滑斜坡 PBR・摩天大樓玻璃天際線與碳纖戰術袖套</title>
 <style>
   :root {
     --blue: #0ea5e9;
@@ -1635,7 +1635,7 @@
 
   <div class="lobbyTopHeader">
     <div class="brandTitle">沙盒戰場</div>
-    <div class="brandSub">SANDBOX ARENA • v22.0 PRO</div>
+    <div class="brandSub">SANDBOX ARENA • v23.0 PRO</div>
     <div id="assetPackBadge" style="margin-top:4px; font-size:11px; font-weight:800; letter-spacing:0.8px; color:#fbbf24; text-shadow:0 1px 6px rgba(180,83,9,0.55);">✨ 載入 1024px AI Studio 地中海超清貼圖 × GLB 資源包...</div>
     <div id="careerBanner"></div>
     <div id="saveSlotBar">
@@ -3115,7 +3115,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 // v16.0 PRO: Physically accurate sRGB output + ACES Filmic Tone Mapping for punchy Valorant Ascent color contrast!
 if (typeof THREE.sRGBEncoding !== 'undefined') renderer.outputEncoding = THREE.sRGBEncoding;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.04;
+renderer.toneMappingExposure = 0.98;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x52a8f2);
@@ -3297,7 +3297,42 @@ for (let i = 0; i < 14; i++) {
   cone.rotation.y = a;
   scene.add(cone);
 }
-const skyBldgMat = new THREE.MeshBasicMaterial({ color: 0xcbe5fc, transparent: true, opacity: 0.55 });
+// v23.0 PRO: Procedural Glass Curtain-Wall Skyscraper Facade Texture
+const skyBldgTex = (() => {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#cbd5e1'; g.fillRect(0, 0, 128, 256);
+  // Subtle horizontal concrete spandrel shading
+  for (let row = 0; row < 16; row++) {
+    const ry = row * 16;
+    g.fillStyle = 'rgba(15, 23, 42, 0.14)';
+    g.fillRect(0, ry + 13, 128, 3);
+    for (let col = 0; col < 6; col++) {
+      const rx = 6 + col * 20;
+      const lit = ((row * 7 + col * 13) % 11 === 0) || ((row * 3 + col * 5) % 17 === 0);
+      g.fillStyle = lit ? 'rgba(255, 250, 220, 0.35)' : 'rgba(15, 23, 42, 0.42)';
+      g.fillRect(rx, ry + 3, 14, 9);
+      // Slight top reflection highlight on glass pane
+      g.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      g.fillRect(rx, ry + 3, 14, 2);
+    }
+  }
+  // Vertical steel mullions
+  g.fillStyle = 'rgba(30, 41, 59, 0.22)';
+  for (let col = 0; col <= 6; col++) {
+    g.fillRect(3 + col * 20, 0, 2, 256);
+  }
+  // Dark rooftop parapet rim
+  g.fillStyle = 'rgba(15, 23, 42, 0.60)';
+  g.fillRect(0, 0, 128, 7);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1, 2);
+  t.anisotropy = 4;
+  if ('encoding' in t) t.encoding = THREE.sRGBEncoding;
+  return t;
+})();
+const skyBldgMat = new THREE.MeshBasicMaterial({ color: 0xcbe5fc, map: skyBldgTex, transparent: true, opacity: 0.80 });
 for (let i = 0; i < 18; i++) {
   const ang = (i / 18) * Math.PI * 2;
   const rad = 70 + (i % 3) * 14;
@@ -4017,9 +4052,53 @@ function addBlock(w, h, d, x, y, z, colorHex = 0xf1f5f9, opts = {}) {
   }
   return m;
 }
+// v23.0 PRO: Anti-Slip Industrial Tread PBR Texture for all ramps
+const sharedRampTex = (() => {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#7d8b9e'; g.fillRect(0, 0, 256, 256);
+  // Subtle micro-grain
+  for (let i = 0; i < 900; i++) {
+    const dark = Math.random() < 0.58;
+    g.fillStyle = dark ? 'rgba(15,23,42,0.06)' : 'rgba(255,255,255,0.05)';
+    g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+  }
+  // Crisp horizontal anti-slip grip tread ribs every 16px
+  for (let y = 0; y < 256; y += 16) {
+    g.fillStyle = 'rgba(15,23,42,0.28)';
+    g.fillRect(0, y, 256, 3);
+    g.fillStyle = 'rgba(255,255,255,0.14)';
+    g.fillRect(0, y + 3, 256, 2);
+  }
+  // Center subtle painted directional chevrons
+  g.strokeStyle = 'rgba(248, 250, 252, 0.24)';
+  g.lineWidth = 7;
+  g.lineCap = 'square';
+  [56, 128, 200].forEach(cy => {
+    g.beginPath();
+    g.moveTo(86, cy + 16);
+    g.lineTo(128, cy - 12);
+    g.lineTo(170, cy + 16);
+    g.stroke();
+  });
+  // Industrial yellow-amber safety edge stripes along left & right edges
+  g.fillStyle = '#1e293b';
+  g.fillRect(4, 0, 18, 256);
+  g.fillRect(234, 0, 18, 256);
+  g.fillStyle = '#fbbf24';
+  g.fillRect(6, 0, 14, 256);
+  g.fillRect(236, 0, 14, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  if ('encoding' in t) t.encoding = THREE.sRGBEncoding;
+  return t;
+})();
+const sharedRampCurbMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.65 });
 function addRamp(w, h, d, x, z, axis, slopeDir, colorHex = 0xe2e8f0, baseY = 0) {
   const hw = w / 2, hd = d / 2;
   let verts;
+  let uvs;
   if (axis === 'z') {
     const y0 = slopeDir > 0 ? 0 : h, y1 = slopeDir > 0 ? h : 0;
     verts = [
@@ -4028,6 +4107,19 @@ function addRamp(w, h, d, x, z, axis, slopeDir, colorHex = 0xe2e8f0, baseY = 0) 
       -hw,0,-hd, -hw,0,hd, -hw,y1,hd, -hw,0,-hd, -hw,y1,hd, -hw,y0,-hd,
       hw,0,-hd, hw,y1,hd, hw,0,hd, hw,0,-hd, hw,y0,-hd, hw,y1,hd,
       ...(slopeDir > 0 ? [-hw,0,hd, hw,0,hd, hw,h,hd, -hw,0,hd, hw,h,hd, -hw,h,hd] : [-hw,0,-hd, hw,h,-hd, hw,0,-hd, -hw,0,-hd, -hw,h,-hd, hw,h,-hd])
+    ];
+    const vLo = slopeDir > 0 ? 0 : 1, vHi = slopeDir > 0 ? 1 : 0;
+    uvs = [
+      // bottom
+      0,0, 1,0, 1,1, 0,0, 1,1, 0,1,
+      // slope (treads across X, hazard stripes along left/right edges, chevrons uphill)
+      0,vLo, 0,vHi, 1,vHi, 0,vLo, 1,vHi, 1,vLo,
+      // side -X
+      0,0, 1,0, 1,vHi, 0,0, 1,vHi, 0,vLo,
+      // side +X
+      0,0, 1,vHi, 1,0, 0,0, 0,vLo, 1,vHi,
+      // back vertical face
+      ...(slopeDir > 0 ? [0,0, 1,0, 1,1, 0,0, 1,1, 0,1] : [0,0, 1,1, 1,0, 0,0, 0,1, 1,1])
     ];
   } else {
     const y0 = slopeDir > 0 ? 0 : h, y1 = slopeDir > 0 ? h : 0;
@@ -4038,14 +4130,58 @@ function addRamp(w, h, d, x, z, axis, slopeDir, colorHex = 0xe2e8f0, baseY = 0) 
       -hw,0,hd, hw,0,hd, hw,y1,hd, -hw,0,hd, hw,y1,hd, -hw,y0,hd,
       ...(slopeDir > 0 ? [hw,0,-hd, hw,h,-hd, hw,h,hd, hw,0,-hd, hw,h,hd, hw,0,hd] : [-hw,0,-hd, -hw,0,hd, -hw,h,hd, -hw,0,-hd, -hw,h,hd, -hw,h,-hd])
     ];
+    const vLo = slopeDir > 0 ? 0 : 1, vHi = slopeDir > 0 ? 1 : 0;
+    uvs = [
+      // bottom
+      0,0, 1,0, 1,1, 0,0, 1,1, 0,1,
+      // slope (u across ramp width Z, v along travel X so stripes line outer edges)
+      0,vLo, 1,vLo, 1,vHi, 0,vLo, 1,vHi, 0,vHi,
+      // side -Z
+      0,0, 1,vHi, 1,0, 0,0, 0,vLo, 1,vHi,
+      // side +Z
+      0,0, 1,0, 1,vHi, 0,0, 1,vHi, 0,vLo,
+      // back vertical face
+      ...(slopeDir > 0 ? [0,0, 1,0, 1,1, 0,0, 1,1, 0,1] : [0,0, 1,1, 1,0, 0,0, 0,1, 1,1])
+    ];
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.72, metalness: 0.08 }));
+  const rampTint = new THREE.Color(colorHex).lerp(new THREE.Color(0xd8e2ec), 0.35);
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+    color: rampTint,
+    map: sharedRampTex,
+    normalMap: sharedFloorNormal,
+    normalScale: new THREE.Vector2(0.45, 0.45),
+    roughness: 0.84,
+    metalness: 0.12,
+    envMapIntensity: 0.34
+  }));
   m.position.set(x, baseY, z);
   m.castShadow = m.receiveShadow = true;
   mapGroup.add(m);
+  // Slim non-blocking dark-steel side curb trims along both outer edges of the slope
+  const slopeRun = axis === 'z' ? d : w;
+  const curbLen = Math.hypot(slopeRun, h);
+  const slopeAngle = Math.atan2(h, slopeRun);
+  const curbGeo = axis === 'z'
+    ? new THREE.BoxGeometry(0.14, 0.18, curbLen)
+    : new THREE.BoxGeometry(curbLen, 0.18, 0.14);
+  const curbL = new THREE.Mesh(curbGeo, sharedRampCurbMat);
+  const curbR = new THREE.Mesh(curbGeo, sharedRampCurbMat);
+  if (axis === 'z') {
+    curbL.position.set(x - hw + 0.04, baseY + h / 2 + 0.06, z);
+    curbR.position.set(x + hw - 0.04, baseY + h / 2 + 0.06, z);
+    curbL.rotation.x = curbR.rotation.x = slopeDir > 0 ? -slopeAngle : slopeAngle;
+  } else {
+    curbL.position.set(x, baseY + h / 2 + 0.06, z - hd + 0.04);
+    curbR.position.set(x, baseY + h / 2 + 0.06, z + hd - 0.04);
+    curbL.rotation.z = curbR.rotation.z = slopeDir > 0 ? slopeAngle : -slopeAngle;
+  }
+  curbL.castShadow = curbR.castShadow = true;
+  curbL.receiveShadow = curbR.receiveShadow = true;
+  mapGroup.add(curbL, curbR);
   ramps.push({ minX: x - hw, maxX: x + hw, minZ: z - hd, maxZ: z + hd, h, baseY, axis, slopeDir });
   raycastMeshes.push(m);
   return m;
@@ -5245,9 +5381,28 @@ function buildViewmodel(weaponId) {
   vmMagMesh = null; vmMagBaseY = -0.11;
   const w = WEAPONS[weaponId];
   const mat = (c, rough = 0.28, metal = 0.58) => new THREE.MeshStandardMaterial({ color: metal >= 0.4 ? new THREE.Color(c).lerp(new THREE.Color(0xffffff), 0.35) : c, map: metal >= 0.4 ? gunmetalTex : null, roughness: rough, metalness: metal, envMapIntensity: 1.35 });
-  // v17.1 PRO: Deep Matte Carbon Kevlar Tactical Gloves & Dark Military Sleeves (zero boxy Roblox arms!)
-  const skinMat = new THREE.MeshStandardMaterial({ color: 0x070a10, roughness: 0.66, metalness: 0.14, envMapIntensity: 0.30 });
-  const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x0d121c, roughness: 0.78, metalness: 0.10, envMapIntensity: 0.24 });
+  // v23.0 PRO: Carbon-Kevlar Ripstop Texture for Operator Gloves & Sleeves
+  if (!window._tacticalKevlarTex) {
+    const kc = document.createElement('canvas'); kc.width = kc.height = 64;
+    const kg = kc.getContext('2d');
+    kg.fillStyle = '#64748b'; kg.fillRect(0, 0, 64, 64);
+    for (let y = 0; y < 64; y += 8) {
+      for (let x = 0; x < 64; x += 8) {
+        const alt = ((x + y) / 8) % 2 === 0;
+        kg.fillStyle = alt ? 'rgba(255,255,255,0.22)' : 'rgba(15,23,42,0.34)';
+        kg.fillRect(x, y, 7, 3);
+        kg.fillStyle = alt ? 'rgba(15,23,42,0.24)' : 'rgba(255,255,255,0.12)';
+        kg.fillRect(x, y + 4, 7, 3);
+      }
+    }
+    const kt = new THREE.CanvasTexture(kc);
+    kt.wrapS = kt.wrapT = THREE.RepeatWrapping;
+    kt.repeat.set(4, 4);
+    if ('encoding' in kt) kt.encoding = THREE.sRGBEncoding;
+    window._tacticalKevlarTex = kt;
+  }
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0x0e131b, map: window._tacticalKevlarTex, roughness: 0.72, metalness: 0.12, envMapIntensity: 0.20 });
+  const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x18202c, map: window._tacticalKevlarTex, roughness: 0.88, metalness: 0.08, envMapIntensity: 0.16 });
   const darkMat = mat(w.color || 0x1e293b, 0.38, 0.52);
   const accMat = mat(w.accent || 0x38bdf8, 0.24, 0.65);
 
@@ -5276,6 +5431,13 @@ function buildViewmodel(weaponId) {
       lArm.rotation.set(Math.PI / 2, 0, 0.36); lArm.position.set(-0.088, -0.105, -0.12); g.add(lArm);
       const lGlove = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), skinMat);
       lGlove.scale.set(1.0, 0.82, 1.15); lGlove.position.set(-0.028, -0.068, -0.24); g.add(lGlove);
+      // v23.0 PRO: Tactical Wrist Cuff & Glowing Cyan Smartwatch
+      const watchBand = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.040, 0.030, 12), mat(0x1e293b, 0.45, 0.55));
+      watchBand.rotation.set(Math.PI / 2, 0, 0.36); watchBand.position.set(-0.052, -0.082, -0.19); g.add(watchBand);
+      const watchBezel = new THREE.Mesh(new THREE.BoxGeometry(0.028, 0.014, 0.030), mat(0x334155, 0.30, 0.82));
+      watchBezel.position.set(-0.044, -0.048, -0.19); watchBezel.rotation.set(0.12, 0.32, 0.18); g.add(watchBezel);
+      const watchFace = new THREE.Mesh(new THREE.BoxGeometry(0.020, 0.006, 0.022), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+      watchFace.position.set(-0.042, -0.040, -0.19); watchFace.rotation.set(0.12, 0.32, 0.18); g.add(watchFace);
     }
 
     if (weaponId === 'bow') {
